@@ -41,6 +41,13 @@ class FunkinDebugDisplay extends Sprite
 
   static final SYSTEM_LINES:Int = 8;
 
+  /**
+   * Shows the controller and keyboard inputs and which input made the menu actions fire.
+   */
+  public var showInput(default, set):Bool = false;
+
+  static final INPUT_LINES:Int = 13;
+
   static final SYSTEM_LINE_LENGTH:Int = 44;
 
   /**
@@ -125,6 +132,11 @@ class FunkinDebugDisplay extends Sprite
       #end
       bgWidthMultiplier = 1.25;
     }
+    if (!advanced && showInput)
+    {
+      extraHeight += SIMPLE_ENGINE_LINE_HEIGHT * (INPUT_LINES + 0.5);
+      bgWidthMultiplier = 1.4;
+    }
     if (!advanced && showSystem)
     {
       extraHeight += SIMPLE_ENGINE_LINE_HEIGHT * (SYSTEM_LINES + 0.5);
@@ -207,7 +219,7 @@ class FunkinDebugDisplay extends Sprite
     infoDisplay.defaultTextFormat = new TextFormat('Monsterrat', 12, color, JUSTIFY);
     infoDisplay.antiAliasType = NORMAL;
     infoDisplay.multiline = true;
-    infoDisplay.height = (showAudio || showSystem) ? 260 : 100;
+    infoDisplay.height = (showAudio || showSystem || showInput) ? 320 : 100;
     addChild(infoDisplay);
     #if FEATURE_MINIAUDIO
     if (showAudio)
@@ -341,6 +353,12 @@ class FunkinDebugDisplay extends Sprite
         for (line in audioLines()) info.push(line);
       }
 
+      if (showInput)
+      {
+        info.push('');
+        for (line in funkin.ui.debug.stats.InputMonitor.lines()) info.push(line.length > SYSTEM_LINE_LENGTH ? line.substr(0, SYSTEM_LINE_LENGTH - 3) + '...' : line);
+      }
+
       if (showSystem)
       {
         info.push('');
@@ -463,6 +481,17 @@ class FunkinDebugDisplay extends Sprite
     return value;
   }
 
+  function set_showInput(value:Bool):Bool
+  {
+    if (value == showInput) return value;
+    showInput = value;
+    if (value) funkin.ui.debug.stats.InputMonitor.start();
+    else
+      funkin.ui.debug.stats.InputMonitor.stop();
+    buildDebugDisplay(isAdvanced);
+    return value;
+  }
+
   function set_showSystem(value:Bool):Bool
   {
     if (value == showSystem) return value;
@@ -510,4 +539,9 @@ enum abstract DebugDisplayMode(String) from String to String
    * Device, processor and GPU info.
    */
   public var System;
+
+  /**
+   * Controller and keyboard inputs.
+   */
+  public var Input;
 }

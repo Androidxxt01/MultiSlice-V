@@ -237,6 +237,7 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
       "Advanced" => DebugDisplayMode.Advanced,
       "Audio" => DebugDisplayMode.Audio,
       "System" => DebugDisplayMode.System,
+      "Input" => DebugDisplayMode.Input,
       "Simple" => DebugDisplayMode.Simple,
       "Off" => DebugDisplayMode.Off
     ], (key:String, value:DebugDisplayMode) ->

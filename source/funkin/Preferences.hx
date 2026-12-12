@@ -1025,11 +1025,13 @@ class Preferences
     if (mode == DebugDisplayMode.Off)
     {
       Main.debugDisplay.showSystem = false;
+      Main.debugDisplay.showInput = false;
       return;
     }
 
     Main.debugDisplay.showAudio = (mode == DebugDisplayMode.Audio);
     Main.debugDisplay.showSystem = (mode == DebugDisplayMode.System);
+    Main.debugDisplay.showInput = (mode == DebugDisplayMode.Input);
     Main.debugDisplay.isAdvanced = (mode == DebugDisplayMode.Advanced);
 
     FlxG.game.addChild(Main.debugDisplay);
