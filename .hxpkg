@@ -249,7 +249,7 @@
 			{
 				"name": "miniaudio",
 				"link": "https://github.com/MultiSliceCrew/miniaudio",
-				"branch": "75870b9283cc6e56216e84dd265b4b8dfa4977f8"
+				"branch": "72d07b9a02a1df565eb844a5997f2edaffcfeed7"
 			},
 			{
 				"name": "moonchart",
