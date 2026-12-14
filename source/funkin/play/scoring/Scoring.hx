@@ -70,7 +70,10 @@ class Scoring
   /**
    * The maximum score a note can receive.
    */
-  public static final PBOT1_MAX_SCORE:Int = 500;
+  public static var PBOT1_MAX_SCORE(get, never):Int;
+
+  static inline function get_PBOT1_MAX_SCORE():Int
+    return funkin.engine.EngineConfig.maxScore;
 
   /**
    * The offset of the sigmoid curve for the scoring function.
@@ -85,53 +88,80 @@ class Scoring
   /**
    * The minimum score a note can receive while still being considered a hit.
    */
-  public static final PBOT1_MIN_SCORE:Float = 9.0;
+  public static var PBOT1_MIN_SCORE(get, never):Float;
+
+  static inline function get_PBOT1_MIN_SCORE():Float
+    return funkin.engine.EngineConfig.minScore;
 
   /**
    * The score a note receives when it is missed.
    */
-  public static final PBOT1_MISS_SCORE:Int = -100;
+  public static var PBOT1_MISS_SCORE(get, never):Int;
+
+  static inline function get_PBOT1_MISS_SCORE():Int
+    return funkin.engine.EngineConfig.missScore;
 
   /**
    * The threshold at which a note hit is considered perfect and always given the max score.
    */
-  public static final PBOT1_PERFECT_THRESHOLD:Float = 5.0; // 5ms
+  public static var PBOT1_PERFECT_THRESHOLD(get, never):Float;
+
+  static inline function get_PBOT1_PERFECT_THRESHOLD():Float
+    return funkin.engine.EngineConfig.perfectWindow;
 
   /**
    * The threshold at which a note hit is considered missed.
    * `160ms`
    */
-  public static final PBOT1_MISS_THRESHOLD:Float = 160.0;
+  public static var PBOT1_MISS_THRESHOLD(get, never):Float;
+
+  static inline function get_PBOT1_MISS_THRESHOLD():Float
+    return funkin.engine.EngineConfig.shitWindow;
 
   /**
    * The time within which a note is considered to have been hit with the Killer judgement.
    * `~7.5% of the hit window, or 12.5ms`
    */
-  public static final PBOT1_KILLER_THRESHOLD:Float = 12.5;
+  public static var PBOT1_KILLER_THRESHOLD(get, never):Float;
+
+  static inline function get_PBOT1_KILLER_THRESHOLD():Float
+    return funkin.engine.EngineConfig.killerWindow;
 
   /**
    * The time within which a note is considered to have been hit with the Sick judgement.
    * `~25% of the hit window, or 45ms`
    */
-  public static final PBOT1_SICK_THRESHOLD:Float = 45.0;
+  public static var PBOT1_SICK_THRESHOLD(get, never):Float;
+
+  static inline function get_PBOT1_SICK_THRESHOLD():Float
+    return funkin.engine.EngineConfig.sickWindow;
 
   /**
    * The time within which a note is considered to have been hit with the Good judgement.
    * `~55% of the hit window, or 90ms`
    */
-  public static final PBOT1_GOOD_THRESHOLD:Float = 90.0;
+  public static var PBOT1_GOOD_THRESHOLD(get, never):Float;
+
+  static inline function get_PBOT1_GOOD_THRESHOLD():Float
+    return funkin.engine.EngineConfig.goodWindow;
 
   /**
    * The time within which a note is considered to have been hit with the Bad judgement.
    * `~85% of the hit window, or 135ms`
    */
-  public static final PBOT1_BAD_THRESHOLD:Float = 135.0;
+  public static var PBOT1_BAD_THRESHOLD(get, never):Float;
+
+  static inline function get_PBOT1_BAD_THRESHOLD():Float
+    return funkin.engine.EngineConfig.badWindow;
 
   /**
    * The time within which a note is considered to have been hit with the Shit judgement.
    * `100% of the hit window, or 160ms`
    */
-  public static final PBOT1_SHIT_THRESHOLD:Float = 160.0;
+  public static var PBOT1_SHIT_THRESHOLD(get, never):Float;
+
+  static inline function get_PBOT1_SHIT_THRESHOLD():Float
+    return funkin.engine.EngineConfig.shitWindow;
 
   public static function calculateRank(scoreData:Null<SaveScoreData>):Null<ScoringRank>
   {

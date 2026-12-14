@@ -485,6 +485,7 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
    */
   function createPrefItemCheckbox(prefName:String, prefDesc:String, onChange:Bool->Void, defaultValue:Bool, available:Bool = true):Void
   {
+    if (funkin.engine.EngineConfig.isOptionHidden(prefName)) return;
     var checkbox:CheckboxPreferenceItem = new CheckboxPreferenceItem(
       funkin.ui.FullScreenScaleMode.gameNotchSize.x,
       120 * (items.length - 1 + 1),
@@ -524,6 +525,7 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     step:Float = 0.1,
     precision:Int):Void
   {
+    if (funkin.engine.EngineConfig.isOptionHidden(prefName)) return;
     var item = new NumberPreferenceItem(
       funkin.ui.FullScreenScaleMode.gameNotchSize.x,
       (120 * items.length) + 30,
@@ -551,6 +553,7 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
    */
   function createPrefItemPercentage(prefName:String, prefDesc:String, onChange:Int->Void, defaultValue:Int, min:Int = 0, max:Int = 100):Void
   {
+    if (funkin.engine.EngineConfig.isOptionHidden(prefName)) return;
     var newCallback = function(value:Float)
     {
       onChange(Std.int(value));
@@ -587,6 +590,7 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
   {
     var item = new EnumPreferenceItem<T>(funkin.ui.FullScreenScaleMode.gameNotchSize.x, (120 * items.length) + 30, prefName, values, defaultKey, onChange);
     item.keyFormatter = Translations.prefValue;
+    if (funkin.engine.EngineConfig.isOptionHidden(prefName)) return item;
     items.addItem(prefName, item);
     preferenceItems.add(item.lefthandText);
     preferenceDesc.push(prefDesc);

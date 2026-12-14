@@ -19,7 +19,10 @@ class Constants
    * The title of the game, for debug printing purposes.
    * Change this if you're making an engine.
    */
-  public static final TITLE:String = "MultiSlice";
+  public static var TITLE(get, never):String;
+
+  static inline function get_TITLE():String
+    return funkin.engine.EngineConfig.name;
 
   /**
    * The current version number of the game.
@@ -269,7 +272,10 @@ class Constants
   /**
    * The default color for story levels.
    */
-  public static final DEFAULT_COLOR_STORY_LEVEL:FlxColor = 0xFFF9CF51;
+  public static var DEFAULT_COLOR_STORY_LEVEL(get, never):FlxColor;
+
+  static inline function get_DEFAULT_COLOR_STORY_LEVEL():FlxColor
+    return funkin.engine.EngineConfig.storyColor;
 
   /**
    * GAME DEFAULTS
@@ -468,7 +474,10 @@ class Constants
   /**
    * The maximum interval within which a note can be hit, in milliseconds.
    */
-  public static final HIT_WINDOW_MS:Float = 160.0;
+  public static var HIT_WINDOW_MS(get, never):Float;
+
+  static inline function get_HIT_WINDOW_MS():Float
+    return funkin.engine.EngineConfig.shitWindow;
 
   /**
    * Constant for the number of seconds in a minute.
@@ -572,7 +581,10 @@ class Constants
   /**
    * The player's starting health.
    */
-  public static final HEALTH_STARTING:Float = HEALTH_MAX / 2.0;
+  public static var HEALTH_STARTING(get, never):Float;
+
+  static inline function get_HEALTH_STARTING():Float
+    return funkin.engine.EngineConfig.startingHealth / 100.0 * HEALTH_MAX;
 
   /**
    * The player's minimum health.
@@ -583,43 +595,67 @@ class Constants
   /**
    * The amount of health the player gains when hitting a note with the KILLER rating.
    */
-  public static final HEALTH_KILLER_BONUS:Float = 2.0 / 100.0 * HEALTH_MAX; // +2.0%
+  public static var HEALTH_KILLER_BONUS(get, never):Float;
+
+  static inline function get_HEALTH_KILLER_BONUS():Float
+    return funkin.engine.EngineConfig.killerHealth / 100.0 * HEALTH_MAX;
 
   /**
    * The amount of health the player gains when hitting a note with the SICK rating.
    */
-  public static final HEALTH_SICK_BONUS:Float = 1.5 / 100.0 * HEALTH_MAX; // +1.0%
+  public static var HEALTH_SICK_BONUS(get, never):Float;
+
+  static inline function get_HEALTH_SICK_BONUS():Float
+    return funkin.engine.EngineConfig.sickHealth / 100.0 * HEALTH_MAX;
 
   /**
    * The amount of health the player gains when hitting a note with the GOOD rating.
    */
-  public static final HEALTH_GOOD_BONUS:Float = 0.75 / 100.0 * HEALTH_MAX; // +0.75%
+  public static var HEALTH_GOOD_BONUS(get, never):Float;
+
+  static inline function get_HEALTH_GOOD_BONUS():Float
+    return funkin.engine.EngineConfig.goodHealth / 100.0 * HEALTH_MAX;
 
   /**
    * The amount of health the player gains when hitting a note with the BAD rating.
    */
-  public static final HEALTH_BAD_BONUS:Float = 0.0 / 100.0 * HEALTH_MAX; // +0.0%
+  public static var HEALTH_BAD_BONUS(get, never):Float;
+
+  static inline function get_HEALTH_BAD_BONUS():Float
+    return funkin.engine.EngineConfig.badHealth / 100.0 * HEALTH_MAX;
 
   /**
    * The amount of health the player gains when hitting a note with the SHIT rating.
    * If negative, the player will actually lose health.
    */
-  public static final HEALTH_SHIT_BONUS:Float = -1.0 / 100.0 * HEALTH_MAX;
+  public static var HEALTH_SHIT_BONUS(get, never):Float;
+
+  static inline function get_HEALTH_SHIT_BONUS():Float
+    return funkin.engine.EngineConfig.shitHealth / 100.0 * HEALTH_MAX;
 
   /**
    * The amount of health the player gains, while holding a hold note, per second.
    */
-  public static final HEALTH_HOLD_BONUS_PER_SECOND:Float = 6.0 / 100.0 * HEALTH_MAX; // +6.0% / second
+  public static var HEALTH_HOLD_BONUS_PER_SECOND(get, never):Float;
+
+  static inline function get_HEALTH_HOLD_BONUS_PER_SECOND():Float
+    return funkin.engine.EngineConfig.holdHealth / 100.0 * HEALTH_MAX;
 
   /**
    * The amount of health the player loses upon missing a note.
    */
-  public static final HEALTH_MISS_PENALTY:Float = -4.0 / 100.0 * HEALTH_MAX;
+  public static var HEALTH_MISS_PENALTY(get, never):Float;
+
+  static inline function get_HEALTH_MISS_PENALTY():Float
+    return funkin.engine.EngineConfig.missHealth / 100.0 * HEALTH_MAX;
 
   /**
    * The amount of health the player loses upon pressing a key when no note is there.
    */
-  public static final HEALTH_GHOST_MISS_PENALTY:Float = -4.0 / 100.0 * HEALTH_MAX;
+  public static var HEALTH_GHOST_MISS_PENALTY(get, never):Float;
+
+  static inline function get_HEALTH_GHOST_MISS_PENALTY():Float
+    return funkin.engine.EngineConfig.ghostMissHealth / 100.0 * HEALTH_MAX;
 
   /**
    * The amount of health the player loses upon letting go of a hold note, per second remaining.
@@ -634,7 +670,10 @@ class Constants
   /**
    * The amount of health the player loses upon hitting a mine.
    */
-  public static final HEALTH_MINE_PENALTY:Float = -15.0 / 100.0 * HEALTH_MAX;
+  public static var HEALTH_MINE_PENALTY(get, never):Float;
+
+  static inline function get_HEALTH_MINE_PENALTY():Float
+    return funkin.engine.EngineConfig.mineHealth / 100.0 * HEALTH_MAX;
 
   /**
    * SCORE VALUES
@@ -644,7 +683,10 @@ class Constants
   /**
    * The amount of score the player loses for pressing a key when no note is there.
    */
-  public static final SCORE_GHOST_MISS_PENALTY:Float = -10.0;
+  public static var SCORE_GHOST_MISS_PENALTY(get, never):Float;
+
+  static inline function get_SCORE_GHOST_MISS_PENALTY():Float
+    return funkin.engine.EngineConfig.ghostMissScore;
 
   /**
    * The amount of score the player gains for every second they hold a hold note.

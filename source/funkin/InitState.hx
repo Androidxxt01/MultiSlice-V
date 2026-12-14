@@ -305,6 +305,7 @@ class InitState extends FlxState
 
     // If you're looking for registry initialization, it moved to the preloader :)
 
+    funkin.engine.EngineConfig.reload();
     funkin.modding.MultiSlice.initEngineEvents();
     funkin.audio.AudioEngine.init();
     funkin.audio.AudioMix.refresh();
@@ -567,10 +568,30 @@ class InitState extends FlxState
         return;
       }
 
-      Transition.switchState(() -> new TitleState(), {
-        assetQuery: TitleState.queryAssets,
-        transition: BlackScreen(Fade(North), Fade(South))
-      });
+      switch (funkin.engine.EngineConfig.startScreen)
+      {
+        case 'main-menu':
+          Transition.switchState(() -> new funkin.ui.mainmenu.MainMenuState(), {
+            assetQuery: funkin.ui.mainmenu.MainMenuState.queryAssets,
+            transition: BlackScreen(Fade(North), Fade(South))
+          });
+        case 'freeplay':
+          funkin.ui.mainmenu.MainMenuState.openFreeplayOnStart = true;
+          Transition.switchState(() -> new funkin.ui.mainmenu.MainMenuState(), {
+            assetQuery: funkin.ui.mainmenu.MainMenuState.queryAssets,
+            transition: BlackScreen(Fade(North), Fade(South))
+          });
+        case 'story-menu':
+          Transition.switchState(() -> new funkin.ui.story.StoryMenuState(), {
+            assetQuery: funkin.ui.story.StoryMenuState.queryAssets,
+            transition: BlackScreen(Fade(North), Fade(South))
+          });
+        default:
+          Transition.switchState(() -> new TitleState(), {
+            assetQuery: TitleState.queryAssets,
+            transition: BlackScreen(Fade(North), Fade(South))
+          });
+      }
     }
   }
 

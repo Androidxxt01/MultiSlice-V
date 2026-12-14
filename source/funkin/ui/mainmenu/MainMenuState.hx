@@ -130,6 +130,11 @@ class MainMenuState extends MusicBeatState
   var hasUpgraded:Bool = false;
   var upgradeSparkles:FlxTypedSpriteGroup<UpgradeSparkle>;
 
+  /**
+   * Opens Freeplay right after the menu appears. Used when the engine starts in Freeplay.
+   */
+  public static var openFreeplayOnStart:Bool = false;
+
   public function new(_overrideMusic:Bool = false)
   {
     super();
@@ -389,6 +394,12 @@ class MainMenuState extends MusicBeatState
 
     menuScripts?.hook('onCreatePost');
 
+    if (openFreeplayOnStart)
+    {
+      openFreeplayOnStart = false;
+      new FlxTimer().start(0.3, _ -> openFreeplay());
+    }
+
     funkin.util.updates.UpdateManager.checkIfDue(release -> new FlxTimer().start(0.8, _ -> offerUpdate(release)));
   }
 
@@ -600,7 +611,7 @@ class MainMenuState extends MusicBeatState
   {
     if (leftWatermarkText == null) return;
 
-    leftWatermarkText.text = 'MultiSlice ${Constants.VERSION}';
+    leftWatermarkText.text = funkin.engine.EngineConfig.formatIdentity(funkin.engine.EngineConfig.versionText);
 
     #if FEATURE_NEWGROUNDS
     if (NewgroundsClient.instance.isLoggedIn())

@@ -263,8 +263,9 @@ class TitleState extends MusicBeatState
 
     FlxG.mouse.visible = false;
 
-    if (initialized)
+    if (initialized || !funkin.engine.EngineConfig.titleIntro)
     {
+      initialized = true;
       skipIntro();
     }
     else

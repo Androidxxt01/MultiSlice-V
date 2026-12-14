@@ -49,6 +49,8 @@ class DiscordClient
 
   static function clientId():String
   {
+    final engineValue:String = StringTools.trim(funkin.engine.EngineConfig.discordClientId);
+    if (engineValue.length > 0 && !engineValue.contains(' ')) return engineValue;
     final value:Null<String> = DISCORD_CLIENT_ID;
     if (value == null || value.length == 0 || value.contains(' ')) return DEFAULT_CLIENT_ID;
     return value;

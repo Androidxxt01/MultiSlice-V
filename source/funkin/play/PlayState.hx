@@ -2540,7 +2540,13 @@ class PlayState extends MusicBeatSubState
       || #end
     Preferences.downscroll;
 
-    var healthBarYPos:Float = isDownscroll ? FlxG.height * 0.1 : FlxG.height * 0.9;
+    final barOnTop:Bool = switch (funkin.engine.EngineConfig.healthBarPosition)
+    {
+      case 'top': true;
+      case 'bottom': false;
+      default: isDownscroll;
+    }
+    var healthBarYPos:Float = barOnTop ? FlxG.height * 0.1 : FlxG.height * 0.9;
 
     healthBarBG.y = healthBarYPos;
     healthBarBG.screenCenter(X);
@@ -2562,7 +2568,7 @@ class PlayState extends MusicBeatSubState
     if (useLegacyHud)
       scoreText.y = healthBarBG.y + 30;
     else
-      scoreText.y = isDownscroll ? healthBarBG.y + HealthIcon.HEALTH_ICON_SIZE / 2 - 2 : healthBarBG.y - HealthIcon.HEALTH_ICON_SIZE / 2 - 18;
+      scoreText.y = barOnTop ? healthBarBG.y + HealthIcon.HEALTH_ICON_SIZE / 2 - 2 : healthBarBG.y - HealthIcon.HEALTH_ICON_SIZE / 2 - 18;
     centerScoreText();
     scoreText.borderStyle = OUTLINE;
     scoreText.borderColor = FlxColor.BLACK;
@@ -3419,9 +3425,9 @@ class PlayState extends MusicBeatSubState
     {
       if (sprite == null) continue;
       sprite.alpha = opacity;
-      sprite.visible = shown;
+      sprite.visible = shown && ((sprite != iconP1 && sprite != iconP2) || funkin.engine.EngineConfig.showIcons);
     }
-    if (scoreText != null) scoreText.visible = shown && !hideScoreText;
+    if (scoreText != null) scoreText.visible = shown && !hideScoreText && funkin.engine.EngineConfig.showScore;
   }
 
   public var hideScoreText:Bool = false;
@@ -3457,7 +3463,7 @@ class PlayState extends MusicBeatSubState
   function updateScoreText():Void
   {
     if (scoreTextLocked) return;
-    var cacheKey:String = (isBotPlayMode ? 'bot' : Std.string(songScore) + '|' + comboBreaks) + '|' + useLegacyHud + '|'
+    var cacheKey:String = (isBotPlayMode ? 'bot' : Std.string(songScore) + '|' + comboBreaks + '|' + Highscore.tallies.missed + '|' + Highscore.tallies.combo + '|' + Highscore.tallies.totalNotesHit) + '|' + useLegacyHud + '|'
       + extension.language.Language.current;
     if (cacheKey == scoreTextCache) return;
     scoreTextCache = cacheKey;
@@ -3465,7 +3471,12 @@ class PlayState extends MusicBeatSubState
     // TODO: Add functionality for modules to update the score text.
     if (isBotPlayMode)
     {
-      scoreText.text = Translations.hudText('hud.botplay', 'Bot Play Enabled');
+      scoreText.text = funkin.engine.EngineConfig.botplayText.length > 0 ? funkin.engine.EngineConfig.botplayText : Translations.hudText('hud.botplay',
+        'Bot Play Enabled');
+    }
+    else if (funkin.engine.EngineConfig.scoreText.length > 0)
+    {
+      scoreText.text = funkin.engine.EngineConfig.format(funkin.engine.EngineConfig.scoreText, scoreTextValues());
     }
     else
     {
@@ -3476,6 +3487,23 @@ class PlayState extends MusicBeatSubState
           {breaks: Translations.formatScore(comboBreaks), score: Translations.formatScore(songScore)});
     }
     centerScoreText();
+  }
+
+  function scoreTextValues():Dynamic
+  {
+    final tallies = Highscore.tallies;
+    final judged:Int = tallies.totalNotesHit + tallies.missed;
+    final weighted:Float = tallies.sick + tallies.good * 0.75 + tallies.bad * 0.5 + tallies.shit * 0.25;
+    final accuracy:Float = judged > 0 ? weighted / judged * 100 : 100;
+    final rating:String = judged == 0 ? '?' : (accuracy >= 99 ? 'S+' : accuracy >= 95 ? 'S' : accuracy >= 90 ? 'A' : accuracy >= 80 ? 'B' : accuracy >= 70 ? 'C' : accuracy >= 60 ? 'D' : 'F');
+    return {
+      score: Translations.formatScore(songScore),
+      breaks: Translations.formatScore(comboBreaks),
+      misses: Translations.formatScore(tallies.missed),
+      combo: Translations.formatScore(tallies.combo),
+      accuracy: Std.string(Math.round(accuracy * 100) / 100) + '%',
+      rating: rating
+    };
   }
 
   function centerScoreText():Void
@@ -4240,7 +4268,7 @@ class PlayState extends MusicBeatSubState
     {
       comboBreaks++;
       // Break the combo, but don't increment tallies.misses.
-      if (Highscore.tallies.combo >= 10 && Preferences.ratingPopups) comboPopUps.displayCombo(0);
+      if (Highscore.tallies.combo >= 10 && Preferences.ratingPopups && funkin.engine.EngineConfig.popups) comboPopUps.displayCombo(0);
       Highscore.tallies.combo = 0;
     }
     else if (daRating != '')
@@ -4267,7 +4295,7 @@ class PlayState extends MusicBeatSubState
     }
     if (combo == null) combo = Highscore.tallies.combo;
 
-    if (Preferences.ratingPopups)
+    if (Preferences.ratingPopups && funkin.engine.EngineConfig.popups)
     {
       comboPopUps.displayRating(daRating);
       if (combo >= 10) comboPopUps.displayCombo(combo);
