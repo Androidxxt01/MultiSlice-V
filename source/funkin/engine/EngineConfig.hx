@@ -253,7 +253,17 @@ class EngineConfig
     final result:Map<String, Dynamic> = factoryValues();
     for (key => value in EngineDefaults.VALUES)
       result.set(key, value);
-    return result;
+    return normalize(result);
+  }
+
+  /**
+   * Converts values read from files, like `#RRGGBB` colors, to the types the engine uses.
+   */
+  public static function normalize(values:Map<String, Dynamic>):Map<String, Dynamic>
+  {
+    for (entry in fields())
+      if (values.exists(entry.id)) values.set(entry.id, coerce(entry, values.get(entry.id)));
+    return values;
   }
 
   public static function factoryValues():Map<String, Dynamic>
