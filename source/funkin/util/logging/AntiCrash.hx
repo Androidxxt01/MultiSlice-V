@@ -1,6 +1,7 @@
 package funkin.util.logging;
 
 import flixel.FlxState;
+import flixel.system.FlxSafety;
 import openfl.Lib;
 import openfl.display.Sprite;
 import openfl.events.Event;
@@ -41,6 +42,95 @@ class AntiCrash
     flixel.util.FlxTimer.catchErrors = true;
     flixel.tweens.FlxTween.onError.add((tween, error) -> contained('tween', error));
     flixel.util.FlxTimer.onError.add((timer, error) -> contained('timer', error));
+    initSafety();
+  }
+
+  static function initSafety():Void
+  {
+    syncSafety();
+    FlxSafety.missingGraphicStyle = #if debug CHECKER #else INVISIBLE #end;
+    FlxSafety.stateFallback = stateFallback;
+    FlxSafety.onObjectError.add(onObjectError);
+    FlxSafety.onStateError.add(onStateError);
+    FlxSafety.onAssetError.add(onAssetError);
+    FlxSafety.onMissingAsset.add(onMissingAsset);
+  }
+
+  public static function syncSafety():Void
+  {
+    FlxSafety.enabled = isEnabled();
+  }
+
+  static function onObjectError(object:flixel.FlxBasic, phase:FlxSafetyPhase, error:haxe.Exception, disabled:Bool):Void
+  {
+    final context:String = phase == DRAW ? 'a draw' : 'an update';
+    if (!SafeModeState.isOpen
+      && funkin.modding.PolymodHandler.loadedModIds.length > 0
+      && funkin.modding.ScriptGuard.handle(error, context, object)) return;
+    containedException('object', error, disabled ? '${shortName(Type.getClassName(Type.getClass(object)))} was turned off' : null);
+  }
+
+  static function onStateError(stateName:String, phase:FlxSafetyPhase, error:haxe.Exception, recovered:Bool):Void
+  {
+    #if sys
+    writeLog('[$phase] ${error.message}\n${error.stack.toString()}', stateName);
+    #end
+    if (!recovered) return;
+    recoveredCount++;
+    final what:String = phase == DESTROY ? 'closing' : 'opening';
+    notifyLater('Anti-Crash: ${shortName(stateName)} failed while $what and was skipped.\nA log was saved.');
+  }
+
+  static function onAssetError(kind:String, id:String, error:haxe.Exception):Void
+  {
+    containedException('$kind asset', error, id);
+  }
+
+  static var missingSince:Int = 0;
+
+  static var lastMissingNotice:Float = -10;
+
+  static function onMissingAsset(type:String, id:String):Void
+  {
+    #if !debug
+    if (funkin.modding.PolymodHandler.loadedModIds.length == 0) return;
+    #end
+    missingSince++;
+    final now:Float = haxe.Timer.stamp();
+    if (now - lastMissingNotice < 5) return;
+    lastMissingNotice = now;
+    final count:Int = missingSince;
+    missingSince = 0;
+    notify(count > 1 ? 'Missing $type: $id (+${count - 1} more)' : 'Missing $type: $id');
+  }
+
+  static function stateFallback(stateName:String, error:haxe.Exception):Null<flixel.util.typeLimit.NextState>
+  {
+    if (stateName == 'funkin.util.logging.SafeModeState') return null;
+    final reason:String = '${error.message}\n${error.stack.toString()}';
+    if (isFallbackState(stateName) || stateName == lastBrokenState)
+    {
+      return () -> new SafeModeState(reason, stateName);
+    }
+    lastBrokenState = stateName;
+    if (stateName.indexOf('PlayState') != -1 || stateName.indexOf('freeplay') != -1)
+    {
+      return () -> funkin.ui.freeplay.FreeplayState.build({skipDJIntro: true});
+    }
+    return () -> new funkin.ui.mainmenu.MainMenuState();
+  }
+
+  static function containedException(kind:String, error:haxe.Exception, ?detail:String):Void
+  {
+    containedErrors++;
+    final message:String = detail != null ? '${error.message} ($detail)' : error.message;
+    funkin.util.logging.CrashHandler.logContained('A $kind error was contained: $message', error.stack.toString());
+    final now:Float = haxe.Timer.stamp();
+    if (now - lastContained > 5)
+    {
+      lastContained = now;
+      notify('Anti-Crash: $message');
+    }
   }
 
   public static var containedErrors(default, null):Int = 0;
@@ -70,6 +160,7 @@ class AntiCrash
 
   static function onStateSwitched():Void
   {
+    syncSafety();
     #if ios
     ios.app.CrashReporter.setContext('state: ' + getStateName(FlxG.state));
     #end
@@ -305,6 +396,7 @@ class AntiCrash
       contents += 'State: $stateName\n';
       contents += 'Previous states: ${getStateHistory()}\n';
       contents += 'Recovered errors this session: ${recoveredCount + 1}\n\n';
+      contents += '${FlxSafety.report()}\n\n';
       contents += message;
       contents += '\n';
       sys.io.File.saveContent('${CrashHandler.LOG_FOLDER}/anticrash-${DateUtil.generateTimestamp()}.log', contents);

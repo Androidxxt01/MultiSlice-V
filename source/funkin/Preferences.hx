@@ -235,6 +235,7 @@ class Preferences
     var save:Save = Save.instance;
     save.options.antiCrash = value;
     Save.system.flush();
+    funkin.util.logging.AntiCrash.syncSafety();
     return value;
   }
 

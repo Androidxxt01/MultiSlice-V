@@ -237,6 +237,9 @@ class CrashHandler
     fullContents += 'Previous States: ${AntiCrash.getStateHistory()}\n';
 
     fullContents += '\n';
+    fullContents += 'Anti-Crash:\n${flixel.system.FlxSafety.report()}\n';
+
+    fullContents += '\n';
 
     fullContents += '=====================\n';
 
