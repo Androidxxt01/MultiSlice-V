@@ -333,6 +333,7 @@ class ModTreeCache
 
   static function isValid(tree:ModTree, root:String):Bool
   {
+    if (!sameEntries(tree.dirs.get(''), root)) return false;
     for (rel => dir in tree.dirs)
     {
       try
@@ -346,6 +347,38 @@ class ModTreeCache
       }
     }
     return true;
+  }
+
+  /**
+   * Compares the cached top folder of a mod with the real one. Folder dates alone can't be trusted:
+   * archive tools restore old dates and some Android storage doesn't update them.
+   */
+  static function sameEntries(dir:Null<ModTreeDir>, root:String):Bool
+  {
+    if (dir == null) return false;
+    try
+    {
+      final names:Array<String> = FileSystem.readDirectory(root);
+      if (names.length != dir.dirs.length + dir.files.length) return false;
+      for (name in names)
+      {
+        if (dir.files.contains(name))
+        {
+          if (FileSystem.isDirectory(root + '/' + name)) return false;
+        }
+        else if (dir.dirs.contains(name))
+        {
+          if (!FileSystem.isDirectory(root + '/' + name)) return false;
+        }
+        else
+          return false;
+      }
+      return true;
+    }
+    catch (_:Dynamic)
+    {
+      return false;
+    }
   }
 
   static function build(root:String):ModTree
