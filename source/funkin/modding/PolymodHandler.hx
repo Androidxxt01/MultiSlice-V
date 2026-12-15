@@ -1368,7 +1368,6 @@ class PolymodHandler
       return cached.copy();
     }
 
-    final previousSignature:Null<String> = scanSignature;
     final changed:Bool = signature == null || signature != scanSignature;
     if (changed)
     {
@@ -1381,7 +1380,7 @@ class PolymodHandler
     var modMetadata:Array<ModMetadata> = [];
     try
     {
-      if (modFileSystem == null #if sys || force || (changed && previousSignature != null) #end) modFileSystem = buildFileSystem();
+      if (modFileSystem == null #if sys || force || changed #end) modFileSystem = buildFileSystem();
 
       var scanParams:Dynamic = {
         modRoot: MOD_FOLDER,
