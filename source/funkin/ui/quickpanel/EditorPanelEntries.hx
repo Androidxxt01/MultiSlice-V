@@ -113,6 +113,13 @@ class EditorPanelEntries
       description: 'Edit the title screen, main menu and story mode menus as JSON with a live preview.',
       open: () -> openEditor(() -> new funkin.ui.debug.menu.MenuEditorState(), Transition.NO_ASSETS)
     });
+    result.push({
+      id: 'toolEngineEditor',
+      text: 'Engine Editor',
+      icon: 'multi:engine-editor',
+      description: 'Change the engine itself: name, gameplay rules, HUD and options, then export it as code or a mod.',
+      open: () -> openEditor(() -> new funkin.ui.debug.engine.EngineEditorState(), Transition.NO_ASSETS)
+    });
     #if FEATURE_FOXLITE
     result.push({
       id: 'tool3DEditor',
