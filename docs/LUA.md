@@ -106,6 +106,19 @@ end
 
 `repeat` can be `all`, `one` or `none`. Other functions: `playlistNext(tag)`, `playlistPrevious(tag)`, `pausePlaylist(tag)`, `resumePlaylist(tag)`, `setPlaylistVolume(tag, volume)`, `stopPlaylist(tag, fadeSeconds)`, `getPlaylistTrack(tag)`, `getPlaylistTime(tag)` (milliseconds) and `isPlaylistPlaying(tag)`. `onPlaylistFinished(tag)` runs when the list ends. Playlists stop when the state changes.
 
+## Video sync
+
+`syncVideoToSong(offset)` keeps the video from `startVideo` in step with the song. It follows the song position and playback rate, seeks when the video falls too far behind and pauses the video while the song is paused. `offset` is the song position in milliseconds where the video starts; without it the video keeps its current place.
+
+```lua
+function onSongStart()
+  startVideo('background', false, true)
+  syncVideoToSong(0)
+end
+```
+
+`stopVideoSync()` turns it off and `getVideoDrift()` returns how far the video is from the song in milliseconds. In HScript, call `syncToSong(offset)` on any `FunkinVideoSprite`, or `syncTo(getTime, offset, getRate)` and `syncToSound(sound, offset)` on any `FlxVideoSprite`.
+
 ## Sharing and controllers
 
 On iOS and macOS, `shareText(text, url)` and `shareFile(path, text)` open the system share sheet and return `true`. `getControllerNames()` lists the connected controllers on every platform. `getControllerBattery(index)` (0 to 1, or -1) and `setControllerLight(index, color)` work with Apple controller support.

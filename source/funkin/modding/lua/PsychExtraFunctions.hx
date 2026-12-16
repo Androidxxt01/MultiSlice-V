@@ -347,6 +347,16 @@ class PsychExtraFunctions
     script.addCallback('getVideoRemaining', _ -> funkin.modding.compat.VideoCutscene.getRemaining());
     script.addCallback('getVideoTimeString', args -> funkin.modding.compat.VideoCutscene.getTimeString(args[0] == true));
     script.addCallback('isVideoPlaying', _ -> funkin.modding.compat.VideoCutscene.isPlaying());
+    script.addCallback('syncVideoToSong', function(args:Array<Dynamic>):Dynamic
+    {
+      return funkin.modding.compat.VideoCutscene.syncToSong(args[0] == null ? null : LuaFunctions.toFloat(args[0], 0));
+    });
+    script.addCallback('stopVideoSync', function(_):Dynamic
+    {
+      funkin.modding.compat.VideoCutscene.stopSync();
+      return null;
+    });
+    script.addCallback('getVideoDrift', _ -> funkin.modding.compat.VideoCutscene.getDrift());
     script.addCallback('startDialogue', function(args:Array<Dynamic>):Dynamic
     {
       LuaScriptManager.showMessage('Psych dialogue files are not supported yet, skipping ${Std.string(args[0])}.', FlxColor.YELLOW);

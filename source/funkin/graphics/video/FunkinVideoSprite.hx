@@ -96,5 +96,16 @@ class FunkinVideoSprite extends FlxVideoSprite
 
     return super.precache(location, options);
   }
+
+  /**
+   * Keeps the video in step with the song, following its position and playback rate.
+   * @param offset Song position in milliseconds where the video starts. When `null`, the video keeps its current place.
+   */
+  public function syncToSong(?offset:Float):FunkinVideoSprite
+  {
+    final start:Float = offset ?? funkin.Conductor.instance.songPosition - time;
+    syncTo(() -> funkin.Conductor.instance.songPosition, start, () -> PlayState.instance?.playbackRate ?? 1);
+    return this;
+  }
 }
 #end

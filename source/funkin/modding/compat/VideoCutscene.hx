@@ -258,6 +258,33 @@ class VideoCutscene
   }
   #end
 
+  public static function syncToSong(?offset:Float):Bool
+  {
+    #if hxvlc
+    if (native != null)
+    {
+      native.syncToSong(offset);
+      return true;
+    }
+    #end
+    return false;
+  }
+
+  public static function stopSync():Void
+  {
+    #if hxvlc
+    if (native != null) native.stopSync();
+    #end
+  }
+
+  public static function getDrift():Float
+  {
+    #if hxvlc
+    if (native != null && native.sync.active) return native.sync.drift;
+    #end
+    return 0;
+  }
+
   public static function setVolume(volume:Float):Void
   {
     #if hxvlc
