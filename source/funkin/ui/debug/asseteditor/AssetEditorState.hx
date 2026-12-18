@@ -607,13 +607,20 @@ class AssetEditorState extends UIState
     return cursorOverHaxeUI;
   }
 
-  public function new()
+  /**
+   * What to open the Asset Editor with.
+   */
+  var params:Null<AssetEditorParams>;
+
+  public function new(?params:AssetEditorParams)
   {
     super();
+    this.params = params;
   }
 
   override public function create():Void
   {
+    polymod.hscript._internal.Interp.nullSafeAccess = true;
     WindowManager.instance.reset();
 
     FlxG.sound.music?.stop();
@@ -729,6 +736,9 @@ class AssetEditorState extends UIState
       this.setToolboxState(ASSET_EDITOR_TOOLBOX_OBJECTS, true);
       this.setToolboxState(ASSET_EDITOR_TOOLBOX_PROPERTIES, true);
 
+      // A file opened from outside the game goes first.
+      var openPath:Null<String> = params?.openPath;
+      if (openPath != null && this.openFile(openPath)) return;
       openWelcomeDialog();
     });
   }
@@ -1391,6 +1401,7 @@ class AssetEditorState extends UIState
 
   override public function destroy():Void
   {
+    polymod.hscript._internal.Interp.nullSafeAccess = false;
     performCleanup();
     super.destroy();
   }
@@ -1400,14 +1411,18 @@ class AssetEditorState extends UIState
     if (criticalFailure) return;
     criticalFailure = true;
 
+    funkin.play.GameOverSubState.reset();
+    funkin.play.PauseSubState.reset();
+    funkin.play.Countdown.reset();
+    
     Screen.instance.unregisterEvent(KeyboardEvent.KEY_DOWN, onScreenKeyDown);
 
     this.cleanupAutoSave();
     this.cleanupTools();
     this.cancelPlacement(false);
     this.destroyOnionSkin();
-    this.clearHistory();
     restoreScrollFactors();
+    this.clearHistory();
     this.clearSelectionDither();
     this.disposeAllStages();
     this.disposeExternalPropGraphics();
@@ -1524,7 +1539,7 @@ class AssetEditorState extends UIState
     ignoreScrollFactors = false;
     for (sprite => scrollFactor in originalScrollFactors)
     {
-      sprite.scrollFactor.copyFrom(scrollFactor);
+      sprite.scrollFactor?.copyFrom(scrollFactor);
       scrollFactor.put();
     }
     originalScrollFactors.clear();
@@ -1968,5 +1983,16 @@ class AssetEditorState extends UIState
     var zoom:Float = camView.zoom > 0 ? camView.zoom : 1.0;
     goToPoint.subtract(e.panDeltaX / zoom, e.panDeltaY / zoom);
   }
+}
+
+/**
+ * What to open the Asset Editor with.
+ */
+typedef AssetEditorParams =
+{
+  /**
+   * A `.fnfs` or `.fnfchar` to open on start.
+   */
+  var ?openPath:String;
 }
 #end

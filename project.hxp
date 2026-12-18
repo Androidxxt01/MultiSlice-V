@@ -48,7 +48,7 @@ class Project extends HXProject
    * The build's number and version code.
    * Used when publishing the game to mobile app stores. Should increment with each patch.
    */
-  static final BUILD_NUMBER:Int = 117;
+  static final BUILD_NUMBER:Int = 126;
 
   /**
    * The game's name. Used as the default window title.
@@ -525,6 +525,13 @@ class Project extends HXProject
    * scheme.
    */
   static final FEATURE_ONE_CLICK_INSTALL:FeatureFlag = "FEATURE_ONE_CLICK_INSTALL";
+
+  /**
+   * `-DFEATURE_FILE_ASSOCIATIONS`
+   * If this flag is enabled, the game registers itself as the handler for its own file types,
+   * like `.fnfc`, `.fnfs`, `.fnfchar` and `.fnfmod`.
+   */
+  static final FEATURE_FILE_ASSOCIATIONS:FeatureFlag = "FEATURE_FILE_ASSOCIATIONS";
 
   /**
    * `-DFEATURE_NEWGROUNDS`
@@ -1133,7 +1140,8 @@ class Project extends HXProject
     FEATURE_GAMEPAD_LED.apply(this, true);
 
     // cppia hosting requires hxcpp.
-    FEATURE_CPPIA.apply(this, isCPP() && FEATURE_POLYMOD_MODS.isEnabled(this));
+    // Should be false on debug builds unless explicitly requested, since it slows down compiling a lot.
+    FEATURE_CPPIA.apply(this, isCPP() && FEATURE_POLYMOD_MODS.isEnabled(this) && (isRelease() || GITHUB_BUILD.isEnabled(this)));
 
     // Video playback should be enabled on desktop, web, and mobile.
     FEATURE_VIDEO_PLAYBACK.apply(this, true);
@@ -1200,6 +1208,9 @@ class Project extends HXProject
     // Should be true only on Desktop builds.
     // Registering a URL scheme requires OS level access we don't have on web or mobile.
     FEATURE_ONE_CLICK_INSTALL.apply(this, isDesktop() || isMobile());
+
+    // Should be true only on Desktop builds.
+    FEATURE_FILE_ASSOCIATIONS.apply(this, isDesktop());
 
     // The audio context issues which require the user to click before playing
     // only exist on web builds.

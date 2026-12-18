@@ -20,7 +20,7 @@
 			{
 				"name": "extension-agesignals",
 				"link": "https://github.com/FunkinCrew/extension-agesignals",
-				"branch": "26a95f90c39db95d9fab59244f22e612b2295957"
+				"branch": "02ae38ae64e72abc2654c6be70eec4988cb8c1ed"
 			},
 			{
 				"name": "android-manager",
@@ -99,7 +99,7 @@
 			{
 				"name": "flixel-animate",
 				"link": "https://github.com/MultiSliceCrew/flixel-animate",
-				"branch": "da3c0373a9c475744c2e40d30a6caf2c2591d8ae"
+				"branch": "7be232fc8b4980833e82afbb794c7d86d2b3a73d"
 			},
 			{
 				"name": "flixel-retrotools",
@@ -155,7 +155,7 @@
 			{
 				"name": "haxeui-core",
 				"link": "https://github.com/MultiSliceCrew/haxeui-core",
-				"branch": "adb04bf9dd32f7ea4af4cd22d7831b69cf9a000a"
+				"branch": "c3220d06eeed944b8bb89a12b77d9d40b9715026"
 			},
 			{
 				"name": "haxeui-flixel",
@@ -229,7 +229,7 @@
 			{
 				"name": "lime",
 				"link": "https://github.com/MultiSliceCrew/lime",
-				"branch": "33b59f5bd7965417bf0de3fcd544b4e682bc51f2"
+				"branch": "efe0ce5850e89c378ca02d6cd7faf063349387e0"
 			},
 			{
 				"name": "multiscript",
@@ -269,12 +269,12 @@
 			{
 				"name": "openfl",
 				"link": "https://github.com/MultiSliceCrew/openfl",
-				"branch": "f70b3f214bf213a24c4ac83971ac5a26d125038e"
+				"branch": "eeb1a85d3e6eaa347bfb9dad7edd27b1e2c661ce"
 			},
 			{
 				"name": "polymod",
 				"link": "https://github.com/MultiSliceCrew/polymod",
-				"branch": "fa760e620e980f454a62d4402ead4c5a7c2113fe"
+				"branch": "cfd5dcfde6c56aafb1af8c028debdedb529341fb"
 			},
 			{
 				"name": "thx.core",

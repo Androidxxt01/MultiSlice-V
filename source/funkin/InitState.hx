@@ -369,10 +369,26 @@ class InitState extends FlxState
 
     #if SONG
     // -DSONG=bopeebo
-    startSong(defineSong(), defineDifficulty());
+    var targetSong = defineSong();
+    if (targetSong != null)
+    {
+      startSong(targetSong, defineDifficulty());
+    }
+    else
+    {
+      startGameNormally();
+    }
     #elseif LEVEL
     // -DLEVEL=week1 -DDIFFICULTY=hard
-    startLevel(defineLevel(), defineDifficulty());
+    var targetLevel = defineSong();
+    if (targetLevel != null)
+    {
+      startLevel(targetLevel, defineDifficulty());
+    }
+    else
+    {
+      startGameNormally();
+    }
     #elseif FREEPLAY
     // -DFREEPLAY
     Transition.switchState(() -> new funkin.ui.freeplay.FreeplayState(), {
@@ -455,8 +471,12 @@ class InitState extends FlxState
   {
     var params:CLIParams = CLIUtil.processArgs();
 
+    #if FEATURE_FILE_ASSOCIATIONS
+    funkin.util.file.FileAssociationHandler.initialize();
+    #end
+
     #if FEATURE_ONE_CLICK_INSTALL
-    // Claims the handoff lock, so any later launch forwards its link here instead of booting.
+    // Claims the handoff lock, so any later launch forwards its link or file here instead of booting.
     funkin.modding.install.OneClickInstallHandler.initialize();
 
     #if mobile
@@ -477,6 +497,9 @@ class InitState extends FlxState
       return;
     }
     #end
+
+    var openFilePath:Null<String> = params.openFilePath;
+    if (openFilePath != null && funkin.util.file.FunkinFileOpener.open(openFilePath)) return;
 
     if (params.chart.shouldLoadChart)
     {

@@ -58,6 +58,9 @@ class Module implements IPlayStateScriptedClass implements IStateChangingScripte
   var ownedTimers:Array<FlxTimer> = [];
   var ownedTweens:Array<FlxTween> = [];
 
+  /**
+   * The identifier that this module is associated with.
+   */
   public var moduleId(default, null):String = 'UNKNOWN';
 
   /**

@@ -208,6 +208,11 @@ class ModMenuState extends MusicBeatState
    */
   public var installer:ModMenuInstaller;
 
+  /**
+   * Mod archives to install once the menu opens, like a `.fnfmod` the game was launched with.
+   */
+  public static var pendingArchivePaths:Array<String> = [];
+
   var selection:ModMenuSelection = DisabledModList;
   var openFolderAnimator:PropertyAnimator;
   var doneButtonAnimator:PropertyAnimator;
@@ -458,6 +463,9 @@ class ModMenuState extends MusicBeatState
     #if ios
     importInbox();
     #end
+
+    var pendingArchivePath:Null<String> = pendingArchivePaths.shift();
+    if (pendingArchivePath != null) installer.installZip(pendingArchivePath);
 
     enabledModItems.repositionItems();
     disabledModItems.repositionItems();
@@ -1904,7 +1912,7 @@ class ModMenuState extends MusicBeatState
     FlxTransitionableState.skipNextTransIn = true;
 
     // Directly switch to HotReloadState; we don't need Transition since HotReloadState handles asset loading.
-    Transition.switchState(() -> new HotReloadState(), {
+    Transition.switchState(() -> new HotReloadState({incremental: true}), {
       transition: None,
       shouldPurgeCache: false
     });

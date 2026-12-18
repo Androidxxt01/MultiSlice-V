@@ -66,7 +66,7 @@ class OneClickInstallHandler
 
     #if ((windows || linux) && !mobile)
     // Anything queued while we were booting.
-    for (link in OneClickBridge.drain()) handleLink(link);
+    for (request in OneClickBridge.drain()) handleRequest(request);
     #end
     #end
   }
@@ -134,6 +134,21 @@ class OneClickInstallHandler
   }
 
   /**
+   * Handles a request from the operating system, either a `funkin:` link or a file.
+   */
+  static function handleRequest(request:String):Void
+  {
+    #if FEATURE_FILE_ASSOCIATIONS
+    if (funkin.util.file.FileAssociationHandler.isFileRequest(request))
+    {
+      funkin.util.file.FileAssociationHandler.handleFile(request);
+      return;
+    }
+    #end
+    handleLink(request);
+  }
+
+  /**
    * Lines a mod up behind whatever is already going.
    *
    * @param request The submission to install.
@@ -177,7 +192,7 @@ class OneClickInstallHandler
     ModInstallQueue.update();
 
     #if ((windows || linux) && !mobile)
-    for (link in OneClickBridge.update()) handleLink(link);
+    for (request in OneClickBridge.update()) handleRequest(request);
     #end
 
     pumpQueue();
