@@ -1915,6 +1915,12 @@ typedef SaveDataMobileOptions =
   @:optional
   var hitboxOpacity:Null<Int>;
 
+  @:optional
+  var hitboxEffects:Null<Bool>;
+
+  @:optional
+  var hitboxLayout:Null<String>;
+
   var invisiblePauseButton:Bool;
 
   var chartEditorInPause:Bool;

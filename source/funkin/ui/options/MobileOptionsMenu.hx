@@ -34,6 +34,16 @@ class MobileOptionsMenu extends PreferencesMenu
     {
       Preferences.hitboxOpacity = value;
     }, Preferences.hitboxOpacity, 0, 200);
+    #if FEATURE_TOUCH_CONTROLS
+    createPrefItemAction('Edit Hitbox Layout', 'Move and resize the D-Pad and Arrows hitbox buttons.', function():Void
+    {
+      FlxG.state.openSubState(new funkin.touch.ui.options.HitboxLayoutEditor());
+    });
+    #end
+    createPrefItemCheckbox('Hitbox Touch Effects', 'Shows a ripple where your finger hits the hitbox.', function(value:Bool):Void
+    {
+      Preferences.hitboxEffects = value;
+    }, Preferences.hitboxEffects);
     createPrefItemCheckbox('Invisible Hitbox', 'When enabled, the hitbox is hidden but still works.', function(value:Bool):Void
     {
       Preferences.invisibleHitbox = value;

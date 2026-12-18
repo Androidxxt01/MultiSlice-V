@@ -505,6 +505,14 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     preferenceNames.push(prefName);
   }
 
+  function createPrefItemAction(prefName:String, prefDesc:String, onSelect:Void->Void):Void
+  {
+    if (funkin.engine.EngineConfig.isOptionHidden(prefName)) return;
+    items.createItem(0, (120 * items.length) + 30, prefName, AtlasFont.BOLD, onSelect);
+    preferenceDesc.push(prefDesc);
+    preferenceNames.push(prefName);
+  }
+
   /**
    * Creates a pref item that works with general numbers
    * @param onChange Gets called every time the player changes the value; use this to apply the value

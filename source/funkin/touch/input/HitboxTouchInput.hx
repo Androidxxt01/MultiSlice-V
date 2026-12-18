@@ -40,6 +40,12 @@ class HitboxTouchInput
 
   var listening:Bool = false;
 
+  final missing:Map<Int, Int> = [];
+
+  var hitX:Float = 0;
+
+  var hitY:Float = 0;
+
   public function new(hitbox:FunkinHitbox)
   {
     this.hitbox = hitbox;
@@ -50,6 +56,7 @@ class HitboxTouchInput
     stage.addEventListener(TouchEvent.TOUCH_MOVE, onMove, false, 100);
     stage.addEventListener(TouchEvent.TOUCH_END, onEnd, false, 100);
     stage.addEventListener(openfl.events.Event.DEACTIVATE, onDeactivate);
+    FlxG.signals.preUpdate.add(watch);
     listening = true;
   }
 
@@ -65,6 +72,7 @@ class HitboxTouchInput
       stage.removeEventListener(TouchEvent.TOUCH_END, onEnd);
       stage.removeEventListener(openfl.events.Event.DEACTIVATE, onDeactivate);
     }
+    FlxG.signals.preUpdate.remove(watch);
     releaseAll(PreciseInputManager.getCurrentTimestamp());
     world.put();
   }
@@ -82,6 +90,34 @@ class HitboxTouchInput
     releaseAll(PreciseInputManager.getCurrentTimestamp());
   }
 
+  function watch():Void
+  {
+    if (!owners.keys().hasNext()) return;
+    if (!accepting())
+    {
+      releaseAll(PreciseInputManager.getCurrentTimestamp());
+      return;
+    }
+    #if FLX_TOUCH
+    for (id in [for (key in owners.keys()) key])
+    {
+      if (FlxG.touches.getByID(id) != null)
+      {
+        missing.remove(id);
+        continue;
+      }
+      final count:Int = (missing.get(id) ?? 0) + 1;
+      if (count < 3)
+      {
+        missing.set(id, count);
+        continue;
+      }
+      missing.remove(id);
+      release(id, PreciseInputManager.getCurrentTimestamp());
+    }
+    #end
+  }
+
   function accepting():Bool
   {
     return hitbox.exists && hitbox.alive && hitbox.visible && !ControlsHandler.touchControlsHidden;
@@ -91,7 +127,9 @@ class HitboxTouchInput
   {
     if (!accepting()) return;
     final hint:Null<FunkinHint> = hintAt(event);
-    if (hint != null) press(event.touchPointID, hint, stampOf(event));
+    if (hint == null) return;
+    press(event.touchPointID, hint, stampOf(event));
+    hitbox.showFeedback(hint, hitX, hitY);
   }
 
   function onMove(event:TouchEvent):Void
@@ -107,7 +145,11 @@ class HitboxTouchInput
     if (target == current) return;
     final stamp:Int64 = stampOf(event);
     if (current != null) release(event.touchPointID, stamp);
-    if (target != null) press(event.touchPointID, target, stamp);
+    if (target != null)
+    {
+      press(event.touchPointID, target, stamp);
+      hitbox.showFeedback(target, hitX, hitY);
+    }
   }
 
   function onEnd(event:TouchEvent):Void
@@ -134,6 +176,7 @@ class HitboxTouchInput
     final hint:Null<FunkinHint> = owners.get(id);
     if (hint == null) return;
     owners.remove(id);
+    missing.remove(id);
     final slot:Int = slots.get(id) ?? 0;
     slots.remove(id);
     hint.externalRelease(id);
@@ -151,7 +194,9 @@ class HitboxTouchInput
     if (existing != null) return existing;
     final used:Array<Int> = [for (slot in slots) slot];
     var slot:Int = 0;
-    while (used.contains(slot) && slot < MAX_SLOTS) slot++;
+    while (slot < MAX_SLOTS && used.contains(slot))
+      slot++;
+    if (slot >= MAX_SLOTS) slot = (id < 0 ? -id : id) % MAX_SLOTS;
     slots.set(id, slot);
     return slot;
   }
@@ -171,12 +216,17 @@ class HitboxTouchInput
 
   function hintAt(event:TouchEvent):Null<FunkinHint>
   {
+    #if FLX_TOUCH
     final touch = FlxG.touches.getByID(event.touchPointID);
     if (touch != null && funkin.util.TouchUtil.isBlocked(touch)) return null;
+    #end
     point.setTo(event.stageX, event.stageY);
     final local:Point = FlxG.game.globalToLocal(point);
     pointer.setRawPositionUnsafe(local.x, local.y);
-    var found:Null<FunkinHint> = null;
+    var nearest:Null<FunkinHint> = null;
+    var nearestDistance:Float = Math.POSITIVE_INFINITY;
+    var nearestX:Float = 0;
+    var nearestY:Float = 0;
     var i:Int = hitbox.members.length - 1;
     while (i >= 0)
     {
@@ -189,13 +239,46 @@ class HitboxTouchInput
         pointer.getWorldPosition(camera, world);
         if (hint.containsWorldPoint(world, camera))
         {
-          found = hint;
-          break;
+          hitX = world.x;
+          hitY = world.y;
+          return hint;
+        }
+        if (hint.edgeTolerance <= 0 || inDeadZone(hint, camera)) continue;
+        final distance:Float = edgeDistance(hint, world.x, world.y);
+        if (distance <= hint.edgeTolerance && distance < nearestDistance)
+        {
+          nearest = hint;
+          nearestDistance = distance;
+          nearestX = world.x;
+          nearestY = world.y;
         }
       }
-      if (found != null) break;
     }
-    return found;
+    hitX = nearestX;
+    hitY = nearestY;
+    return nearest;
+  }
+
+  function inDeadZone(hint:FunkinHint, camera:FlxCamera):Bool
+  {
+    for (zone in hint.deadZones)
+    {
+      if (zone != null && zone.overlapsPoint(world, true, camera)) return true;
+    }
+    return false;
+  }
+
+  static function edgeDistance(hint:FunkinHint, x:Float, y:Float):Float
+  {
+    if (hint.radius > 0)
+    {
+      final dx:Float = x - (hint.x + hint.width / 2);
+      final dy:Float = y - (hint.y + hint.height / 2);
+      return Math.max(0, Math.sqrt(dx * dx + dy * dy) - hint.radius);
+    }
+    final dx:Float = Math.max(0, Math.max(hint.x - x, x - (hint.x + hint.width)));
+    final dy:Float = Math.max(0, Math.max(hint.y - y, y - (hint.y + hint.height)));
+    return Math.sqrt(dx * dx + dy * dy);
   }
 }
 #end

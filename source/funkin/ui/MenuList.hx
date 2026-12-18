@@ -143,6 +143,12 @@ class MenuTypedList<T:MenuListItem> extends FlxTypedGroup<T>
     };
 
     #if FEATURE_TOUCH_CONTROLS
+    if (!_isMainMenuState && navControls == Vertical && newIndex != selectedIndex && !controls.UI_UP_REPEAT && !controls.UI_DOWN_REPEAT)
+    {
+      for (_ in 1...SwipeUtil.stepsY)
+        newIndex = navAxis(newIndex, length, inputUp, inputDown, false);
+    }
+
     // Update touch position
     if (TouchUtil.pressed)
     {

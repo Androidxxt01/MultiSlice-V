@@ -749,14 +749,14 @@ class StoryMenuState extends MusicBeatState
         if (controls.UI_UP_P || SwipeUtil.swipeUp)
         {
           punchArrow(weekUpArrow);
-          changeLevel(-1);
+          changeLevel(controls.UI_UP_P ? -1 : -Std.int(Math.max(1, SwipeUtil.stepsY)));
           changeDifficulty(0);
         }
 
         if (controls.UI_DOWN_P || SwipeUtil.swipeDown)
         {
           punchArrow(weekDownArrow);
-          changeLevel(1);
+          changeLevel(controls.UI_DOWN_P ? 1 : Std.int(Math.max(1, SwipeUtil.stepsY)));
           changeDifficulty(0);
         }
 

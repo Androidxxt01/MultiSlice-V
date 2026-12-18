@@ -1502,6 +1502,46 @@ class Preferences
     return value;
   }
 
+  public static var hitboxEffects(get, set):Bool;
+
+  static function get_hitboxEffects():Bool
+  {
+    #if mobile
+    return Save?.instance?.mobileOptions?.hitboxEffects ?? true;
+    #else
+    return true;
+    #end
+  }
+
+  static function set_hitboxEffects(value:Bool):Bool
+  {
+    #if mobile
+    Save.instance.mobileOptions.hitboxEffects = value;
+    Save.system.flush();
+    #end
+    return value;
+  }
+
+  public static var hitboxLayout(get, set):Null<String>;
+
+  static function get_hitboxLayout():Null<String>
+  {
+    #if mobile
+    return Save?.instance?.mobileOptions?.hitboxLayout;
+    #else
+    return null;
+    #end
+  }
+
+  static function set_hitboxLayout(value:Null<String>):Null<String>
+  {
+    #if mobile
+    Save.instance.mobileOptions.hitboxLayout = value;
+    Save.system.flush();
+    #end
+    return value;
+  }
+
   #if mobile
   /**
    * If enabled, device will be able to sleep on its own.

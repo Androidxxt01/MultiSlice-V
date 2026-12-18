@@ -65,7 +65,7 @@ class PreciseInputHandler
         timestamp: timestamp,
         keyCode: hint.player == 2 ? funkin.play.versus.VersusMatch.TOUCH_P2_KEYCODE : 0
       });
-      if (hint.player != 2) PreciseInputManager.instance._dirPressTimestamps.set(hint.noteDirection, timestamp);
+      if (hint.player != 2) PreciseInputManager.instance._dirReleaseTimestamps.set(hint.noteDirection, timestamp);
     }
   }
 }

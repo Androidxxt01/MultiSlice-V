@@ -100,12 +100,36 @@ class SwipeUtil
    */
   public static var flickAny(get, never):Bool;
 
+  public static var stepsX(get, never):Int;
+
+  public static var stepsY(get, never):Int;
+
+  @:noCompletion
+  static function get_stepsX():Int
+  {
+    refreshSwipes();
+    return swipeStepsX;
+  }
+
+  @:noCompletion
+  static function get_stepsY():Int
+  {
+    refreshSwipes();
+    return swipeStepsY;
+  }
+
   static final DEFAULT_SWIPE_THRESHOLD:Float = 100;
   static final MIN_SWIPE_DISTANCE:Float = 40;
 
   static final MAX_SWIPE_DURATION:Float = 1.0;
 
   static final AXIS_DOMINANCE:Float = 1.25;
+
+  static final MAX_STEPS:Int = 4;
+
+  static var swipeStepsX:Int = 0;
+
+  static var swipeStepsY:Int = 0;
 
   static var swipeFrame:Int = -1;
 
@@ -128,6 +152,7 @@ class SwipeUtil
     if (swipeFrame == TouchUtil.frame) return;
     swipeFrame = TouchUtil.frame;
     movedUp = movedDown = movedLeft = movedRight = false;
+    swipeStepsX = swipeStepsY = 0;
 
     #if FEATURE_TOUCH_CONTROLS
     if (!TouchUtil.pressed || TouchUtil.isMultiTouch)
@@ -174,16 +199,20 @@ class SwipeUtil
       if (deltaY > 0) movedUp = true;
       else
         movedDown = true;
+      final steps:Int = Std.int(Math.min(MAX_STEPS, Math.floor(absY / thresholdY)));
+      swipeStepsY = steps;
       anchorX = current.viewX;
-      anchorY = current.viewY;
+      anchorY = Math.abs(absY - steps * thresholdY) < thresholdY ? anchorY + (deltaY > 0 ? 1 : -1) * steps * thresholdY : current.viewY;
     }
     else if (absX > thresholdX && absX > absY * AXIS_DOMINANCE)
     {
       if (deltaX > 0) movedLeft = true;
       else
         movedRight = true;
-      anchorX = current.viewX;
+      final steps:Int = Std.int(Math.min(MAX_STEPS, Math.floor(absX / thresholdX)));
+      swipeStepsX = steps;
       anchorY = current.viewY;
+      anchorX = Math.abs(absX - steps * thresholdX) < thresholdX ? anchorX + (deltaX > 0 ? 1 : -1) * steps * thresholdX : current.viewX;
     }
     #end
   }

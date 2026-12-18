@@ -1,6 +1,9 @@
 package funkin.touch.ui;
 
 import flixel.FlxG;
+import flixel.FlxSprite;
+import flixel.effects.FlxRipple;
+import funkin.touch.ui.HitboxLayout.HitboxHintLayout;
 import flixel.graphics.FlxGraphic;
 import flixel.group.FlxSpriteGroup;
 import flixel.input.actions.FlxActionInput;
@@ -83,6 +86,10 @@ class FunkinHint extends FunkinButton
    * The local player this hint belongs to, 1 or 2.
    */
   public var player:Int = 1;
+
+  public var edgeTolerance:Float = 0;
+
+  public var tint:FlxColor = FlxColor.WHITE;
 
   /**
    * Creates a new `FunkinHint` object.
@@ -301,6 +308,10 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
    */
   var trackedInputs:Array<FlxActionInput> = [];
 
+  public var effects:Bool = true;
+
+  var ripples:Null<FlxRipple> = null;
+
   /**
    * Creates a new `FunkinHitbox` object.
    */
@@ -444,19 +455,22 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
         {
           for (j in 0...hintsAngles.length)
           {
-            final x:Float = ((i == 1) ? FlxG.width - (hintSize * 4) : hintSize * 2) + Math.cos(hintsAngles[j]) * hintsZoneRadius;
-            final y:Float = (FlxG.height - (hintSize * 3.75)) + Math.sin(hintsAngles[j]) * hintsZoneRadius;
+            final layout:Null<HitboxHintLayout> = HitboxLayout.hintAt(controlsScheme, i * hintsAngles.length + j);
+            final radius:Float = layout != null ? hintSize * layout.scale : hintSize;
+            final half:Float = radius + outlineThickness;
+            var x:Float = ((i == 1) ? FlxG.width - (hintSize * 4) : hintSize * 2) + Math.cos(hintsAngles[j]) * hintsZoneRadius;
+            var y:Float = (FlxG.height - (hintSize * 3.75)) + Math.sin(hintsAngles[j]) * hintsZoneRadius;
+            x = i == 0 ? x + FullScreenScaleMode.gameNotchSize.x : x - FullScreenScaleMode.gameNotchSize.x;
+            if (layout != null)
+            {
+              x = layout.x - half;
+              y = layout.y - half;
+            }
 
-            add(
-              createHintCircle(
-                i == 0 ? x + FullScreenScaleMode.gameNotchSize.x : x - FullScreenScaleMode.gameNotchSize.x,
-                y,
-                hintsNoteDirections[j % hintsNoteDirections.length],
-                hintSize,
-                outlineThickness,
-                hintsColors[j % hintsColors.length]
-              )
-            );
+            final hint:FunkinHint = createHintCircle(x, y, hintsNoteDirections[j % hintsNoteDirections.length], radius, outlineThickness,
+              hintsColors[j % hintsColors.length]);
+            hint.edgeTolerance = radius * 0.35;
+            add(hint);
           }
         }
       case FunkinHitboxControlSchemes.Arrows:
@@ -469,9 +483,24 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
 
         for (i in 0...hintsNoteDirections.length)
         {
-          add(
-            createHintTransparentNote(xPos + i * hintWidth + noteSpacing * i, yPos, hintsNoteDirections[i % hintsNoteDirections.length], hintWidth, hintHeight)
-          );
+          final layout:Null<HitboxHintLayout> = HitboxLayout.hintAt(controlsScheme, i);
+          final scale:Float = layout != null ? layout.scale : 1;
+          final width:Int = Math.round(hintWidth * scale);
+          final height:Int = Math.round(hintHeight * scale);
+          final x:Float = layout != null ? layout.x - width / 2 : xPos + i * hintWidth + noteSpacing * i;
+          final y:Float = layout != null ? layout.y - height / 2 : yPos;
+
+          final hint:FunkinHint = createHintTransparentNote(x, y, hintsNoteDirections[i % hintsNoteDirections.length], width, height);
+          if (scale != 1)
+          {
+            hint.scale.set(scale, scale);
+            hint.setSize(width, height);
+            hint.centerOffsets();
+            hint.centerOrigin();
+          }
+          hint.tint = hintsColors[i % hintsColors.length];
+          hint.edgeTolerance = Math.min(width, height) * 0.2;
+          add(hint);
         }
     }
     #end
@@ -484,6 +513,8 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
     #end
 
     scrollFactor.set();
+
+    effects = Preferences.hitboxEffects;
 
     ControlsHandler.setupHitbox(PlayerSettings.player1.controls, this, trackedInputs);
   }
@@ -522,6 +553,7 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
     gradient:Bool = true):FunkinHint
   {
     final hint:FunkinHint = new FunkinHint(x, y, noteDirection, label ? createHintLaneLabelGraphic(width, height, Math.floor(height * 0.035), color) : null);
+    hint.tint = color;
     hint.loadGraphic(createHintLaneGraphic(width, height, color, gradient));
     hint.onDown.add(onHintDown.dispatch.bind(hint));
     hint.onUp.add(onHintUp.dispatch.bind(hint));
@@ -551,6 +583,7 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
     gradient:Bool = true):FunkinHint
   {
     final hint:FunkinHint = new FunkinHint(x, y, noteDirection, null);
+    hint.tint = color;
     hint.loadGraphic(createHintTriangleGraphic(width, height, noteDirection, color, gradient));
     hint.onDown.add(onHintDown.dispatch.bind(hint));
     hint.onUp.add(onHintUp.dispatch.bind(hint));
@@ -574,6 +607,7 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
   function createHintCircle(x:Float, y:Float, noteDirection:NoteDirection, radius:Float, outlineThickness:Int, color:FlxColor = 0xFFFFFFFF):FunkinHint
   {
     final hint:FunkinHint = new FunkinHint(x, y, noteDirection, null);
+    hint.tint = color;
     hint.loadGraphic(createHintCircleGraphic(radius, outlineThickness, color));
     hint.limitToBounds = false;
     hint.radius = radius;
@@ -650,6 +684,7 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
   function createHintFlatLane(x:Float, y:Float, noteDirection:NoteDirection, width:Int, height:Int, color:FlxColor):FunkinHint
   {
     final hint:FunkinHint = new FunkinHint(x, y, noteDirection, null);
+    hint.tint = color;
     hint.loadGraphic(createHintFlatLaneGraphic(width, height, color));
     hint.onDown.add(onHintDown.dispatch.bind(hint));
     hint.onUp.add(onHintUp.dispatch.bind(hint));
@@ -842,11 +877,42 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
     }
   }
 
+  public function showFeedback(hint:FunkinHint, x:Float, y:Float):Void
+  {
+    if (!effects || hint.invisible || hint.hiddenByController || !visible) return;
+    var group:Null<FlxRipple> = ripples;
+    if (group == null)
+    {
+      group = new FlxRipple(16);
+      group.ease = FlxEase.quartOut;
+      ripples = group;
+    }
+    final size:Float = Math.max(48, Math.min(140, Math.min(hint.width, hint.height) * 0.45));
+    final ring:FlxSprite = group.ripple(x, y, hint.tint, size, 5, 0.32, 0.25);
+    ring.cameras = hint.cameras;
+    ring.blend = openfl.display.BlendMode.ADD;
+  }
+
+  override public function update(elapsed:Float):Void
+  {
+    super.update(elapsed);
+    final group:Null<FlxRipple> = ripples;
+    if (group != null && group.countLiving() > 0) group.update(elapsed);
+  }
+
+  override public function draw():Void
+  {
+    super.draw();
+    final group:Null<FlxRipple> = ripples;
+    if (group != null && visible && group.countLiving() > 0) group.draw();
+  }
+
   /**
    * Cleans up memory used by the `FunkinHitbox`.
    */
   override public function destroy():Void
   {
+    ripples = FlxDestroyUtil.destroy(ripples);
     if (trackedInputs != null && trackedInputs.length > 0) ControlsHandler.removeCachedInput(PlayerSettings.player1.controls, trackedInputs);
     #if FEATURE_TOUCH_CONTROLS
     touchInput?.dispose();
