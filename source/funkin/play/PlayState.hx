@@ -2986,7 +2986,7 @@ class PlayState extends MusicBeatSubState
     pauseButton.scale.set(0.8, 0.8);
     pauseButton.updateHitbox();
     pauseButton.animation.play('idle');
-    pauseButton.setPosition((FlxG.width - pauseButton.width) - 35, 35);
+    pauseButton.setPosition((FlxG.width - pauseButton.width) - 35, 35 - FullScreenScaleMode.tallOverscan);
     if (camControls != null) pauseButton.cameras = [camControls];
 
     pauseCircle.scale.set(0.84, 0.8);

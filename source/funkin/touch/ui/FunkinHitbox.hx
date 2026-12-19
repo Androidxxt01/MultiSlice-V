@@ -312,6 +312,28 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
 
   var ripples:Null<FlxRipple> = null;
 
+  static inline var DPAD_TABLET_MM:Float = 46;
+  static inline var ARROW_TABLET_MM:Float = 18;
+
+  /**
+   * How much to shrink a control that is `designSize` game pixels wide so it is about `targetMm` wide on a tablet.
+   * On phones, and when the tablet is small enough, it stays 1.
+   */
+  public static function tabletScale(designSize:Float, targetMm:Float):Float
+  {
+    if (!funkin.util.DeviceUtil.isTablet || designSize <= 0) return 1;
+    final wanted:Float = FlxG.screen.mmToGame(targetMm) / designSize;
+    return Math.max(0.6, Math.min(1, wanted));
+  }
+
+  /**
+   * Game pixels shown below the game when a tall screen is filled, so controls can sit at the real bottom.
+   */
+  public static function bottomOverscan():Float
+  {
+    return FullScreenScaleMode.tallOverscan;
+  }
+
   /**
    * Creates a new `FunkinHitbox` object.
    */
@@ -446,10 +468,12 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
           }
         }
       case FunkinHitboxControlSchemes.DoubleThumbDPad:
-        final hintSize:Int = 75;
+        final tablet:Float = tabletScale((75 + 115) * 2, DPAD_TABLET_MM);
+        final hintSize:Int = Math.round(75 * tablet);
         final outlineThickness:Int = 5;
         final hintsAngles:Array<Float> = [Math.PI, Math.PI / 2, Math.PI * 1.5, 0];
-        final hintsZoneRadius:Int = 115;
+        final hintsZoneRadius:Int = Math.round(115 * tablet);
+        final bottom:Float = FlxG.height + bottomOverscan();
 
         for (i in 0...2)
         {
@@ -459,7 +483,7 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
             final radius:Float = layout != null ? hintSize * layout.scale : hintSize;
             final half:Float = radius + outlineThickness;
             var x:Float = ((i == 1) ? FlxG.width - (hintSize * 4) : hintSize * 2) + Math.cos(hintsAngles[j]) * hintsZoneRadius;
-            var y:Float = (FlxG.height - (hintSize * 3.75)) + Math.sin(hintsAngles[j]) * hintsZoneRadius;
+            var y:Float = (bottom - (hintSize * 3.75)) + Math.sin(hintsAngles[j]) * hintsZoneRadius;
             x = i == 0 ? x + FullScreenScaleMode.gameNotchSize.x : x - FullScreenScaleMode.gameNotchSize.x;
             if (layout != null)
             {
@@ -476,18 +500,19 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
       case FunkinHitboxControlSchemes.Arrows:
         final hintWidth:Int = 146;
         final hintHeight:Int = 149;
-        final noteSpacing:Int = 80;
+        final tablet:Float = tabletScale(hintWidth, ARROW_TABLET_MM);
+        final noteSpacing:Float = 80 * tablet;
 
-        final xPos:Int = Math.floor((FlxG.width - (hintWidth + noteSpacing) * hintsNoteDirections.length) / 2);
-        final yPos:Int = Math.floor(FlxG.height - hintHeight * 2 - 24);
+        final xPos:Float = Math.floor((FlxG.width - (hintWidth * tablet + noteSpacing) * hintsNoteDirections.length) / 2);
+        final yPos:Float = Math.floor(FlxG.height + bottomOverscan() - hintHeight * tablet * 2 - 24);
 
         for (i in 0...hintsNoteDirections.length)
         {
           final layout:Null<HitboxHintLayout> = HitboxLayout.hintAt(controlsScheme, i);
-          final scale:Float = layout != null ? layout.scale : 1;
+          final scale:Float = layout != null ? layout.scale : tablet;
           final width:Int = Math.round(hintWidth * scale);
           final height:Int = Math.round(hintHeight * scale);
-          final x:Float = layout != null ? layout.x - width / 2 : xPos + i * hintWidth + noteSpacing * i;
+          final x:Float = layout != null ? layout.x - width / 2 : xPos + i * (hintWidth * tablet + noteSpacing);
           final y:Float = layout != null ? layout.y - height / 2 : yPos;
 
           final hint:FunkinHint = createHintTransparentNote(x, y, hintsNoteDirections[i % hintsNoteDirections.length], width, height);

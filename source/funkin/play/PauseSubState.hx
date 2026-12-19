@@ -475,7 +475,7 @@ class PauseSubState extends MusicBeatSubState
     pauseButton.scale.set(0.8, 0.8);
     pauseButton.updateHitbox();
     pauseButton.animation.play('confirm');
-    pauseButton.setPosition((FlxG.width - pauseButton.width) - 35, 35);
+    pauseButton.setPosition((FlxG.width - pauseButton.width) - 35, 35 - funkin.ui.FullScreenScaleMode.tallOverscan);
 
     pauseCircle = FunkinSprite.create(0, 0, 'ui/pause-circle');
     pauseCircle.scale.set(0.84, 0.8);

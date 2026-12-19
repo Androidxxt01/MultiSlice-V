@@ -222,7 +222,16 @@ class HitboxTouchInput
     #end
     point.setTo(event.stageX, event.stageY);
     final local:Point = FlxG.game.globalToLocal(point);
-    pointer.setRawPositionUnsafe(local.x, local.y);
+    final found:Null<FunkinHint> = hintAtLocal(local.x, local.y);
+    if (found != null) return found;
+    final bandBottom:Float = FlxG.height * FlxG.scaleMode.scale.y - 1;
+    if (local.y >= 0 && local.y <= bandBottom) return null;
+    return hintAtLocal(local.x, Math.max(0, Math.min(bandBottom, local.y)));
+  }
+
+  function hintAtLocal(localX:Float, localY:Float):Null<FunkinHint>
+  {
+    pointer.setRawPositionUnsafe(localX, localY);
     var nearest:Null<FunkinHint> = null;
     var nearestDistance:Float = Math.POSITIVE_INFINITY;
     var nearestX:Float = 0;

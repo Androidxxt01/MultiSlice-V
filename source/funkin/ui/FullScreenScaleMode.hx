@@ -45,6 +45,23 @@ class FullScreenScaleMode extends flixel.system.scaleModes.BaseScaleMode
   public static var maxAspectRatio:FlxPoint = FlxPoint.get(20, 9);
 
   /**
+   * The tallest aspect ratio that is filled on screens taller than the game, like tablets.
+   * Taller screens keep bars above and below past this ratio.
+   */
+  public static var minAspectRatio:FlxPoint = FlxPoint.get(4, 3);
+
+  /**
+   * Whether the game is centered on a screen taller than 16:9 with the cameras drawing above and below it.
+   * The game keeps its normal size, so layouts don't change.
+   */
+  public static var tallFill(default, null):Bool = false;
+
+  /**
+   * How many game pixels the cameras draw above and below the game when `tallFill` is on.
+   */
+  public static var tallOverscan(default, null):Float = 0;
+
+  /**
    * The maximum ratio axis indicating on which axis the black bar will be added.
    */
   public static var maxRatioAxis:FlxAxes = X;
@@ -203,6 +220,16 @@ class FullScreenScaleMode extends flixel.system.scaleModes.BaseScaleMode
     untyped FlxG.height = FlxG.initialHeight;
 
     updateSupported(Width, Height);
+
+    #if mobile
+    if (enabled && Height > 0 && Width / Height < FlxG.initialWidth / FlxG.initialHeight)
+    {
+      measureTall(Width, Height);
+      finishingAwait = false;
+      return;
+    }
+    #end
+    setTallFill(false, 0);
     horizontalAlign = enabled ? LEFT : CENTER;
     verticalAlign = enabled ? TOP : CENTER;
 
@@ -266,6 +293,11 @@ class FullScreenScaleMode extends flixel.system.scaleModes.BaseScaleMode
         targetX = 0;
         bitmap.y = instance.offset.y + ((i == 0) ? -bitmap.height - 1 : FlxG.scaleMode.gameSize.y + 1);
         targetY = instance.offset.y + ((i == 0) ? -1 : FlxG.scaleMode.gameSize.y - bitmap.height + 1);
+        if (tallFill)
+        {
+          bitmap.y = instance.offset.y + ((i == 0) ? -bitmap.height * 2 : FlxG.scaleMode.gameSize.y + bitmap.height);
+          targetY = instance.offset.y + ((i == 0) ? -bitmap.height + 1 : FlxG.scaleMode.gameSize.y - 1);
+        }
       }
 
       bitmap.alpha = 0;
@@ -544,8 +576,54 @@ class FullScreenScaleMode extends flixel.system.scaleModes.BaseScaleMode
     final screenRatio:Float = Width / Height;
 
     supported = (screenRatio >= gameRatio) #if android && (VERSION.SDK_INT >= VERSION_CODES.P || Tools.isTablet()) #end;
+    #if mobile
+    if (screenRatio < gameRatio) supported = true;
+    #end
 
     return supported;
+  }
+
+  /**
+   * Centers the 16:9 game on a taller screen and lets the cameras fill the space above and below it.
+   */
+  function measureTall(Width:Int, Height:Int):Void
+  {
+    horizontalAlign = CENTER;
+    verticalAlign = CENTER;
+
+    gameRatio = FlxG.width / FlxG.height;
+    screenRatio = Width / Height;
+    ratioAxis = Y;
+    updateDeviceSize(Width, Height);
+
+    final pixelScale:Float = Width / FlxG.width;
+    scale.set(pixelScale, pixelScale);
+
+    final bandHeight:Float = FlxG.height * pixelScale;
+    final tallestHeight:Float = Width * minAspectRatio.y / minAspectRatio.x;
+    final visibleHeight:Float = Math.max(bandHeight, Math.min(Height, tallestHeight));
+
+    gameSize.set(Width, bandHeight);
+    logicalSize.set(Width, bandHeight);
+    offset.set(0, Math.round((Height - bandHeight) * 0.5));
+    updateGamePosition();
+
+    cutoutSize.set(0, visibleHeight - bandHeight);
+    gameCutoutSize.set(0, cutoutSize.y / pixelScale);
+    wideScale.set(1, 1);
+
+    #if mobile
+    updateDeviceNotch(funkin.util.mobile.ScreenUtil.getNotchRect());
+    #end
+
+    setTallFill(true, gameCutoutSize.y * 0.5);
+  }
+
+  static function setTallFill(value:Bool, overscan:Float):Void
+  {
+    tallFill = value;
+    tallOverscan = value ? overscan : 0;
+    if (FlxG.cameras != null) FlxG.cameras.setOverscan(0, tallOverscan);
   }
 
   @:noCompletion

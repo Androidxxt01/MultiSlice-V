@@ -91,6 +91,8 @@ class HitboxShowcase extends FlxSpriteGroup
       if (controlsScheme != FunkinHitbox.FunkinHitboxControlSchemes.FourLanes) hint.alpha = 0.3;
     });
     hitbox.active = false;
+    if (controlsScheme == FunkinHitbox.FunkinHitboxControlSchemes.DoubleThumbDPad || controlsScheme == FunkinHitbox.FunkinHitboxControlSchemes.Arrows)
+      hitbox.y -= FunkinHitbox.bottomOverscan();
     add(hitbox);
   }
 

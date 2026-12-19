@@ -203,4 +203,44 @@ class DeviceUtil
   {
     return System.deviceModel;
   }
+
+  /**
+   * Whether the game treats this device as a tablet, following the Tablet Mode option.
+   */
+  public static var isTablet(get, never):Bool;
+
+  static function get_isTablet():Bool
+  {
+    return flixel.FlxG.screen.isTablet;
+  }
+
+  /**
+   * Whether the hardware itself is a tablet, ignoring the Tablet Mode option.
+   */
+  public static function detectTablet():Bool
+  {
+    #if ios
+    final name:Null<String> = System.deviceModel;
+    return name != null && name.startsWith('iPad');
+    #elseif android
+    return androidmanager.Tools.isTablet();
+    #elseif mobile
+    return flixel.FlxG.screen.smallestWidthDp >= flixel.FlxG.screen.tabletMinWidthDp;
+    #else
+    return false;
+    #end
+  }
+
+  /**
+   * Applies the Tablet Mode option: Auto detects the device, On and Off force it.
+   */
+  public static function applyTabletMode(mode:String):Void
+  {
+    flixel.FlxG.screen.forcedType = switch (mode)
+    {
+      case 'On': flixel.system.FlxScreen.FlxDeviceType.TABLET;
+      case 'Off': #if mobile flixel.system.FlxScreen.FlxDeviceType.PHONE #else flixel.system.FlxScreen.FlxDeviceType.DESKTOP #end;
+      default: #if mobile detectTablet() ? flixel.system.FlxScreen.FlxDeviceType.TABLET : flixel.system.FlxScreen.FlxDeviceType.PHONE #else null #end;
+    }
+  }
 }
