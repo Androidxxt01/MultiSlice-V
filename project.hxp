@@ -1802,7 +1802,7 @@ class Project extends HXProject
 
     addHaxelib('lime-addons'); // Faster builds and runtime performance helpers
     addHaxelib('lime-debug'); // Log, watches, profiler and a debug server in debug builds
-    addHaxelib('openfl-debug'); // Stats overlay, bounds view and display list inspector in debug builds
+    addHaxelib('openfl-debug');
     if (FEATURE_DEBUG_FUNCTIONS.isEnabled(this)) setHaxedef('lime_debug_force');
 
     if (FEATURE_GOOGLE_DRIVE.isEnabled(this)) addHaxelib('google-drive'); // Google Drive backups of saves and mods
