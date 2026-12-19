@@ -6,11 +6,7 @@ import openfl.display3D.textures.TextureBase;
 import openfl.filters.BitmapFilter;
 import animate.internal.FilterRenderer;
 import flixel.math.FlxMatrix;
-#if lime_bgfx
 import openfl.display.Context3DRenderer;
-#else
-import openfl.display.OpenGLRenderer as Context3DRenderer;
-#end
 import flixel.FlxCamera;
 import openfl.Lib;
 import openfl.geom.Matrix;

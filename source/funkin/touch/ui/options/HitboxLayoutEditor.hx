@@ -7,7 +7,6 @@ import flixel.math.FlxPoint;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import flixel.util.FlxDestroyUtil;
-import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
 import funkin.graphics.FunkinCamera;
 import funkin.graphics.FunkinSprite;
@@ -39,7 +38,7 @@ class HitboxLayoutEditor extends MusicBeatSubState
 
   var scheme:String;
 
-  var hitbox:Null<FunkinHitbox> = null;
+  var layoutHitbox:Null<FunkinHitbox> = null;
 
   var working:Array<HitboxHintLayout> = [];
 
@@ -129,27 +128,27 @@ class HitboxLayoutEditor extends MusicBeatSubState
 
   function rebuild(?layout:Null<Array<HitboxHintLayout>>):Void
   {
-    if (hitbox != null)
+    if (layoutHitbox != null)
     {
-      remove(hitbox, true);
-      hitbox = FlxDestroyUtil.destroy(hitbox);
+      remove(layoutHitbox, true);
+      layoutHitbox = FlxDestroyUtil.destroy(layoutHitbox);
     }
 
     HitboxLayout.preview = layout;
     HitboxLayout.previewScheme = scheme;
-    hitbox = new FunkinHitbox(scheme, false);
+    layoutHitbox = new FunkinHitbox(scheme, false);
     HitboxLayout.preview = null;
     HitboxLayout.previewScheme = null;
 
-    hitbox.active = false;
-    hitbox.effects = false;
-    hitbox.cameras = [editorCamera];
-    insert(0, hitbox);
+    layoutHitbox.active = false;
+    layoutHitbox.effects = false;
+    layoutHitbox.cameras = [editorCamera];
+    insert(0, layoutHitbox);
 
     working = [];
-    for (i in 0...hitbox.members.length)
+    for (i in 0...layoutHitbox.members.length)
     {
-      final hint:Null<FunkinHint> = hitbox.members[i];
+      final hint:Null<FunkinHint> = layoutHitbox.members[i];
       if (hint == null) continue;
       hint.cameras = [editorCamera];
       final scale:Float = layout != null && i < layout.length ? layout[i].scale : 1;
@@ -162,10 +161,10 @@ class HitboxLayoutEditor extends MusicBeatSubState
 
   function highlight():Void
   {
-    if (hitbox == null) return;
-    for (i in 0...hitbox.members.length)
+    if (layoutHitbox == null) return;
+    for (i in 0...layoutHitbox.members.length)
     {
-      final hint:Null<FunkinHint> = hitbox.members[i];
+      final hint:Null<FunkinHint> = layoutHitbox.members[i];
       if (hint == null) continue;
       hint.alpha = i == selectedIndex ? 1 : 0.55;
       hint.color = i == selectedIndex ? FlxColor.WHITE : 0xFFB0B0B0;
@@ -229,7 +228,7 @@ class HitboxLayoutEditor extends MusicBeatSubState
     super.update(elapsed);
 
     final pointer:Null<FlxPointer> = TouchUtil.touch;
-    if (pointer == null || hitbox == null) return;
+    if (pointer == null || layoutHitbox == null) return;
     pointer.getWorldPosition(editorCamera, world);
 
     if (TouchUtil.pinching && selectedIndex >= 0)
@@ -275,7 +274,7 @@ class HitboxLayoutEditor extends MusicBeatSubState
 
     if (dragging && TouchUtil.pressed && selectedIndex >= 0)
     {
-      final hint:Null<FunkinHint> = hitbox.members[selectedIndex];
+      final hint:Null<FunkinHint> = layoutHitbox.members[selectedIndex];
       if (hint != null)
       {
         final halfWidth:Float = hint.width / 2;
@@ -298,11 +297,11 @@ class HitboxLayoutEditor extends MusicBeatSubState
 
   function pick():Int
   {
-    if (hitbox == null) return -1;
-    var i:Int = hitbox.members.length - 1;
+    if (layoutHitbox == null) return -1;
+    var i:Int = layoutHitbox.members.length - 1;
     while (i >= 0)
     {
-      final hint:Null<FunkinHint> = hitbox.members[i];
+      final hint:Null<FunkinHint> = layoutHitbox.members[i];
       if (hint != null && hint.containsWorldPoint(world, editorCamera)) return i;
       i--;
     }

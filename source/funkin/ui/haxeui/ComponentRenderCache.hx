@@ -8,11 +8,7 @@ import haxe.ui.core.Component;
 import haxe.ui.focus.FocusManager;
 import openfl.Lib;
 import openfl.display.BitmapData;
-#if lime_bgfx
 import openfl.display.Context3DRenderer;
-#else
-import openfl.display.OpenGLRenderer as Context3DRenderer;
-#end
 import openfl.geom.ColorTransform;
 import openfl.geom.Matrix;
 
