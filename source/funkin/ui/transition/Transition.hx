@@ -748,7 +748,8 @@ class Transition
     // Direction of the wipe.
     var direction:Null<FlxPoint> = new FlxPoint(0, -1);
     // The area of the screen to display the transition
-    var region:Null<FlxRect> = new FlxRect(-200, -200, FlxG.width * 1.4, FlxG.height * 1.4);
+    final overscan:Float = funkin.ui.FullScreenScaleMode.tallOverscan;
+    var region:Null<FlxRect> = new FlxRect(-200, -200 - overscan, FlxG.width * 1.4, FlxG.height * 1.4 + overscan * 2);
     // Which camera to use for the transition
     var cameraMode:TransitionCameraMode = TransitionCameraMode.TOP;
 

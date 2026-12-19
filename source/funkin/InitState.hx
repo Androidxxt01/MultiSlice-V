@@ -271,6 +271,9 @@ class InitState extends FlxState
       #end
       funkin.util.plugins.EvacuateDebugPlugin.initialize();
       funkin.util.plugins.ForceCrashPlugin.initialize();
+      #if mobile
+      funkin.ui.TallScreenFit.initialize();
+      #end
       funkin.util.plugins.ReloadAssetsDebugPlugin.initialize();
       #if (!mobile || android)
       funkin.util.plugins.VolumePlugin.initialize();

@@ -405,8 +405,9 @@ class StickerTransition extends FlxTransition
 
     // Initialize stickers at each point on the screen, then shuffle up the order they will get placed.
     // This ensures stickers consistently cover the screen.
+    final overscan:Float = funkin.ui.FullScreenScaleMode.tallOverscan;
     var xPos:Float = -100;
-    var yPos:Float = -100;
+    var yPos:Float = -100 - overscan;
     while (xPos <= FlxG.width)
     {
       var stickerPath:String = stickerPack.getRandomStickerPath(false);
@@ -419,7 +420,7 @@ class StickerTransition extends FlxTransition
 
       if (xPos >= FlxG.width)
       {
-        if (yPos <= FlxG.height)
+        if (yPos <= FlxG.height + overscan)
         {
           xPos = -100;
           yPos += FlxG.random.float(70, 120);

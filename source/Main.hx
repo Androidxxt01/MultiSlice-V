@@ -201,10 +201,32 @@ class Main extends Sprite
     Preferences.debugDisplay = nextMode;
   }
 
+  /**
+   * How big the debug display is drawn. On desktop it follows the window size compared to the game.
+   * On phones and tablets it follows the screen density, so the text has about the same physical size
+   * on every device, and it shrinks when the panel would take too much of a small screen.
+   */
+  public static function debugDisplayScale():Float
+  {
+    final stageWidth:Float = FlxG.stage.stageWidth;
+    final stageHeight:Float = FlxG.stage.stageHeight;
+    #if mobile
+    final density:Float = FlxG.screen.dpi / flixel.system.FlxScreen.DEFAULT_DPI;
+    var scale:Float = density * (FlxG.screen.isTablet ? 0.85 : 1);
+    scale = Math.min(scale, stageWidth * 0.42 / DEBUG_PANEL_WIDTH);
+    scale = Math.min(scale, stageHeight * 0.5 / DEBUG_PANEL_HEIGHT);
+    return Math.max(scale, 1);
+    #else
+    return Math.max(Math.min(stageWidth / FlxG.width, stageHeight / FlxG.height), 1);
+    #end
+  }
+
+  static inline var DEBUG_PANEL_WIDTH:Float = 500;
+  static inline var DEBUG_PANEL_HEIGHT:Float = 320;
+
   function repositionCounters(lerp:Bool):Void
   {
-    // Calling this so it gets scaled based on the resolution of the game and device's resolution.
-    var scale:Float = Math.max(Math.min(FlxG.stage.stageWidth / FlxG.width, FlxG.stage.stageHeight / FlxG.height), 1);
+    final scale:Float = debugDisplayScale();
 
     if (debugDisplay != null)
     {
