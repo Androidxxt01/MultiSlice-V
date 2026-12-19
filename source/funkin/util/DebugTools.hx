@@ -407,6 +407,10 @@ class DebugTools
       return 'ok';
     }, 'Run a dev console command or expression');
     #end
+
+    openfl.debug.OpenFLDebug.init(FlxG.stage, {overlay: false, watches: false});
+    openfl.debug.OpenFLDebug.addOverlayLine(() -> 'State ${Type.getClassName(Type.getClass(FlxG.state))}');
+    openfl.debug.OpenFLDebug.addOverlayLine(() -> 'Song ${Math.round(funkin.Conductor.instance.songPosition)} ms');
   }
 
   public static function startServer(port:Int = DEFAULT_PORT):Bool

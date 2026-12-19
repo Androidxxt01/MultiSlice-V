@@ -247,6 +247,11 @@
 				"branch": "32621ad67ba72c0034730ca218f991efa7591e9c"
 			},
 			{
+				"name": "openfl-debug",
+				"link": "https://github.com/MultiSliceCrew/openfl-debug",
+				"branch": "5d3b841ca5200bf2717606b12e4c6444fe892fc5"
+			},
+			{
 				"name": "miniaudio",
 				"link": "https://github.com/MultiSliceCrew/miniaudio",
 				"branch": "72d07b9a02a1df565eb844a5997f2edaffcfeed7"
@@ -269,7 +274,7 @@
 			{
 				"name": "openfl",
 				"link": "https://github.com/MultiSliceCrew/openfl",
-				"branch": "bf35fccbc8edaedd56a5f16190889cbfffd41b92"
+				"branch": "81281a7d851892a8ebc1897ee05a3276e0eab88c"
 			},
 			{
 				"name": "polymod",
