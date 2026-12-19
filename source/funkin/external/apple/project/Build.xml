@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xml>
+	<pragma once="true" />
+	<files id="haxe">
+		<compilerflag value="-I${this_dir}/include" />
+	</files>
+	<files id="__main__">
+		<compilerflag value="-I${this_dir}/include" />
+	</files>
+	<files id="external-apple">
+		<compilerflag value="-I${this_dir}/include" />
+		<file name="${this_dir}/src/FileTypeExtern.mm" />
+	</files>
+	<target id="haxe">
+		<section unless="static_link">
+			<vflag name="-framework" value="Foundation" />
+			<vflag name="-framework" value="AppKit" if="macos" />
+			<vflag name="-framework" value="ApplicationServices" if="macos" />
+		</section>
+		<files id="external-apple" />
+	</target>
+</xml>

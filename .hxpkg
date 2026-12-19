@@ -40,7 +40,7 @@
 			{
 				"name": "extension-javascript",
 				"link": "https://github.com/MultiSliceCrew/extension-javascript",
-				"branch": "a6563a48cf8ef9fe98d20919aa47c953358440a6"
+				"branch": "5e6b3e3a74c6659ae45b3fe0a7fee99380990333"
 			},
 			{
 				"name": "extension-language",
@@ -254,7 +254,7 @@
 			{
 				"name": "miniaudio",
 				"link": "https://github.com/MultiSliceCrew/miniaudio",
-				"branch": "72d07b9a02a1df565eb844a5997f2edaffcfeed7"
+				"branch": "f628eb87763da7ed6b3d95223f4109248dadda2f"
 			},
 			{
 				"name": "moonchart",

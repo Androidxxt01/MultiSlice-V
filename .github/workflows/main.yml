@@ -721,7 +721,7 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v5
         with:
-          submodules: false
+          submodules: true
 
       - name: Trust the workspace
         run: git config --global --add safe.directory '*'
