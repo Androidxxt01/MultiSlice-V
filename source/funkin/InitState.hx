@@ -290,6 +290,18 @@ class InitState extends FlxState
       #if mobile
       funkin.util.plugins.TouchPointerPlugin.enabled = Preferences.touchCursor;
       funkin.util.DeviceUtil.applyTabletMode(Preferences.tabletMode);
+      flixel.FlxG.orientation.lockHandler = function(mode:flixel.system.FlxOrientation.FlxOrientationMode) {
+        #if android
+        androidmanager.view.Window.orientation = switch (mode)
+        {
+          case LANDSCAPE: androidmanager.view.Window.ScreenOrientation.SENSOR_LANDSCAPE;
+          case PORTRAIT: androidmanager.view.Window.ScreenOrientation.SENSOR_PORTRAIT;
+          default: androidmanager.view.Window.ScreenOrientation.FULL_SENSOR;
+        }
+        #end
+      };
+      flixel.FlxG.orientation.lock(LANDSCAPE);
+      flixel.FlxG.orientation.showPrompt = true;
       funkin.ui.FullScreenScaleMode.enabled = Preferences.screenStyle == 'Full';
       #end
       funkin.touch.input.ControlsHandler.initInputTrackers();

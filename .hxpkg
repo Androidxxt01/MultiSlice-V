@@ -89,7 +89,7 @@
 			{
 				"name": "flixel",
 				"link": "https://github.com/MultiSliceCrew/flixel",
-				"branch": "76823cd90372b09999d56ccc8981b0bc3946295f"
+				"branch": "0e0ae7555872fe85dcc1198ca2e4566587955c51"
 			},
 			{
 				"name": "flixel-addons",
@@ -229,7 +229,7 @@
 			{
 				"name": "lime",
 				"link": "https://github.com/MultiSliceCrew/lime",
-				"branch": "ab797a3f80bb8ceaaf82d392c9887a716fc584e7"
+				"branch": "5f9729e23e4ee4b92c1461a04524e77fe72010d6"
 			},
 			{
 				"name": "multiscript",
