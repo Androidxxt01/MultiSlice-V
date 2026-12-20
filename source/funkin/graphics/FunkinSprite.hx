@@ -311,6 +311,8 @@ class FunkinSprite extends FlxAnimate
     if (!Assets.exists(graphicKey.toString(), IMAGE))
     {
       FlxG.log.error('Texture not found, check your path! $graphicKey');
+      funkin.assets.MissingAssets.record(graphicKey.toString(), 'image');
+      if (funkin.assets.MissingAssets.showPlaceholders) loadGraphic(funkin.assets.MissingAssets.placeholderGraphic());
       return this;
     }
 

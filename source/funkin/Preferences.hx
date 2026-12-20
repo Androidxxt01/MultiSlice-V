@@ -1220,6 +1220,7 @@ class Preferences
     var save:Save = Save.instance;
     save.options.lowQuality = value;
     Save.system.flush();
+    funkin.assets.AssetVariants.refresh();
     return value;
   }
 

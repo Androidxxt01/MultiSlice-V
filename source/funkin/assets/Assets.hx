@@ -177,6 +177,7 @@ class Assets implements ConsoleClass
       trace(' ASSETS '.bold().bg_lime() + ' Bitmap file does not exist: ${assetPath.toString()}');
       funkin.util.DebugUtil.printCallStack();
       #end
+      MissingAssets.record(assetPath.toString(), 'image');
       throw 'Bitmap file does not exist: ${assetPath.toString()}';
     }
     // Fetch the asset synchronously.
@@ -236,6 +237,7 @@ class Assets implements ConsoleClass
       trace(' ASSETS '.bold().bg_lime() + ' Bitmap file does not exist: ${assetPath.toString()}');
       funkin.util.DebugUtil.printCallStack();
       #end
+      MissingAssets.record(assetPath.toString(), 'image');
       throw 'Bitmap file does not exist: ${assetPath.toString()}';
     }
     // Fetch the asset synchronously.
@@ -462,6 +464,7 @@ class Assets implements ConsoleClass
       trace(' ASSETS '.bold().bg_lime() + ' Bytes file does not exist: ${assetPath.toString()}');
       funkin.util.DebugUtil.printCallStack();
       #end
+      MissingAssets.record(assetPath.toString(), 'bytes');
       throw 'Bytes file does not exist: ${assetPath.toString()}';
     }
 
@@ -499,6 +502,7 @@ class Assets implements ConsoleClass
       trace(' ASSETS '.bold().bg_lime() + ' Text file does not exist: ${assetPath.toString()}');
       funkin.util.DebugUtil.printCallStack();
       #end
+      MissingAssets.record(assetPath.toString(), 'text');
       throw 'Text file does not exist: ${assetPath.toString()}';
     }
 
@@ -536,6 +540,7 @@ class Assets implements ConsoleClass
       trace(' ASSETS '.bold().bg_lime() + ' Sound file does not exist: ${assetPath.toString()}');
       funkin.util.DebugUtil.printCallStack();
       #end
+      MissingAssets.record(assetPath.toString(), 'sound');
       throw 'Sound file does not exist: ${assetPath.toString()}';
     }
 
@@ -573,6 +578,7 @@ class Assets implements ConsoleClass
       trace(' ASSETS '.bold().bg_lime() + ' Sound file does not exist: ${assetPath.toString()}');
       funkin.util.DebugUtil.printCallStack();
       #end
+      MissingAssets.record(assetPath.toString(), 'sound');
       throw 'Sound file does not exist: ${assetPath.toString()}';
     }
 
@@ -616,6 +622,7 @@ class Assets implements ConsoleClass
       trace(' ASSETS '.bold().bg_lime() + ' Font file does not exist: ${id}');
       funkin.util.DebugUtil.printCallStack();
       #end
+      MissingAssets.record(id, 'font');
       throw 'Font file does not exist: ${id}';
     }
 

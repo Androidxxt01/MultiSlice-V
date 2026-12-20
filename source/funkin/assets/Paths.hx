@@ -59,6 +59,8 @@ class Paths implements ConsoleClass
     var shouldValidateCompat = validate && funkin.assets.Assets.initialized;
 
     var resolvedLibrary:String = library ?? 'default';
+    @:privateAccess
+    if (funkin.assets.Assets.initialized) fileName = AssetVariants.pick(fileName, ext, resolvedLibrary);
     var assetPathStr:String = funkin.modding.compat.Paths.getPath('$fileName.$ext', resolvedLibrary, shouldValidateCompat, true);
     var assetPathId:String = haxe.io.Path.withoutExtension(assetPathStr);
     var assetPathExt:String = haxe.io.Path.extension(assetPathStr);
@@ -74,6 +76,7 @@ class Paths implements ConsoleClass
     }
     else
     {
+      MissingAssets.record(assetPath.toString(), kindOf(ext));
       trace(' ERROR '.bold().error() + 'Asset path "$assetPath" points to an asset that does not exist!');
       FlxG.log.warn('Asset path "$assetPath" points to an asset that does not exist!');
       #if VERBOSE_ASSET_CACHE
@@ -82,6 +85,295 @@ class Paths implements ConsoleClass
       // TODO: Improve error handling here.
       return assetPath;
     }
+  }
+
+  static final resolveCache:Map<String, String> = [];
+  #if target.threaded
+  static final resolveMutex:sys.thread.Mutex = new sys.thread.Mutex();
+  #end
+
+  /**
+   * Whether resolved paths are remembered. Shared by `funkin.Paths` and `funkin.assets.Paths`.
+   */
+  public static var cacheEnabled:Bool = true;
+
+  /**
+   * Forgets every remembered path. Called when mods, aliases or variants change.
+   */
+  public static function clearCache():Void
+  {
+    lockCache();
+    resolveCache.clear();
+    unlockCache();
+  }
+
+  /**
+   * How many resolved paths are remembered.
+   */
+  public static function cacheSize():Int
+  {
+    lockCache();
+    var count:Int = 0;
+    for (_ in resolveCache.keys())
+      count++;
+    unlockCache();
+    return count;
+  }
+
+  /**
+   * Finds the real asset ID for a path with extension, following aliases, mod redirects and older layouts.
+   * @param key The path with extension, without `assets/`.
+   * @param library The asset library.
+   * @return The asset ID, like `assets/images/foo.png`, or `null` if nothing exists there.
+   */
+  public static function resolveId(key:String, ?library:String):Null<String>
+  {
+    final cacheKey:String = library == null ? key : '$library:$key';
+    final cached:Null<String> = readCache(cacheKey);
+    if (cached != null) return cached;
+
+    final result:String = funkin.modding.compat.Paths.getPath(key, library ?? 'default', false);
+    if (!funkin.assets.Assets.exists(result)) return null;
+    writeCache(cacheKey, result);
+    return result;
+  }
+
+  /**
+   * Like `resolveId`, but gives back the best guess even when the file is missing.
+   */
+  public static function resolveIdOrGuess(key:String, ?library:String, verbose:Bool = true):String
+  {
+    final cacheKey:String = library == null ? key : '$library:$key';
+    final cached:Null<String> = readCache(cacheKey);
+    if (cached != null) return cached;
+
+    final result:String = funkin.modding.compat.Paths.getPath(key, library ?? 'default', verbose);
+    if (funkin.assets.Assets.exists(result)) writeCache(cacheKey, result);
+    return result;
+  }
+
+  static function readCache(key:String):Null<String>
+  {
+    if (!cacheEnabled) return null;
+    lockCache();
+    final value:Null<String> = resolveCache.get(key);
+    unlockCache();
+    return value;
+  }
+
+  static function writeCache(key:String, value:String):Void
+  {
+    if (!cacheEnabled) return;
+    lockCache();
+    resolveCache.set(key, value);
+    unlockCache();
+  }
+
+  static inline function lockCache():Void
+  {
+    #if target.threaded
+    resolveMutex.acquire();
+    #end
+  }
+
+  static inline function unlockCache():Void
+  {
+    #if target.threaded
+    resolveMutex.release();
+    #end
+  }
+
+  /**
+   * Every asset ID whose path matches a pattern. `*` matches inside one folder, `**` across folders and `?` one character.
+   * Patterns without `assets/` are looked up inside it.
+   *
+   * ```haxe
+   * Paths.search('images/icons/*.png');
+   * Paths.search('**\/*.ogg', 'my-mod');
+   * ```
+   *
+   * @param pattern The pattern to match, case is ignored.
+   * @param modId Only keep files that come from this mod.
+   */
+  public static function search(pattern:String, ?modId:String):Array<String>
+  {
+    final matcher:EReg = globToEReg(pattern);
+    final results:Array<String> = [];
+    for (id in allIds())
+    {
+      if (!matcher.match(id)) continue;
+      if (modId != null && modOf(id) != modId) continue;
+      results.push(id);
+    }
+    results.sort(compareIds);
+    return results;
+  }
+
+  /**
+   * Every asset ID inside a folder.
+   * @param folder The folder, with or without `assets/`.
+   * @param extension Only keep files with this extension.
+   * @param recursive Whether to include subfolders.
+   * @param modId Only keep files that come from this mod.
+   */
+  public static function listFolder(folder:String, ?extension:String, recursive:Bool = true, ?modId:String):Array<String>
+  {
+    final prefix:String = haxe.io.Path.addTrailingSlash(folder.startsWith('assets/') ? folder : 'assets/$folder');
+    final suffix:Null<String> = extension == null ? null : (extension.startsWith('.') ? extension : '.$extension');
+    final results:Array<String> = [];
+    for (id in allIds())
+    {
+      if (!id.startsWith(prefix)) continue;
+      if (suffix != null && !id.endsWith(suffix)) continue;
+      if (!recursive && id.indexOf('/', prefix.length) != -1) continue;
+      if (modId != null && modOf(id) != modId) continue;
+      results.push(id);
+    }
+    results.sort(compareIds);
+    return results;
+  }
+
+  /**
+   * File names without folder or extension inside a folder, not including subfolders.
+   */
+  public static function listNames(folder:String, ?extension:String):Array<String>
+  {
+    return listFolder(folder, extension, false).map(id -> haxe.io.Path.withoutExtension(haxe.io.Path.withoutDirectory(id)));
+  }
+
+  /**
+   * The names of the folders directly inside a folder.
+   */
+  public static function listFolders(folder:String):Array<String>
+  {
+    final prefix:String = haxe.io.Path.addTrailingSlash(folder.startsWith('assets/') ? folder : 'assets/$folder');
+    final seen:Map<String, Bool> = [];
+    final results:Array<String> = [];
+    for (id in allIds())
+    {
+      if (!id.startsWith(prefix)) continue;
+      final slash:Int = id.indexOf('/', prefix.length);
+      if (slash == -1) continue;
+      final name:String = id.substring(prefix.length, slash);
+      if (seen.exists(name)) continue;
+      seen.set(name, true);
+      results.push(name);
+    }
+    results.sort(compareIds);
+    return results;
+  }
+
+  /**
+   * Every asset ID whose file name, without extension, is `name`, anywhere in the assets.
+   * @param extensions Only keep these extensions.
+   */
+  public static function findByName(name:String, ?extensions:Array<String>):Array<String>
+  {
+    final lowerName:String = name.toLowerCase();
+    final results:Array<String> = [];
+    for (id in allIds())
+    {
+      final file:String = haxe.io.Path.withoutDirectory(id);
+      final ext:String = haxe.io.Path.extension(file).toLowerCase();
+      if (haxe.io.Path.withoutExtension(file).toLowerCase() != lowerName) continue;
+      if (extensions != null && !extensions.contains(ext)) continue;
+      results.push(id);
+    }
+    results.sort(compareIds);
+    return results;
+  }
+
+  /**
+   * Every asset ID that a mod adds or replaces.
+   * @param folder Only look inside this folder.
+   */
+  public static function listByMod(modId:String, ?folder:String):Array<String>
+  {
+    return folder == null ? search('**', modId) : listFolder(folder, null, true, modId);
+  }
+
+  /**
+   * The mod that provides an asset, or `null` for the game's own files.
+   */
+  public static function modOf(id:String):Null<String>
+  {
+    try
+    {
+      return polymod.Polymod.getModIdOf(id);
+    }
+    catch (_)
+    {
+      return null;
+    }
+  }
+
+  static function allIds():Array<String>
+  {
+    final seen:Map<String, Bool> = [];
+    final results:Array<String> = [];
+    for (id in openfl.utils.Assets.list())
+    {
+      if (seen.exists(id)) continue;
+      seen.set(id, true);
+      results.push(id);
+    }
+    return results;
+  }
+
+  static function compareIds(a:String, b:String):Int
+  {
+    return a < b ? -1 : (a > b ? 1 : 0);
+  }
+
+  static function globToEReg(pattern:String):EReg
+  {
+    var source:String = pattern.replace('\\', '/');
+    if (!source.startsWith('assets/') && !source.startsWith('**')) source = 'assets/$source';
+    final out:StringBuf = new StringBuf();
+    var i:Int = 0;
+    while (i < source.length)
+    {
+      final c:String = source.charAt(i);
+      if (c == '*')
+      {
+        if (source.charAt(i + 1) == '*')
+        {
+          if (source.charAt(i + 2) == '/')
+          {
+            out.add('(?:.*/)?');
+            i += 3;
+          }
+          else
+          {
+            out.add('.*');
+            i += 2;
+          }
+          continue;
+        }
+        out.add('[^/]*');
+      }
+      else if (c == '?')
+        out.add('[^/]');
+      else if ('.+()[]{}^$|\\'.indexOf(c) >= 0)
+        out.add('\\' + c);
+      else
+        out.add(c);
+      i++;
+    }
+    return new EReg('^' + out.toString() + '$', 'i');
+  }
+
+  static function kindOf(ext:String):String
+  {
+    final lower:String = ext.toLowerCase();
+    if (IMAGE_EXTENSIONS.contains(lower)) return 'image';
+    if (SOUND_EXTENSIONS.contains(lower)) return 'sound';
+    if (VIDEO_EXTENSIONS.contains(lower)) return 'video';
+    if (FONT_EXTENSIONS.contains(lower)) return 'font';
+    if (SCRIPT_EXTENSIONS.contains(lower)) return 'script';
+    if (SHADER_EXTENSIONS.contains(lower)) return 'shader';
+    if (DATA_EXTENSIONS.contains(lower)) return 'data';
+    return 'file';
   }
 
   /**

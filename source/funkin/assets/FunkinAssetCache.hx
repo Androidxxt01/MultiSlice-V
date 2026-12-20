@@ -531,6 +531,134 @@ class FunkinAssetCache implements OpenFLIAssetCache
   }
 
   /**
+   * The most memory, in megabytes, that cached images may use. `0` turns the limit off.
+   * Over the limit, the images used longest ago are dropped first, but never permanent ones or ones on screen.
+   * Dropped images load again when something asks for them, which can stutter, so leave room for the current state.
+   */
+  public var memoryBudgetMB(default, set):Float = 0;
+
+  /**
+   * Seconds between automatic budget checks while the limit is on.
+   */
+  public var budgetCheckInterval:Float = 5;
+
+  /**
+   * Dispatched after the budget dropped images, with how many and how many megabytes were freed.
+   */
+  public final onBudgetEvicted:flixel.util.FlxSignal.FlxTypedSignal<(count:Int, freedMB:Float) -> Void> = new flixel.util.FlxSignal.FlxTypedSignal();
+
+  var budgetHooked:Bool = false;
+  var budgetTimer:Float = 0;
+
+  /**
+   * About how many bytes the cached images use, counting 4 bytes per pixel.
+   */
+  public function imageMemoryBytes():Float
+  {
+    final stagedGraphics:StagedCache<FlxGraphic> = FunkinBitmapFrontend.instance.stagedFlxGraphic;
+    var total:Float = 0;
+    for (key in stagedGraphics.keys())
+    {
+      final graphic:Null<FlxGraphic> = stagedGraphics.get(key, false);
+      if (graphic != null) total += graphicBytes(graphic);
+    }
+    return total;
+  }
+
+  /**
+   * About how many megabytes the cached images use.
+   */
+  public inline function imageMemoryMB():Float
+  {
+    return imageMemoryBytes() / (1024 * 1024);
+  }
+
+  /**
+   * Drops the images used longest ago until the cache fits the budget.
+   * @param budgetMB The budget to use, `memoryBudgetMB` when left out.
+   * @return How many images were dropped.
+   */
+  public function enforceMemoryBudget(?budgetMB:Float):Int
+  {
+    final budget:Float = (budgetMB ?? memoryBudgetMB) * 1024 * 1024;
+    if (budget <= 0 || isPurgeCycleActive) return 0;
+
+    final stagedGraphics:StagedCache<FlxGraphic> = FunkinBitmapFrontend.instance.stagedFlxGraphic;
+    final candidates:Array<{key:String, bytes:Float, used:Float, graphic:FlxGraphic}> = [];
+    var total:Float = 0;
+    for (key in stagedGraphics.keys())
+    {
+      final graphic:Null<FlxGraphic> = stagedGraphics.get(key, false);
+      if (graphic == null) continue;
+      final bytes:Float = graphicBytes(graphic);
+      total += bytes;
+      if (stagedGraphics.existsPermanent(key) || isProtectedGraphic(key)) continue;
+      candidates.push({key: key, bytes: bytes, used: stagedGraphics.lastUsedTime(key), graphic: graphic});
+    }
+    if (total <= budget || candidates.length == 0) return 0;
+
+    final live = FunkinBitmapFrontend.instance.collectLiveGraphics();
+    final liveAtlasDirs:Map<String, Bool> = [];
+    for (graphic in live.keys())
+    {
+      final atlasDir:Null<String> = getAtlasDir(graphic.key);
+      if (atlasDir != null) liveAtlasDirs.set(atlasDir, true);
+    }
+
+    candidates.sort((a, b) -> a.used < b.used ? -1 : (a.used > b.used ? 1 : 0));
+    final ids:Array<String> = [];
+    var freed:Float = 0;
+    for (candidate in candidates)
+    {
+      if (total - freed <= budget) break;
+      if (live.exists(candidate.graphic)) continue;
+      final atlasDir:Null<String> = getAtlasDir(candidate.key);
+      if (atlasDir != null && liveAtlasDirs.exists(atlasDir)) continue;
+      ids.push(candidate.key);
+      freed += candidate.bytes;
+    }
+    if (ids.length == 0) return 0;
+
+    evictAssets(ids);
+    onBudgetEvicted.dispatch(ids.length, freed / (1024 * 1024));
+    return ids.length;
+  }
+
+  static function graphicBytes(graphic:FlxGraphic):Float
+  {
+    final bitmap:Null<BitmapData> = graphic.bitmap;
+    final width:Float = bitmap != null ? bitmap.width : graphic.width;
+    final height:Float = bitmap != null ? bitmap.height : graphic.height;
+    return width * height * 4;
+  }
+
+  static function isProtectedGraphic(key:String):Bool
+  {
+    return key.startsWith('bg_graphic_') || key.contains('stickers') || key == 'missing_asset_placeholder';
+  }
+
+  function set_memoryBudgetMB(value:Float):Float
+  {
+    memoryBudgetMB = value < 0 ? 0 : value;
+    if (memoryBudgetMB > 0 && !budgetHooked)
+    {
+      budgetHooked = true;
+      flixel.FlxG.signals.postUpdate.add(checkBudget);
+      flixel.FlxG.signals.postStateSwitch.add(() -> enforceMemoryBudget());
+    }
+    return memoryBudgetMB;
+  }
+
+  function checkBudget():Void
+  {
+    if (memoryBudgetMB <= 0) return;
+    budgetTimer += flixel.FlxG.elapsed;
+    if (budgetTimer < budgetCheckInterval) return;
+    budgetTimer = 0;
+    enforceMemoryBudget();
+  }
+
+  /**
    * Gets the folder of an atlas spritemap.
    * @param key The folder path to look for.
    * @return The folder of an Animate atlas spritemap.

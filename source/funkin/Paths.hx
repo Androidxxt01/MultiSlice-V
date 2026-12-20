@@ -58,50 +58,35 @@ class Paths implements ConsoleClass
   static final INVALID_SONG_CHARS:EReg = ~/[~&\\;:<>#\/|*]/g;
   static final HIDDEN_SONG_CHARS:EReg = ~/[.,'"%?!]/g;
 
-  static var pathCache:Map<String, String> = [];
+  /**
+   * Whether resolved paths are remembered. Shared with `funkin.assets.Paths`.
+   */
+  public static var cacheEnabled(get, set):Bool;
 
-  public static var cacheEnabled:Bool = true;
+  static inline function get_cacheEnabled():Bool
+    return funkin.assets.Paths.cacheEnabled;
+
+  static inline function set_cacheEnabled(value:Bool):Bool
+    return funkin.assets.Paths.cacheEnabled = value;
 
   public static function clearCache():Void
   {
-    pathCache.clear();
+    funkin.assets.Paths.clearCache();
   }
 
   public static function cacheSize():Int
   {
-    var count:Int = 0;
-    for (_ in pathCache.keys())
-      count++;
-    return count;
+    return funkin.assets.Paths.cacheSize();
   }
 
   static function getPath(key:String, type:AssetType, ?library:String):String
   {
-    var cacheKey:String = library == null ? key : '$library:$key';
-    if (cacheEnabled)
-    {
-      var cached:Null<String> = pathCache.get(cacheKey);
-      if (cached != null) return cached;
-    }
-
-    var result:String = funkin.modding.compat.Paths.getPath(key, library ?? 'default');
-    if (cacheEnabled && Assets.exists(result)) pathCache.set(cacheKey, result);
-    return result;
+    return funkin.assets.Paths.resolveIdOrGuess(key, library);
   }
 
   public static function resolve(key:String, ?library:String):Null<String>
   {
-    var cacheKey:String = library == null ? key : '$library:$key';
-    if (cacheEnabled)
-    {
-      var cached:Null<String> = pathCache.get(cacheKey);
-      if (cached != null) return cached;
-    }
-
-    var result:String = funkin.modding.compat.Paths.getPath(key, library ?? 'default', false);
-    if (!Assets.exists(result)) return null;
-    if (cacheEnabled) pathCache.set(cacheKey, result);
-    return result;
+    return funkin.assets.Paths.resolveId(key, library);
   }
 
   public static function exists(key:String, ?library:String):Bool
@@ -244,27 +229,54 @@ class Paths implements ConsoleClass
     }
   }
 
-  public static function listFolder(folder:String, ?extension:String, recursive:Bool = true):Array<String>
+  public static function listFolder(folder:String, ?extension:String, recursive:Bool = true, ?modId:String):Array<String>
   {
-    var prefix:String = haxe.io.Path.addTrailingSlash(folder.startsWith('assets/') ? folder : 'assets/$folder');
-    var suffix:Null<String> = extension == null ? null : (extension.startsWith('.') ? extension : '.$extension');
-    var seen:Map<String, Bool> = [];
-    var results:Array<String> = [];
-    for (path in Assets.list())
-    {
-      if (!path.startsWith(prefix) || seen.exists(path)) continue;
-      if (suffix != null && !path.endsWith(suffix)) continue;
-      if (!recursive && path.indexOf('/', prefix.length) != -1) continue;
-      seen.set(path, true);
-      results.push(path);
-    }
-    results.sort((a, b) -> a < b ? -1 : (a > b ? 1 : 0));
-    return results;
+    return funkin.assets.Paths.listFolder(folder, extension, recursive, modId);
   }
 
   public static function listNames(folder:String, ?extension:String):Array<String>
   {
-    return listFolder(folder, extension, false).map(path -> haxe.io.Path.withoutExtension(haxe.io.Path.withoutDirectory(path)));
+    return funkin.assets.Paths.listNames(folder, extension);
+  }
+
+  public static function listFolders(folder:String):Array<String>
+  {
+    return funkin.assets.Paths.listFolders(folder);
+  }
+
+  public static function search(pattern:String, ?modId:String):Array<String>
+  {
+    return funkin.assets.Paths.search(pattern, modId);
+  }
+
+  public static function findByName(name:String, ?extensions:Array<String>):Array<String>
+  {
+    return funkin.assets.Paths.findByName(name, extensions);
+  }
+
+  public static function listByMod(modId:String, ?folder:String):Array<String>
+  {
+    return funkin.assets.Paths.listByMod(modId, folder);
+  }
+
+  public static function modOf(path:String):Null<String>
+  {
+    return funkin.assets.Paths.modOf(path);
+  }
+
+  public static function alias(from:String, to:String):Void
+  {
+    funkin.assets.PathRedirects.alias(from, to);
+  }
+
+  public static function aliasFolder(from:String, to:String):Void
+  {
+    funkin.assets.PathRedirects.aliasFolder(from, to);
+  }
+
+  public static function missingReport():String
+  {
+    return funkin.assets.MissingAssets.report();
   }
 
   public static function formatToSongPath(name:String):String

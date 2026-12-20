@@ -38,6 +38,15 @@ class StagedCache<T> implements IStagedCache
   #end
 
   /**
+   * When each asset was last cached or fetched, in seconds from `haxe.Timer.stamp()`.
+   */
+  #if FEATURE_MULTITHREADING
+  final lastUsed:SynchronizedMap<String, Float>;
+  #else
+  final lastUsed:Map<String, Float>;
+  #end
+
+  /**
    * An FlxSignal which is dispatched when an asset is removed. Typically used for cleanup of assets that need to be manually destroyed (e.g. FlxGraphics).
    */
   public var onRemove(default, never):FlxTypedSignal<(String, T) -> Void> = new FlxTypedSignal<(String, T) -> Void>();
@@ -65,10 +74,12 @@ class StagedCache<T> implements IStagedCache
     permanent = SynchronizedMap.newStringMap();
     current = SynchronizedMap.newStringMap();
     previous = SynchronizedMap.newStringMap();
+    lastUsed = SynchronizedMap.newStringMap();
     #else
     permanent = [];
     current = [];
     previous = [];
+    lastUsed = [];
     #end
   }
 
@@ -83,10 +94,22 @@ class StagedCache<T> implements IStagedCache
   public function get(key:String, reuse:Bool = true):Null<T>
   {
     // Use the existing cache first.
-    if (existsPermanent(key)) return permanent.get(key);
-    if (existsCurrent(key)) return current.get(key);
+    if (existsPermanent(key))
+    {
+      touch(key);
+      return permanent.get(key);
+    }
+    if (existsCurrent(key))
+    {
+      touch(key);
+      return current.get(key);
+    }
 
-    if (existsPrevious(key)) return (reuse) ? reusePrevious(key) : previous.get(key);
+    if (existsPrevious(key))
+    {
+      touch(key);
+      return (reuse) ? reusePrevious(key) : previous.get(key);
+    }
 
     // The asset isn't cached.
     return null;
@@ -144,6 +167,21 @@ class StagedCache<T> implements IStagedCache
       previous.remove(key);
     }
     current.set(key, asset);
+    touch(key);
+  }
+
+  /**
+   * When an asset was last cached or fetched, or `0` if never.
+   */
+  public function lastUsedTime(key:String):Float
+  {
+    final time:Null<Float> = lastUsed.get(key);
+    return time ?? 0;
+  }
+
+  inline function touch(key:String):Void
+  {
+    lastUsed.set(key, haxe.Timer.stamp());
   }
 
   /**
@@ -171,6 +209,7 @@ class StagedCache<T> implements IStagedCache
     }
 
     permanent.set(key, asset);
+    touch(key);
   }
 
   /**
@@ -360,6 +399,7 @@ class StagedCache<T> implements IStagedCache
   public function remove(key:String, purgePermanent:Bool = false):Bool
   {
     var result:Bool = false;
+    lastUsed.remove(key);
 
     if (existsPrevious(key))
     {

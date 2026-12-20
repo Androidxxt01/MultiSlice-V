@@ -116,7 +116,7 @@ class PolymodHandler
       return flixel.graphics.FlxImageDecoder.decodeImage(bytes, path);
     };
     PolymodConfig.lenientVersions = true;
-    PolymodConfig.variants = platformVariants();
+    PolymodConfig.variants = funkin.assets.AssetVariants.polymodVariants();
     PolymodConfig.metadataOptional = true;
   }
 
@@ -331,7 +331,8 @@ class PolymodHandler
   {
     buildImports();
 
-    funkin.Paths.clearCache();
+    funkin.assets.AssetVariants.refresh();
+    funkin.assets.MissingAssets.clear();
     funkin.play.components.IconPaths.clearCache();
 
     // The scripts that were stopped by an error are gone now, so let the new ones run.
