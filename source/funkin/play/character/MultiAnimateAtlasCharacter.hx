@@ -119,6 +119,8 @@ class MultiAnimateAtlasCharacter extends BaseCharacter
     log('Loading assets for Multi-Animate Atlas character "${characterId}"');
     loadAtlases();
     loadAnimations();
+    this.cullSymbols = true;
+    this.anim.autoCrossfade = Constants.ATLAS_CHARACTER_CROSSFADE;
 
     log('Successfully loaded texture atlases for ${characterId} with ${_data.animations.length} animations.');
     super.onCreate(event);

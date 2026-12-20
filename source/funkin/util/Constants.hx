@@ -922,4 +922,10 @@ class Constants
    * Alter this if you want to use a different save slot.
    */
   public static inline final BASE_SAVE_SLOT:Int = 1;
+
+  /**
+   * Seconds the old pose of a texture atlas character fades out when its animation changes.
+   * Set to `0` to switch poses instantly.
+   */
+  public static final ATLAS_CHARACTER_CROSSFADE:Float = 0.06;
 }

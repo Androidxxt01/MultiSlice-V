@@ -80,6 +80,8 @@ class AnimateAtlasCharacter extends BaseCharacter
     log('Loading assets for Animate Atlas character "${characterId}"');
     loadAtlas();
     loadAnimations();
+    this.cullSymbols = true;
+    this.anim.autoCrossfade = Constants.ATLAS_CHARACTER_CROSSFADE;
 
     log('Successfully loaded texture atlas for ${characterId} with ${_data.animations.length} animations.');
     super.onCreate(event);
