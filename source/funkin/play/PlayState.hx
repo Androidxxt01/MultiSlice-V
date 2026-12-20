@@ -1217,6 +1217,7 @@ class PlayState extends MusicBeatSubState
       trace('WARNING: PlayState instance already exists. This should not happen.');
     }
     instance = this;
+    funkin.util.logging.CrashHandler.setContext('song', '${currentSong.id} (${currentDifficulty}, ${currentVariation})');
     gameplayState.setParent(this);
 
     #if !mobile
@@ -2454,6 +2455,7 @@ class PlayState extends MusicBeatSubState
 
   override public function destroy():Void
   {
+    funkin.util.logging.CrashHandler.setContext('song', null);
     funkin.play.notes.NoteColors.enabled = true;
     funkin.util.mobile.DeviceSupport.keepScreenOn('gameplay', false);
     funkin.util.mobile.DeviceSupport.deferSystemGestures('gameplay', false);

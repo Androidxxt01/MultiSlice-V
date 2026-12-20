@@ -26,10 +26,19 @@ class CrashHandler
    */
   public static var criticalErrorSignal(default, null):FlxTypedSignal<String->Void> = new FlxTypedSignal<String->Void>();
 
+  public static final NATIVE_FOLDER = 'crashes';
+
   public static function installNativeHandler():Void
   {
     #if FEATURE_NATIVE_CRASH_HANDLER
     funkin.external.crash.NativeCrash.install(LOG_FOLDER, 'MultiSlice');
+    #end
+    #if (cpp && !ios)
+    try
+    {
+      hxcpp.CrashReport.install(NATIVE_FOLDER, 'MultiSlice ' + Constants.VERSION, false);
+    }
+    catch (e:Dynamic) {}
     #end
     #if ios
     ios.app.CrashReporter.install();
@@ -37,6 +46,36 @@ class CrashHandler
   }
 
   public static var previousNativeCrash(default, null):Null<String> = null;
+
+  /**
+   * Keeps a value that goes into the native crash report, such as the state or the song.
+   */
+  public static function setContext(key:String, value:Null<String>):Void
+  {
+    #if (cpp && !ios)
+    if (value == null) hxcpp.CrashReport.remove(key);
+    else hxcpp.CrashReport.set(key, value);
+    #end
+  }
+
+  static function noticePreviousCrash():Void
+  {
+    #if (cpp && !ios && sys)
+    final reports:Array<String> = hxcpp.CrashReport.pending(NATIVE_FOLDER);
+    if (reports.length == 0) return;
+    final reason:String = hxcpp.CrashReport.reason(reports[0]) ?? 'unknown reason';
+    for (report in reports)
+    {
+      try
+      {
+        sys.FileSystem.rename(report, haxe.io.Path.withExtension(report, 'log'));
+      }
+      catch (e:Dynamic) {}
+    }
+    final name:String = haxe.io.Path.withExtension(haxe.io.Path.withoutDirectory(reports[0]), 'log');
+    AntiCrash.notifyLater('The game crashed last time ($reason).\nThe report was saved to $NATIVE_FOLDER/$name.');
+    #end
+  }
 
   public static function collectPreviousNativeCrash():Null<String>
   {
@@ -69,6 +108,7 @@ class CrashHandler
     AntiCrash.init();
     // In case it was not installed earlier in startup.
     installNativeHandler();
+    noticePreviousCrash();
     #if ios
     if (collectPreviousNativeCrash() != null) AntiCrash.notifyLater('The game crashed last time. The report was saved in the logs and crashes folders.');
     #end

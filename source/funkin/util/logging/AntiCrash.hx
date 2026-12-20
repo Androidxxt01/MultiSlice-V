@@ -164,6 +164,8 @@ class AntiCrash
     #if ios
     ios.app.CrashReporter.setContext('state: ' + getStateName(FlxG.state));
     #end
+    CrashHandler.setContext('state', getStateName(FlxG.state));
+    CrashHandler.setContext('mods', funkin.modding.PolymodHandler.loadedModIds.length > 0 ? funkin.modding.PolymodHandler.loadedModIds.join(', ') : null);
     if (laterNotices.length > 0)
     {
       final notices:Array<String> = laterNotices;
