@@ -1159,14 +1159,14 @@ class Preferences
 
   static function get_useLowQuality():Bool
   {
-    return lowQuality || fpsBoost;
+    return lowQuality || fpsBoost || funkin.graphics.GraphicsQuality.emergency;
   }
 
   public static var useShaders(get, never):Bool;
 
   static function get_useShaders():Bool
   {
-    return shaders && !fpsBoost;
+    return shaders && !fpsBoost && !funkin.graphics.GraphicsQuality.emergency;
   }
 
   public static var useAntialiasing(get, never):Bool;
@@ -1174,6 +1174,44 @@ class Preferences
   static function get_useAntialiasing():Bool
   {
     return antialiasing && !fpsBoost;
+  }
+
+  /**
+   * Lowers the resolution while the framerate drops, and raises it back when it recovers.
+   * @default `false`
+   */
+  public static var dynamicResolution(get, set):Bool;
+
+  static function get_dynamicResolution():Bool
+  {
+    return Save?.instance?.options?.dynamicResolution ?? false;
+  }
+
+  static function set_dynamicResolution(value:Bool):Bool
+  {
+    var save:Save = Save.instance;
+    save.options.dynamicResolution = value;
+    Save.system.flush();
+    funkin.graphics.DynamicResolution.enabled = value;
+    return value;
+  }
+
+  /**
+   * The quality preset picked by the automatic detection, or `null` if it never ran.
+   */
+  public static var detectedQuality(get, set):Null<String>;
+
+  static function get_detectedQuality():Null<String>
+  {
+    return Save?.instance?.options?.detectedQuality;
+  }
+
+  static function set_detectedQuality(value:Null<String>):Null<String>
+  {
+    var save:Save = Save.instance;
+    save.options.detectedQuality = value;
+    Save.system.flush();
+    return value;
   }
 
   public static function applyFpsBoost(enabled:Bool):Void

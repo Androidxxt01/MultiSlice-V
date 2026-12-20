@@ -115,6 +115,12 @@ class InitState extends FlxState
       funkin.util.mobile.DeviceSupport.init();
 
       funkin.memory.MemoryManager.init();
+      funkin.util.logging.LowMemoryGuard.init();
+      funkin.util.logging.FreezeWatchdog.init();
+      funkin.util.logging.GpuRecovery.init();
+      funkin.util.logging.ResumePoint.init();
+      funkin.graphics.GraphicsQuality.autoApplyOnce();
+      funkin.graphics.DynamicResolution.init();
 
       #if FEATURE_HAXEUI
       funkin.ui.haxeui.HaxeUITouch.init();

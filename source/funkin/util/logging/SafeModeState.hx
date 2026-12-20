@@ -52,6 +52,12 @@ class SafeModeState extends FlxState
     details.color = 0xFFAAAAAA;
     add(details);
 
+    final resumePoint:Null<ResumePoint.ResumeData> = ResumePoint.pending();
+    if (resumePoint != null) addOption('Continue ${ResumePoint.describe(resumePoint)}', () ->
+    {
+      isOpen = false;
+      if (!ResumePoint.resume(resumePoint)) restart(false);
+    });
     addOption('Go back to the title screen', () -> restart(false));
     addOption('Disable every mod and restart', () -> restart(true));
     addOption('Close the game', () -> lime.system.System.exit(0));

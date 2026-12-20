@@ -108,11 +108,13 @@ class PolymodHandler
     #if sys
     PolymodConfig.archiveModExt = funkin.modding.archive.ArchiveMods.EXTENSIONS.copy();
     #end
-    PolymodConfig.imageAliases = ['png', 'jpg', 'jpeg', 'bmp', 'tga', 'qoi', 'astc'];
-    if (!PolymodConfig.decoderImageExtensions.contains('astc')) PolymodConfig.decoderImageExtensions.push('astc');
+    PolymodConfig.imageAliases = ['png', 'jpg', 'jpeg', 'bmp', 'tga', 'qoi', 'astc', 'ktx2', 'ktx', 'dds'];
+    for (ext in ['astc', 'ktx2', 'ktx', 'dds'])
+      if (!PolymodConfig.decoderImageExtensions.contains(ext)) PolymodConfig.decoderImageExtensions.push(ext);
     PolymodConfig.imageDecoder = (bytes, path) ->
     {
       if (funkin.graphics.AstcDecoder.isAstc(bytes)) return funkin.graphics.AstcDecoder.decode(bytes);
+      if (funkin.graphics.texture.TextureDecoder.canDecode(bytes)) return funkin.graphics.texture.TextureDecoder.decode(bytes);
       return flixel.graphics.FlxImageDecoder.decodeImage(bytes, path);
     };
     PolymodConfig.lenientVersions = true;

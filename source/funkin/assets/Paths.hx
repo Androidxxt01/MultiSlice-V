@@ -685,7 +685,7 @@ class Paths implements ConsoleClass
     return file(key, ext, validate).toString();
   }
 
-  public static final IMAGE_EXTENSIONS:Array<String> = ['png', 'astc', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'qoi'];
+  public static final IMAGE_EXTENSIONS:Array<String> = ['png', 'astc', 'ktx2', 'ktx', 'dds', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'qoi'];
 
   public static final SOUND_EXTENSIONS:Array<String> = ['ogg', 'wav', 'mp3'];
 

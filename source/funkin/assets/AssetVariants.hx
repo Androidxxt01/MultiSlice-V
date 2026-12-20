@@ -27,7 +27,7 @@ class AssetVariants
    */
   public static var extraTags(default, set):Array<String> = [];
 
-  static final IMAGE_EXTENSIONS:Array<String> = ['png', 'astc', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'qoi'];
+  static final IMAGE_EXTENSIONS:Array<String> = ['png', 'astc', 'ktx2', 'ktx', 'dds', 'jpg', 'jpeg', 'webp', 'bmp', 'tga', 'qoi'];
   static final DATA_EXTENSIONS:Array<String> = ['xml', 'txt', 'json'];
 
   static var cachedTags:Null<Array<String>> = null;

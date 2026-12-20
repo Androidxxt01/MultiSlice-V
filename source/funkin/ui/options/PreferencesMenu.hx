@@ -216,6 +216,15 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     {
       Preferences.antialiasing = value;
     }, Preferences.antialiasing);
+    createPrefItemCheckbox('Dynamic Resolution', 'Lowers the resolution while the framerate drops and raises it back when it recovers.', function(value:Bool):Void
+    {
+      Preferences.dynamicResolution = value;
+    }, Preferences.dynamicResolution);
+    createPrefItemAction('Detect Best Quality', 'Picks Low Quality, Shaders, Antialiasing and Dynamic Resolution for this device. Reopen the menu to see them.', function():Void
+    {
+      final preset = funkin.graphics.GraphicsQuality.redetect();
+      funkin.util.logging.AntiCrash.notify('Graphics set to ${preset} for ${funkin.graphics.GpuInfo.renderer}');
+    });
     #if lime_bgfx
     if (Preferences.getAvailableRenderers().length > 2)
     {

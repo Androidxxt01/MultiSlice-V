@@ -49,7 +49,7 @@ class Paths implements ConsoleClass
     return parts[0];
   }
 
-  public static final IMAGE_EXTENSIONS:Array<String> = ['png', 'astc', 'jpg', 'jpeg', 'bmp', 'tga', 'qoi'];
+  public static final IMAGE_EXTENSIONS:Array<String> = ['png', 'astc', 'ktx2', 'ktx', 'dds', 'jpg', 'jpeg', 'bmp', 'tga', 'qoi'];
   public static final SOUND_EXTENSIONS:Array<String> = ['ogg', 'wav', 'mp3'];
   public static final VIDEO_EXTENSIONS:Array<String> = ['mp4', 'webm', 'mov'];
   public static final FONT_EXTENSIONS:Array<String> = ['ttf', 'otf'];
@@ -460,7 +460,17 @@ class Paths implements ConsoleClass
     if (bitmap != null) return bitmap;
 
     var astcBytes:Null<haxe.io.Bytes> = Polymod.assetLibrary.getBytesDirectly(Path.withExtension(imagePath, 'astc'), modId);
-    if (astcBytes == null) return null;
+    if (astcBytes == null)
+    {
+      for (ext in funkin.graphics.texture.TextureDecoder.EXTENSIONS)
+      {
+        final textureBytes:Null<haxe.io.Bytes> = Polymod.assetLibrary.getBytesDirectly(Path.withExtension(imagePath, ext), modId);
+        if (textureBytes == null) continue;
+        final image:Null<lime.graphics.Image> = funkin.graphics.texture.TextureDecoder.decode(textureBytes);
+        if (image != null) return BitmapData.fromImage(image);
+      }
+      return null;
+    }
 
     var context = FlxG.stage.context3D;
     if (context == null || !context.isASTCSupported())

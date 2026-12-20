@@ -1705,6 +1705,17 @@ typedef SaveDataOptions =
   var ?lowQuality:Bool;
 
   /**
+   * Lowers the resolution while the framerate drops, and raises it back when it recovers.
+   * @default `false`
+   */
+  var ?dynamicResolution:Bool;
+
+  /**
+   * The quality preset picked by the automatic detection on the first launch, or `null` if it never ran.
+   */
+  var ?detectedQuality:String;
+
+  /**
    * The id of the character skin picked in the Skins menu, or an empty string for none.
    */
   var ?characterSkin:String;

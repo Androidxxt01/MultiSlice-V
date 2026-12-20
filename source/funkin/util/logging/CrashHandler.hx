@@ -133,6 +133,7 @@ class CrashHandler
 
     if (AntiCrash.tryRecover(error, errorMessage)) return;
 
+    ResumePoint.markCrash();
     try
     {
       errorSignal.dispatch(errorMessage);
