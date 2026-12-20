@@ -269,7 +269,7 @@
 			{
 				"name": "network",
 				"link": "https://github.com/MultiSliceCrew/network",
-				"branch": "ef55ac1fcb89afed4e7f75787e9cd4036a2f2b63"
+				"branch": "1419b47528d650c76f7512aacd55e5953959634e"
 			},
 			{
 				"name": "openfl",
