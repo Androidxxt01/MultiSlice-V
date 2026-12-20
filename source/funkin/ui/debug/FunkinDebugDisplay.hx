@@ -413,7 +413,7 @@ class FunkinDebugDisplay extends Sprite
   {
     final lines:Array<String> = [];
     #if FEATURE_MINIAUDIO
-    if (funkin.audio.CalibratedAudio.ready)
+    if (funkin.audio.calibrated.CalibratedAudio.ready)
     {
       var device:String = miniaudio.MiniAudio.device;
       if (device.length > 28) device = device.substr(0, 25) + '...';
@@ -425,9 +425,9 @@ class FunkinDebugDisplay extends Sprite
     #else
     lines.push('AUDIO: default output');
     #end
-    var route:String = funkin.audio.CalibratedAudio.getOutputRoute();
+    var route:String = funkin.audio.calibrated.CalibratedAudio.getOutputRoute();
     route = ~/\s*~?\d+(\.\d+)?\s*ms\s*$/.replace(route, '');
-    lines.push('OUTPUT: ${Math.round(funkin.audio.CalibratedAudio.getOutputLatency())} ms' + (route.length > 0 ? ' ($route)' : ''));
+    lines.push('OUTPUT: ${Math.round(funkin.audio.calibrated.CalibratedAudio.getOutputLatency())} ms' + (route.length > 0 ? ' ($route)' : ''));
     final conductor = Conductor.instance;
     lines.push('OFFSET: ${conductor.globalOffset} ms | AV: ${conductor.audioVisualOffset} ms | COMP: ${Math.round(conductor.outputLatency)} ms');
     final music = FlxG.sound.music;

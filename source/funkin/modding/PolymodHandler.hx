@@ -615,9 +615,9 @@ class PolymodHandler
       flixel.tweens.FlxEase,
       flixel.util.FlxTimer,
       funkin.modding.HScript,
-      funkin.audio.AudioEngine,
-      funkin.audio.AudioEffects,
-      funkin.audio.MusicPlaylists,
+      funkin.audio.engine.AudioEngine,
+      funkin.audio.effects.AudioEffects,
+      funkin.audio.music.MusicPlaylists,
       polymod.mods.ModStorage,
       polymod.mods.ModConflicts,
       polymod.mods.ModDependencyGraph,
@@ -728,6 +728,14 @@ class PolymodHandler
   static function buildCompatAliases():Void
   {
     // Older paths for certain classes.
+    Polymod.addImportAlias('funkin.audio.AudioEngine', funkin.audio.engine.AudioEngine);
+    Polymod.addImportAlias('funkin.audio.AudioMix', funkin.audio.engine.AudioMix);
+    Polymod.addImportAlias('funkin.audio.AudioEffects', funkin.audio.effects.AudioEffects);
+    Polymod.addImportAlias('funkin.audio.MusicPlaylists', funkin.audio.music.MusicPlaylists);
+    #if FEATURE_SPOTIFY
+    Polymod.addImportAlias('funkin.audio.SpotifyPlayer', funkin.audio.music.SpotifyPlayer);
+    #end
+    Polymod.addImportAlias('funkin.audio.CalibratedAudio', funkin.audio.calibrated.CalibratedAudio);
     Polymod.addImportAlias('funkin.data.dialogue.conversation.ConversationRegistry', funkin.data.dialogue.ConversationRegistry);
     Polymod.addImportAlias('funkin.data.dialogue.dialoguebox.DialogueBoxRegistry', funkin.data.dialogue.DialogueBoxRegistry);
     Polymod.addImportAlias('funkin.data.dialogue.speaker.SpeakerRegistry', funkin.data.dialogue.SpeakerRegistry);

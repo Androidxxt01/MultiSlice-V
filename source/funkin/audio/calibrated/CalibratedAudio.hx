@@ -1,4 +1,4 @@
-package funkin.audio;
+package funkin.audio.calibrated;
 
 class CalibratedAudio
 {

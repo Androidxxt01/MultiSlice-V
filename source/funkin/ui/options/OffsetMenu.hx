@@ -261,14 +261,14 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
     jumpInText.setPosition(FlxG.width / 2, 150);
     jumpInText.scrollFactor.set(0, 0);
 
-    final infoText:FlxText = new FlxText(16, FlxG.height - 40, FlxG.width - 32, 'Audio: ${funkin.audio.CalibratedAudio.getDeviceInfo()}');
+    final infoText:FlxText = new FlxText(16, FlxG.height - 40, FlxG.width - 32, 'Audio: ${funkin.audio.calibrated.CalibratedAudio.getDeviceInfo()}');
     infoText.setFormat(funkin.assets.Paths.font('ui/fonts/VCR OSD Mono'), 16, FlxColor.WHITE, FlxTextAlign.LEFT);
     infoText.setBorderStyle(FlxTextBorderStyle.OUTLINE, FlxColor.BLACK, 2);
     infoText.scrollFactor.set(0, 0);
     infoText.cameras = [menuCamera];
     add(infoText);
     audioInfoText = infoText;
-    funkin.audio.CalibratedAudio.watchOutputRoute(refreshAudioInfo);
+    funkin.audio.calibrated.CalibratedAudio.watchOutputRoute(refreshAudioInfo);
 
     countText.text = '';
     countText.alpha = 0;
@@ -947,7 +947,7 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
       position: localConductor?.songPosition ?? 0.0
     }
     inputPressQueue.push(input);
-    funkin.audio.CalibratedAudio.playHitsound();
+    funkin.audio.calibrated.CalibratedAudio.playHitsound();
   }
 
   function hitNote(note:NoteSprite, input:PreciseInputEvent):Void
@@ -1033,7 +1033,7 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
 
   function refreshAudioInfo():Void
   {
-    if (audioInfoText != null) audioInfoText.text = 'Audio: ${funkin.audio.CalibratedAudio.getDeviceInfo()}';
+    if (audioInfoText != null) audioInfoText.text = 'Audio: ${funkin.audio.calibrated.CalibratedAudio.getDeviceInfo()}';
   }
 
   function createButtonItem(name:String, callback:Void->Void):Void
@@ -1081,7 +1081,7 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
 
     PreciseInputManager.instance.onInputPressed.remove(onKeyPress);
     PreciseInputManager.instance.onInputReleased.remove(onKeyRelease);
-    funkin.audio.CalibratedAudio.stopWatchingOutputRoute();
+    funkin.audio.calibrated.CalibratedAudio.stopWatchingOutputRoute();
     audioInfoText = null;
 
     super.destroy();

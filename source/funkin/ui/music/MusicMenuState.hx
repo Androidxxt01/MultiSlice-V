@@ -10,7 +10,7 @@ import flixel.util.FlxColor;
 import funkin.assets.Assets;
 import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
-import funkin.audio.SpotifyPlayer;
+import funkin.audio.music.SpotifyPlayer;
 import funkin.ui.transition.Transition;
 import funkin.util.TouchUtil;
 import spotify.Spotify;

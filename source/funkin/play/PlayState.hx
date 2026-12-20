@@ -3682,7 +3682,7 @@ class PlayState extends MusicBeatSubState
         // Command the bot to hit the note on time.
         // NOTE: This is what handles the strumline and cleaning up the note itself!
         playerStrumline.hitNote(note);
-        funkin.audio.CalibratedAudio.playHitsound();
+        funkin.audio.calibrated.CalibratedAudio.playHitsound();
 
         if (note.holdNoteSprite != null)
         {
@@ -4010,7 +4010,7 @@ class PlayState extends MusicBeatSubState
     }
     // Display the hit on the strums
     playerStrumline.hitNote(note, !event.isComboBreak);
-    funkin.audio.CalibratedAudio.playHitsound();
+    funkin.audio.calibrated.CalibratedAudio.playHitsound();
     if (event.doesNotesplash && !funkin.modding.psych.PsychSplash.handleHit(this, playerStrumline, note.noteData))
       playerStrumline.playNoteSplash(note.noteData.getDirection());
     if (note.isHoldNote && note.holdNoteSprite != null) playerStrumline.playNoteHoldCover(note.holdNoteSprite);

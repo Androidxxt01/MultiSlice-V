@@ -60,8 +60,8 @@ class MultiScriptManager
     shared.set('FlxMath', flixel.math.FlxMath);
     shared.set('FunkinSprite', funkin.graphics.FunkinSprite);
     shared.set('FunkinSound', funkin.audio.FunkinSound);
-    shared.set('AudioEffects', funkin.audio.AudioEffects);
-    shared.set('MusicPlaylists', funkin.audio.MusicPlaylists);
+    shared.set('AudioEffects', funkin.audio.effects.AudioEffects);
+    shared.set('MusicPlaylists', funkin.audio.music.MusicPlaylists);
     shared.set('Conductor', funkin.Conductor);
     shared.set('Paths', funkin.Paths);
     shared.set('Preferences', funkin.Preferences);

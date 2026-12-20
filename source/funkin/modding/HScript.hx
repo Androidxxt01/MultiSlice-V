@@ -10,7 +10,7 @@ import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import flixel.util.FlxTimer;
-import funkin.audio.AudioEngine;
+import funkin.audio.engine.AudioEngine;
 import funkin.audio.FunkinSound;
 import funkin.graphics.FunkinSprite;
 import funkin.Highscore;
@@ -249,17 +249,17 @@ class HScript
 
   public static function audioEffect(tag:String, target:Dynamic, type:String, ?params:Dynamic):Bool
   {
-    return funkin.audio.AudioEffects.add(tag, target, type, params);
+    return funkin.audio.effects.AudioEffects.add(tag, target, type, params);
   }
 
   public static function setAudioEffect(tag:String, name:String, value:Dynamic):Bool
   {
-    return funkin.audio.AudioEffects.set(tag, name, value);
+    return funkin.audio.effects.AudioEffects.set(tag, name, value);
   }
 
   public static function removeAudioEffect(tag:String):Bool
   {
-    return funkin.audio.AudioEffects.remove(tag);
+    return funkin.audio.effects.AudioEffects.remove(tag);
   }
 
   public static function shake(intensity:Float = 0.01, duration:Float = 0.2, ?camera:FlxCamera):Void

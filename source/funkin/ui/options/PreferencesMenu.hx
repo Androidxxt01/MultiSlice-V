@@ -299,7 +299,7 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     createPrefItemPercentage('Hitsound Volume', 'Plays a low latency hitsound when you hit a note. 0% turns it off.', function(value:Int):Void
     {
       Preferences.hitsoundVolume = value;
-      funkin.audio.CalibratedAudio.playHitsound(value / 100);
+      funkin.audio.calibrated.CalibratedAudio.playHitsound(value / 100);
     }, Preferences.hitsoundVolume);
     createPrefItemPercentage('Music Volume', 'Volume of the songs and menu music.', function(value:Int):Void
     {

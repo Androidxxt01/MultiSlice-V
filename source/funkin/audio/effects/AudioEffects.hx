@@ -1,4 +1,4 @@
-package funkin.audio;
+package funkin.audio.effects;
 
 import flixel.sound.FlxSound;
 #if lime_miniaudio

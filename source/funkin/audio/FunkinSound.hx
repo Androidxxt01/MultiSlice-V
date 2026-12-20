@@ -15,6 +15,7 @@ import funkin.util.flixel.sound.FlxPartialSound;
 import lime.app.Future;
 import lime.app.Promise;
 import openfl.media.Sound;
+import funkin.audio.engine.AudioMix;
 
 /**
  * A FlxSound, extended to add new functionality.

@@ -295,7 +295,7 @@ class DevConsole
         DC.logInfo(manager.profileReport(args.length > 0 ? Std.parseInt(args[0]) ?? 10 : 10));
     }, 'msprofile', 'msp', 'msprofile start, then msprofile [limit] for the slowest MultiScript functions');
     #end
-    DC.registerCommand(args -> DC.logInfo('${funkin.audio.CalibratedAudio.getDeviceInfo()} | estimated output latency: ${Math.round(funkin.audio.CalibratedAudio.getOutputLatency())} ms'), 'latency', 'audio', 'Shows the audio device, output route and latency');
+    DC.registerCommand(args -> DC.logInfo('${funkin.audio.calibrated.CalibratedAudio.getDeviceInfo()} | estimated output latency: ${Math.round(funkin.audio.calibrated.CalibratedAudio.getOutputLatency())} ms'), 'latency', 'audio', 'Shows the audio device, output route and latency');
     DC.registerCommand(args ->
     {
       final mode:String = args.length > 0 ? args[0].toLowerCase() : '';

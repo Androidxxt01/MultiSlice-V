@@ -1,8 +1,9 @@
-package funkin.audio;
+package funkin.audio.music;
 
 #if FEATURE_MINIAUDIO
 import miniaudio.MiniAudioPlaylist;
 import miniaudio.MiniAudioRepeat;
+import funkin.audio.calibrated.CalibratedAudio;
 #end
 
 typedef MusicPlaylistOptions =

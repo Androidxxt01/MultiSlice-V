@@ -384,7 +384,7 @@ class PsychLuaFunctions
     'StrumNote' => 'funkin.play.notes.StrumlineNote',
     'objects.StrumNote' => 'funkin.play.notes.StrumlineNote',
     'FlxG' => 'flixel.FlxG',
-    'AudioEffects' => 'funkin.audio.AudioEffects',
+    'AudioEffects' => 'funkin.audio.effects.AudioEffects',
     'FlxSprite' => 'flixel.FlxSprite',
     'FlxText' => 'flixel.text.FlxText',
     'FlxTween' => 'flixel.tweens.FlxTween',

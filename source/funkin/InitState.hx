@@ -108,7 +108,7 @@ class InitState extends FlxState
       WindowUtil.initWindowEvents();
       funkin.save.AutoSave.init();
 
-      funkin.audio.CalibratedAudio.init();
+      funkin.audio.calibrated.CalibratedAudio.init();
 
       funkin.util.TouchUtil.init();
 
@@ -323,8 +323,8 @@ class InitState extends FlxState
 
     funkin.engine.EngineConfig.reload();
     funkin.modding.MultiSlice.initEngineEvents();
-    funkin.audio.AudioEngine.init();
-    funkin.audio.AudioMix.refresh();
+    funkin.audio.engine.AudioEngine.init();
+    funkin.audio.engine.AudioMix.refresh();
     ModuleHandler.buildModuleCallbacks();
     ModuleHandler.loadModuleCache();
     ModuleHandler.callOnCreate();

@@ -159,7 +159,7 @@ class Preferences
   {
     Save.instance.options.musicVolume = value;
     Save.system.flush();
-    funkin.audio.AudioMix.refresh();
+    funkin.audio.engine.AudioMix.refresh();
     return value;
   }
 
@@ -174,7 +174,7 @@ class Preferences
   {
     Save.instance.options.sfxVolume = value;
     Save.system.flush();
-    funkin.audio.AudioMix.refresh();
+    funkin.audio.engine.AudioMix.refresh();
     return value;
   }
 
@@ -189,7 +189,7 @@ class Preferences
   {
     Save.instance.options.vocalsVolume = value;
     Save.system.flush();
-    funkin.audio.AudioMix.refresh();
+    funkin.audio.engine.AudioMix.refresh();
     return value;
   }
 

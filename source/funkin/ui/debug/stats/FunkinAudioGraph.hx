@@ -258,7 +258,7 @@ class FunkinAudioGraph extends Sprite
       'CALIBRATING ${Math.round(calibrator.confidence * 100)}% | jitter ${Math.round(calibrator.jitter)} ms';
     final probe:String = funkin.ui.debug.FunkinDebugDisplay.lastProbe ?? '-';
     status.text = '$state | ${meter.clipped ? 'CLIP' : '${Math.round(Math.max(-60, meter.levelDb))} dB'}\n'
-      + 'OUT ${Math.round(funkin.audio.CalibratedAudio.getOutputLatency())} | OFS ${conductor.globalOffset} | AV ${conductor.audioVisualOffset} | MIC $probe';
+      + 'OUT ${Math.round(funkin.audio.calibrated.CalibratedAudio.getOutputLatency())} | OFS ${conductor.globalOffset} | AV ${conductor.audioVisualOffset} | MIC $probe';
   }
 
   static function sign(value:Float):String

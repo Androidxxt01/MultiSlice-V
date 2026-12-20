@@ -168,7 +168,7 @@ class CodenameScript
     'flixel.tweens.FlxEase', 'flixel.util.FlxTimer', 'flixel.math.FlxMath', 'flixel.sound.FlxSound', 'flixel.group.FlxGroup',
     'flixel.group.FlxSpriteGroup', 'flixel.addons.display.FlxRuntimeShader', 'flixel.util.FlxColor', 'flixel.math.FlxPoint', 'flixel.util.FlxSave',
     'flixel.math.FlxAngle', 'flixel.util.FlxGradient', 'flixel.effects.FlxFlicker', 'openfl.filters.ShaderFilter', 'openfl.filters.BlurFilter',
-    'StringTools', 'Reflect', 'Type', 'Math', 'Std', 'Lambda', 'funkin.play.PlayState', 'funkin.graphics.FunkinSprite', 'funkin.Conductor', 'funkin.Paths', 'funkin.audio.AudioEffects', 'funkin.audio.MusicPlaylists',
+    'StringTools', 'Reflect', 'Type', 'Math', 'Std', 'Lambda', 'funkin.play.PlayState', 'funkin.graphics.FunkinSprite', 'funkin.Conductor', 'funkin.Paths', 'funkin.audio.effects.AudioEffects', 'funkin.audio.music.MusicPlaylists',
     'funkin.modding.codename.CodenameCoolUtil', 'funkin.modding.codename.CodenameScript.CodenameCustomShader'
   ];
 

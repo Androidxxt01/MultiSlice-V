@@ -112,7 +112,7 @@ class DebugTools
     #if (cpp && FEATURE_MINIAUDIO)
     Debug.command('latencytest', args ->
     {
-      funkin.audio.CalibratedAudio.init();
+      funkin.audio.calibrated.CalibratedAudio.init();
       final probe = new miniaudio.MiniAudioLatencyProbe();
       if (args.length > 0)
       {

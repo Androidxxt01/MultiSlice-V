@@ -1,4 +1,4 @@
-package funkin.audio;
+package funkin.audio.music;
 
 #if FEATURE_SPOTIFY
 import flixel.FlxG;
