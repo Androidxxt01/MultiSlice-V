@@ -44,3 +44,4 @@ export_classes.info
 tools/optimizer/target/
 
 .hxp-cache.json
+__pycache__/
