@@ -226,6 +226,7 @@ class MusicEditorAudio
     for (lane in lanes)
       lane.owner = this;
     #if FEATURE_MINIAUDIO
+    MiniAudio.compactMemory = true;
     if (!MiniAudio.init()) return;
     master = MiniAudioGroup.create();
     for (lane in lanes)

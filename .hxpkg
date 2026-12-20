@@ -165,7 +165,7 @@
 			{
 				"name": "hxcpp",
 				"link": "https://github.com/MultiSliceCrew/hxcpp",
-				"branch": "453fdbc2c091b5dd8f0780bdf529d0538011721a"
+				"branch": "93086b01d5dd152b007425137f0e7ef6c20f713b"
 			},
 			{
 				"name": "hxcpp-debug-server",
@@ -254,7 +254,7 @@
 			{
 				"name": "miniaudio",
 				"link": "https://github.com/MultiSliceCrew/miniaudio",
-				"branch": "f628eb87763da7ed6b3d95223f4109248dadda2f"
+				"branch": "a3f216395e4e85503fc7485aba6f8ac666830984"
 			},
 			{
 				"name": "moonchart",
