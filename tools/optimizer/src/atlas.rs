@@ -1,5 +1,6 @@
 use crate::image::{self, Decoded, EncodeSettings};
 use crate::pack::{self, PackRequest};
+use crate::quant;
 use rayon::prelude::*;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -17,6 +18,10 @@ pub struct AtlasOptions {
     pub area_ratio: f64,
     pub size_growth: f64,
     pub dry_run: bool,
+    pub quantize: bool,
+    pub colors: usize,
+    pub min_colors: usize,
+    pub min_psnr: f64,
     pub settings: EncodeSettings,
 }
 
@@ -327,6 +332,45 @@ fn encode(pixels: &Pixels, settings: &EncodeSettings) -> Result<Vec<u8>, String>
     }
 }
 
+fn reduce_palette(pixels: &Pixels, options: &AtlasOptions) -> Result<Option<((Pixels, Vec<u8>), String)>, String> {
+    let width = pixels.width as usize;
+    let height = pixels.height as usize;
+    let mut candidates: Vec<quant::Quantized> = Vec::new();
+    let mut refused: Option<f64> = None;
+    for colors in quant::ladder(options.colors, options.min_colors) {
+        match quant::quantize(&pixels.data, width, height, colors) {
+            Some(result) if result.score >= options.min_psnr => candidates.push(result),
+            Some(result) => {
+                refused = Some(result.score);
+                break;
+            }
+            None => break,
+        }
+    }
+    if candidates.is_empty() {
+        return Ok(refused.map(|score| ((pixels.clone(), Vec::new()), format!("palette kept, {score:.1} dB"))));
+    }
+    let quick = EncodeSettings { level: 1, compression: 8, zopfli_limit: 0, zopfli_iterations: 1, timeout: options.settings.timeout };
+    let sizes: Vec<Result<usize, String>> = candidates
+        .par_iter()
+        .map(|c| encode(&Pixels { width: pixels.width, height: pixels.height, data: c.data.clone() }, &quick).map(|d| d.len()))
+        .collect();
+    let mut chosen = 0;
+    let mut smallest = usize::MAX;
+    for (index, size) in sizes.into_iter().enumerate() {
+        let size = size?;
+        if size < smallest {
+            smallest = size;
+            chosen = index;
+        }
+    }
+    let picked = candidates.swap_remove(chosen);
+    let reduced = Pixels { width: pixels.width, height: pixels.height, data: picked.data };
+    let encoded = encode(&reduced, &options.settings)?;
+    let note = format!("palette {} colors {:.1} dB", picked.colors, picked.score);
+    Ok(Some(((reduced, encoded), note)))
+}
+
 fn decode_rgba8(data: &[u8]) -> Option<Pixels> {
     let decoded: Decoded = image::decode(data)?;
     let bytes: Vec<u8> = decoded.rgba.iter().map(|v| (v >> 8) as u8).collect();
@@ -454,7 +498,18 @@ pub fn optimize(path: &Path, options: &AtlasOptions) -> Result<AtlasResult, Stri
     }
 
     pixels.clean_alpha();
-    let best = encode(&pixels, &options.settings)?;
+    let mut best = encode(&pixels, &options.settings)?;
+    if options.quantize {
+        if let Some((reduced, note)) = reduce_palette(&pixels, options)? {
+            if reduced.1.is_empty() {
+                notes.push(note);
+            } else if reduced.1.len() < best.len() {
+                pixels = reduced.0;
+                best = reduced.1;
+                notes.push(note);
+            }
+        }
+    }
     if !matches(&best, &pixels) {
         return Ok(fallback(before));
     }

@@ -12,7 +12,10 @@ cargo build --release --manifest-path tools/optimizer/Cargo.toml
 | `ms-optimizer encode --width W --height H --channels N` | Turns raw pixels from stdin into an optimized PNG on stdout. |
 | `ms-optimizer png PATHS...` | Shrinks every PNG in place without changing a visible pixel. Every result is decoded and compared before it is written. |
 | `ms-optimizer scan PATHS...` | Prints sizes per file type, duplicated files and huge textures as JSON. |
-| `ms-optimizer atlas PNG --xml XML` | Does the whole Sparrow atlas step in Rust: trims the atlas, trims and merges duplicated frames, repacks them, checks every frame still matches, picks the smallest layout, encodes the PNG and minifies the XML. Prints the result as JSON, or `"status": "fallback"` when Python has to do it (palette reduction or downscaling). |
+| `ms-optimizer quantize --width W --height H` | Reads raw RGBA from stdin and prints the palette version with the fewest bytes that still reaches `--min-psnr`, or nothing when none does. It tries `--colors` (256 by default) and keeps halving down to `--min-colors` (16). |
+| `ms-optimizer atlas PNG --xml XML` | Does the whole Sparrow atlas step in Rust: trims the atlas, trims and merges duplicated frames, repacks them, checks every frame still matches, picks the smallest layout, encodes the PNG and minifies the XML. With `--quantize` it also reduces the palette the same way as `quantize`. Prints the result as JSON, or `"status": "fallback"` when Python has to do it (downscaling). |
+
+Palette options: `--quantize`, `--colors N`, `--min-colors N`, `--min-psnr F`. Quality is the PSNR of visible pixels with premultiplied alpha, also counting the worst 32x32 tile, the same measure the Python script uses.
 
 Encoder options: `--level 0-6`, `--compression 1-12`, `--zopfli-limit BYTES`, `--zopfli-iterations N`. `png` also takes `--dry-run`, `--report FILE`, `--jobs N` and `--timeout SECONDS`.
 

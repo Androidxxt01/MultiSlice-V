@@ -1,6 +1,7 @@
 mod atlas;
 mod image;
 mod pack;
+mod quant;
 
 use image::EncodeSettings;
 use rayon::prelude::*;
@@ -23,9 +24,13 @@ commands:
                        --dry-run --report FILE --jobs N --timeout SECONDS
   scan PATHS...        print a JSON report of sizes, duplicate files and heavy textures
                        --texture-limit PIXELS
+  quantize             read raw RGBA from stdin and print the smallest palette version that keeps
+                       --min-psnr, or nothing when none does
+                       --width N --height N --colors N --min-colors N --min-psnr F
   atlas PNG            trim, repack and encode one image and its Sparrow XML, print JSON
                        --xml PATH --trim --repack --atlas-limit N --max-size N
                        --area-ratio F --size-growth F --dry-run
+                       --quantize --colors N --min-colors N --min-psnr F
 
 encoder options for encode and png:
   --level 0-6 --compression 1-12 --zopfli-limit BYTES --zopfli-iterations N";
@@ -63,7 +68,7 @@ fn parse_args(raw: &[String]) -> Args {
 fn takes_value(name: &str) -> bool {
     matches!(
         name,
-        "width" | "height" | "channels" | "level" | "compression" | "zopfli-limit" | "zopfli-iterations" | "report" | "jobs" | "timeout" | "texture-limit" | "xml" | "atlas-limit" | "max-size" | "area-ratio" | "size-growth"
+        "width" | "height" | "channels" | "level" | "compression" | "zopfli-limit" | "zopfli-iterations" | "report" | "jobs" | "timeout" | "texture-limit" | "xml" | "atlas-limit" | "max-size" | "area-ratio" | "size-growth" | "colors" | "min-colors" | "min-psnr"
     )
 }
 
@@ -134,6 +139,40 @@ fn run_encode(args: &Args) -> Result<(), String> {
     io::stdin().read_to_end(&mut data).map_err(|e| e.to_string())?;
     let png = image::encode_raw(width, height, channels, data, &args.settings())?;
     io::stdout().write_all(&png).map_err(|e| e.to_string())?;
+    Ok(())
+}
+
+fn run_quantize(args: &Args) -> Result<(), String> {
+    let width: usize = args.number("width", 0);
+    let height: usize = args.number("height", 0);
+    if width == 0 || height == 0 {
+        return Err("--width and --height are required".into());
+    }
+    let mut data = Vec::new();
+    io::stdin().read_to_end(&mut data).map_err(|e| e.to_string())?;
+    if data.len() != width * height * 4 {
+        return Err(format!("expected {} bytes of RGBA pixels, got {}", width * height * 4, data.len()));
+    }
+    let min_psnr: f64 = args.number("min-psnr", 42.0);
+    let mut candidates: Vec<quant::Quantized> = Vec::new();
+    for colors in quant::ladder(args.number("colors", 256), args.number("min-colors", 16)) {
+        match quant::quantize(&data, width, height, colors) {
+            Some(result) if result.score >= min_psnr => candidates.push(result),
+            _ => break,
+        }
+    }
+    if candidates.is_empty() {
+        return Ok(());
+    }
+    let quick = EncodeSettings { level: 1, compression: 8, zopfli_limit: 0, zopfli_iterations: 1, timeout: None };
+    let sizes: Vec<usize> = candidates
+        .par_iter()
+        .map(|c| image::encode_raw(width as u32, height as u32, 4, c.data.clone(), &quick).map(|d| d.len()).unwrap_or(usize::MAX))
+        .collect();
+    let chosen = (0..sizes.len()).min_by_key(|&i| sizes[i]).unwrap_or(0);
+    let picked = &candidates[chosen];
+    eprintln!("{} {:.2}", picked.colors, picked.score);
+    io::stdout().write_all(&picked.data).map_err(|e| e.to_string())?;
     Ok(())
 }
 
@@ -318,6 +357,10 @@ fn run_atlas(args: &Args) -> Result<(), String> {
         area_ratio: args.number("area-ratio", 0.85),
         size_growth: args.number("size-growth", 1.1),
         dry_run: args.flag("dry-run"),
+        quantize: args.flag("quantize"),
+        colors: args.number("colors", 256),
+        min_colors: args.number("min-colors", 16),
+        min_psnr: args.number("min-psnr", 42.0),
         settings: args.settings(),
     };
     let result = atlas::optimize(Path::new(path), &options)?;
@@ -349,6 +392,7 @@ fn main() -> ExitCode {
         "png" => run_png(&args),
         "scan" => run_scan(&args),
         "atlas" => run_atlas(&args),
+        "quantize" => run_quantize(&args),
         "version" => {
             println!("{}", env!("CARGO_PKG_VERSION"));
             Ok(())

@@ -31,7 +31,7 @@ try:
 except ImportError:
     imagequant = None
 
-VERSION = "14"
+VERSION = "15"
 CACHE_NAME = ".asset_cache.json"
 SUBTEXTURE = re.compile(r"<SubTexture\b[^>]*>")
 NUMBER = r'(\b{}\s*=\s*")(-?\d+(?:\.\d+)?)(")'
@@ -296,7 +296,7 @@ def rust_scan(paths, texture_limit):
 
 def rust_atlas(path, xml_path, options, grid, scale_locked):
     binary = rust_binary()
-    if binary is None or options.quantize or os.environ.get("MS_OPTIMIZER_ATLAS", "1") == "0":
+    if binary is None or os.environ.get("MS_OPTIMIZER_ATLAS", "1") == "0":
         return None
     command = [binary, "atlas", path, "--atlas-limit", str(options.atlas_limit), "--max-size", str(0 if scale_locked else options.max_size),
                "--area-ratio", str(options.area_ratio), "--size-growth", str(options.size_growth), "--level", str(options.level),
@@ -307,6 +307,8 @@ def rust_atlas(path, xml_path, options, grid, scale_locked):
             command.append("--trim")
         if not grid and options.repack:
             command.append("--repack")
+    if options.quantize and not becomes_astc(path, options):
+        command += ["--quantize", "--colors", str(options.colors), "--min-colors", str(options.min_colors), "--min-psnr", str(options.min_psnr)]
     if options.dry_run:
         command.append("--dry-run")
     try:
@@ -590,9 +592,30 @@ def becomes_astc(path, options):
     return not astc_excluded(normalized, excludes)
 
 
+def rust_quantize(pixels, options):
+    binary = rust_binary()
+    if binary is None:
+        return None
+    height, width = pixels.shape[:2]
+    command = [binary, "quantize", "--width", str(width), "--height", str(height), "--colors", str(options.colors),
+               "--min-colors", str(getattr(options, "min_colors", 16)), "--min-psnr", str(options.min_psnr)]
+    try:
+        result = subprocess.run(command, input=np.ascontiguousarray(pixels).tobytes(), capture_output=True, check=True, timeout=1800)
+    except (OSError, subprocess.SubprocessError):
+        return None
+    if not result.stdout:
+        return pixels
+    if len(result.stdout) != pixels.nbytes:
+        return None
+    return np.frombuffer(result.stdout, dtype=np.uint8).reshape(pixels.shape).copy()
+
+
 def quantize(pixels, options, path=None):
     if becomes_astc(path, options):
         return pixels
+    reduced = rust_quantize(pixels, options)
+    if reduced is not None:
+        return reduced
     image = Image.fromarray(pixels, "RGBA")
     lossy = None
     if imagequant is not None:
@@ -611,7 +634,7 @@ def quantize(pixels, options, path=None):
 
 
 def settings_of(options):
-    return f"{VERSION}:{rust_binary() is not None}:{imagequant is not None}:{options.trim}:{options.repack}:{options.area_ratio}:{options.size_growth}:{options.quantize}:{options.colors}:{options.min_psnr}:{options.level}:{options.compression}:{options.zopfli_limit}:{options.zopfli_iterations}:{options.max_size}:{oxipng is not None}:{options.astc and not options.astc_off}"
+    return f"{VERSION}:{rust_binary() is not None}:{imagequant is not None}:{options.trim}:{options.repack}:{options.area_ratio}:{options.size_growth}:{options.quantize}:{options.colors}:{options.min_colors}:{options.min_psnr}:{options.level}:{options.compression}:{options.zopfli_limit}:{options.zopfli_iterations}:{options.max_size}:{oxipng is not None}:{options.astc and not options.astc_off}"
 
 
 def store_key(path, xml_path, options, grid=False):
@@ -1273,7 +1296,7 @@ def optimize_spritemaps(folder, options):
 
 
 def spritemap_store_key(folder, options):
-    digest = hashlib.sha1(f"spritemap:{VERSION}:{options.spritemap_limit}:{options.level}:{options.compression}:{oxipng is not None}:{imagequant is not None}:{options.quantize}:{options.colors}:{options.min_psnr}:{options.astc and not options.astc_off}".encode())
+    digest = hashlib.sha1(f"spritemap:{VERSION}:{options.spritemap_limit}:{options.level}:{options.compression}:{oxipng is not None}:{imagequant is not None}:{options.quantize}:{options.colors}:{options.min_colors}:{options.min_psnr}:{options.astc and not options.astc_off}".encode())
     for name in spritemap_files(folder):
         digest.update(name.encode())
         with open(os.path.join(folder, name), "rb") as handle:
@@ -1791,6 +1814,7 @@ def main():
     parser.add_argument("--quantize", action="store_true", help="Allow lossy palette reduction")
     parser.add_argument("--colors", type=int, default=256, help="Palette size used by --quantize")
     parser.add_argument("--min-psnr", type=float, default=42.0, help="Minimum quality for --quantize")
+    parser.add_argument("--min-colors", type=int, default=16, help="Smallest palette ms-optimizer tries with --quantize, it keeps halving --colors down to this while the quality stays above --min-psnr")
     parser.add_argument("--level", type=int, default=2, help="oxipng optimization level from 0 to 6")
     parser.add_argument("--compression", type=int, default=9, help="libdeflate compression from 1 to 12")
     parser.add_argument("--zopfli-limit", type=int, default=0, help="Use zopfli for textures up to this many bytes of pixels divided by 4, slow but smaller")
