@@ -65,8 +65,8 @@ class GraphicsQuality implements ConsoleClass
   }
 
   /**
-   * Detects and applies a preset, the first time the game runs on this device.
-   * Needs the window and its GPU to be ready.
+   * Detects and applies a preset the first time the game runs on this device.
+   * Players who already changed their graphics settings keep them. Needs the window and its GPU to be ready.
    */
   public static function autoApplyOnce():Void
   {
@@ -74,6 +74,14 @@ class GraphicsQuality implements ConsoleClass
     try
     {
       final preset:QualityPreset = detect();
+      final options = funkin.save.Save.instance?.options;
+      final alreadySet:Bool = options != null && (options.lowQuality != null || options.shaders != null || options.antialiasing != null);
+      if (alreadySet)
+      {
+        Preferences.detectedQuality = preset;
+        trace('GraphicsQuality: $preset fits ${GpuInfo.renderer}, keeping the settings the player already has');
+        return;
+      }
       apply(preset);
       trace('GraphicsQuality: picked $preset for ${GpuInfo.renderer}');
     }
