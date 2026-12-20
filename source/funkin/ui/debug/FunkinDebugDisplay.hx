@@ -419,6 +419,8 @@ class FunkinDebugDisplay extends Sprite
       if (device.length > 28) device = device.substr(0, 25) + '...';
       lines.push('AUDIO: $device');
       lines.push('ENGINE: ${miniaudio.MiniAudio.backend}, ${miniaudio.MiniAudio.sampleRate()} Hz, ${Math.round(miniaudio.MiniAudio.latency)} ms');
+      final stats = miniaudio.MiniAudioDebug.stats();
+      lines.push('THREAD: ${Math.round(stats.load * 100)}% (peak ${Math.round(stats.loadPeak * 100)}%), overruns ${stats.overloads}, voices ${stats.voices}, ${Math.round(stats.memoryUsed / 104857.6) / 10} MB');
     }
     else
       lines.push('AUDIO: default output');

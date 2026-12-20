@@ -65,6 +65,39 @@ class DevConsole
     DC.registerFunction((value:Dynamic, ?depth:Int) -> hscript.Inspect.valueToString(value, depth ?? 3, 40), 'inspectValue', 'Formats a value with nested fields');
   }
 
+  #if (FEATURE_MINIAUDIO && sys)
+  static function analyzeSong(?file:String):Void
+  {
+    var path:Null<String> = file;
+    if (path == null && funkin.play.PlayState.instance != null)
+      path = funkin.assets.Paths.inst(funkin.play.PlayState.instance.currentSong.id, '', false).toString();
+    if (path == null || !sys.FileSystem.exists(path))
+    {
+      DC.logError('No audio file to analyze, pass a path or run it during a song');
+      return;
+    }
+    funkin.audio.calibrated.CalibratedAudio.init();
+    final chartBpm:Float = funkin.Conductor.instance.bpm;
+    DC.logInfo('Analyzing $path...');
+    miniaudio.MiniAudioMusic.tempoAsync(path, tempo -> {
+      if (tempo == null)
+      {
+        DC.logError('Could not read the tempo');
+        return;
+      }
+      final first:String = '${Math.round(tempo.firstBeat)} ms';
+      DC.logInfo('Tempo: ${tempo.bpm} BPM (chart ${chartBpm}), first beat at $first, confidence ${Math.round(tempo.confidence * 10) / 10}');
+    });
+    miniaudio.MiniAudioMusic.keyAsync(path, key -> {
+      if (key != null) DC.logInfo('Key: ${key.name} (${key.camelot}), confidence ${Math.round(key.confidence * 100) / 100}');
+    });
+    miniaudio.MiniAudioMusic.loudnessAsync(path, loudness -> {
+      if (loudness != null)
+        DC.logInfo('Loudness: ${Math.round(loudness.integrated * 10) / 10} LUFS, range ${Math.round(loudness.range * 10) / 10} LU, true peak ${Math.round(loudness.truePeak * 10) / 10} dBTP');
+    });
+  }
+  #end
+
   static function registerCommands():Void
   {
     DC.registerCommand(args -> DC.logInfo(funkin.memory.MemoryManager.summary()), 'memory', 'mem', 'Shows memory usage');
@@ -296,6 +329,9 @@ class DevConsole
     }, 'msprofile', 'msp', 'msprofile start, then msprofile [limit] for the slowest MultiScript functions');
     #end
     DC.registerCommand(args -> DC.logInfo('${funkin.audio.calibrated.CalibratedAudio.getDeviceInfo()} | estimated output latency: ${Math.round(funkin.audio.calibrated.CalibratedAudio.getOutputLatency())} ms'), 'latency', 'audio', 'Shows the audio device, output route and latency');
+    #if (FEATURE_MINIAUDIO && sys)
+    DC.registerCommand(args -> analyzeSong(args.length > 0 ? args.join(' ') : null), 'analyze', 'songinfo', 'analyze [file] measures the tempo, key and loudness of a file or the current song');
+    #end
     DC.registerCommand(args ->
     {
       final mode:String = args.length > 0 ? args[0].toLowerCase() : '';

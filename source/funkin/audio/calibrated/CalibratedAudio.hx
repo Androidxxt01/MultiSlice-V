@@ -24,6 +24,9 @@ class CalibratedAudio
     {
       miniaudio.MiniAudio.compactMemory = true;
       ready = miniaudio.MiniAudio.init(0, PERIOD_MS, true);
+      #if mobile
+      if (ready) miniaudio.MiniAudioSystem.watch();
+      #end
     }
     catch (e:Dynamic)
     {
