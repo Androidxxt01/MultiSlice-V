@@ -970,7 +970,7 @@ class Save implements ConsoleClass implements ISerializable
   {
     if (guid == null || guid.length == 0) return;
     final player:PlayerControlData = playerId == 0 ? data.options.controls.p1 : data.options.controls.p2;
-    if (player.gamepadProfiles == null) player.gamepadProfiles = {};
+    if (player.gamepadProfiles == null) player.gamepadProfiles = new Map<String, SaveControlsData>();
     player.gamepadProfiles.set(guid, controls);
   }
 
@@ -1253,6 +1253,12 @@ class Save implements ConsoleClass implements ISerializable
       data.scores.levels = toScoreMap(data.scores.levels);
       data.scores.songs = toScoreMap(data.scores.songs);
       if (data.mods != null) data.mods.modOptions = toStringMap(data.mods.modOptions);
+      final controls:Dynamic = data.options != null ? data.options.controls : null;
+      if (controls != null)
+      {
+        for (player in [controls.p1, controls.p2])
+          if (player != null && player.gamepadProfiles != null) player.gamepadProfiles = toStringMap(player.gamepadProfiles);
+      }
     }
     catch (e:Dynamic) {}
   }
@@ -1933,7 +1939,7 @@ typedef PlayerControlData =
   /**
    * Bindings saved for one kind of controller, keyed by its SDL GUID, so a second controller keeps its own layout.
    */
-  var ?gamepadProfiles:haxe.DynamicAccess<SaveControlsData>;
+  var ?gamepadProfiles:Map<String, SaveControlsData>;
 }
 
 #if mobile

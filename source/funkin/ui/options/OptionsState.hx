@@ -110,7 +110,7 @@ class OptionsState extends MusicBeatState
     #if FEATURE_LAG_ADJUSTMENT
     var offsets:OffsetMenu = optionsCodex.addPage(Offsets, new OffsetMenu());
     #end
-    optionsCodex.addPage(Misc, new MiscMenu());
+    var misc:MiscMenu = optionsCodex.addPage(Misc, new MiscMenu());
 
     options.addMiscItem();
     options.addExitItem();
@@ -131,7 +131,7 @@ class OptionsState extends MusicBeatState
       #if FEATURE_LAG_ADJUSTMENT
       offsets.onExit.add(exitOffsets);
       #end
-      saveData.onExit.add(optionsCodex.switchPage.bind(Options));
+      misc.onExit.add(optionsCodex.switchPage.bind(Options));
     }
     else
     {
