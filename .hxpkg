@@ -122,6 +122,11 @@
 				"branch": "5a1a4650890ce248aefc28181450b91e4bb8a73e"
 			},
 			{
+				"name": "hxluau",
+				"link": "https://github.com/MultiSliceCrew/hxluau",
+				"branch": "a2081cda89cd89bea42a264d2e8ddf35dd07a511"
+			},
+			{
 				"name": "hxluajit",
 				"link": "https://github.com/MultiSliceCrew/hxluajit",
 				"branch": "d98d9fb608e3bdb112564ebf156ae730f48b56b1"

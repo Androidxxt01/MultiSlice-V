@@ -70,6 +70,10 @@ class LuaScript
   var javascript:Null<extension.javascript.JavaScriptScript> = null;
   #end
 
+  #if FEATURE_LUAU
+  var luau:Null<hxluau.LuauState> = null;
+  #end
+
   public var closed(default, null):Bool = false;
 
   var state:Null<cpp.RawPointer<Lua_State>> = null;
@@ -120,6 +124,14 @@ class LuaScript
       startJavaScript(source, setup);
       return;
     }
+
+    #if FEATURE_LUAU
+    if (isLuau)
+    {
+      startLuau(source, setup);
+      return;
+    }
+    #end
 
     setupObjects();
     state = LuaL.newstate();
@@ -396,6 +408,40 @@ class LuaScript
     #end
   }
 
+  #if FEATURE_LUAU
+  function startLuau(source:String, ?setup:LuaScript->Void):Void
+  {
+    final vm:hxluau.LuauState = new hxluau.LuauState(sandboxed, true);
+    luau = vm;
+    vm.chunkName = path;
+    vm.onError = message -> reportError(message);
+    vm.onPrint = text -> reportPrint([text]);
+
+    set('FUNCTION_CONTINUE', FUNCTION_CONTINUE);
+    set('FUNCTION_STOP', FUNCTION_STOP);
+    set('scriptName', path);
+    addCallback('print', args -> reportPrint(args));
+    addCallback('debugPrint', args -> reportPrint(args));
+    addCallback('close', function(_):Dynamic
+    {
+      close();
+      return null;
+    });
+
+    if (setup != null) setup(this);
+    if (closed) return;
+
+    vm.onError = null;
+    final ok:Bool = vm.execute(source, path);
+    vm.onError = message -> reportError(message);
+    if (!ok)
+    {
+      reportError('Error while running: ' + vm.lastError, true);
+      close();
+    }
+  }
+  #end
+
   public function getCallback(name:String):Null<Array<Dynamic>->Dynamic>
   {
     final index:Null<Int> = callbackNames.get(name);
@@ -442,6 +488,22 @@ class LuaScript
       return;
     }
     #end
+    #if FEATURE_LUAU
+    if (luau != null)
+    {
+      if (closed) return;
+      final known:Null<Int> = callbackNames.get(name);
+      if (known == null)
+      {
+        callbackNames.set(name, callbacks.length);
+        callbacks.push(callback);
+      }
+      else
+        callbacks[known] = callback;
+      luau.addCallback(name, callback);
+      return;
+    }
+    #end
     if (state == null) return;
     var index:Null<Int> = callbackNames.get(name);
     if (index == null)
@@ -476,6 +538,13 @@ class LuaScript
       return;
     }
     #end
+    #if FEATURE_LUAU
+    if (luau != null)
+    {
+      if (!closed) luau.set(name, value);
+      return;
+    }
+    #end
     if (state == null) return;
     LuaNative.pushValue(pointer(), value, 0);
     Lua.setglobal(state, name);
@@ -488,6 +557,9 @@ class LuaScript
     #end
     #if FEATURE_JAVASCRIPT
     if (javascript != null) return closed ? null : javascript.get(name);
+    #end
+    #if FEATURE_LUAU
+    if (luau != null) return closed ? null : luau.get(name);
     #end
     if (state == null) return null;
     Lua.getglobal(state, name);
@@ -503,6 +575,9 @@ class LuaScript
     #end
     #if FEATURE_JAVASCRIPT
     if (javascript != null) return !closed && javascript.exists(functionName);
+    #end
+    #if FEATURE_LUAU
+    if (luau != null) return !closed && luau.exists(functionName);
     #end
     if (state == null) return false;
     if (listeners.exists(functionName)) return true;
@@ -541,6 +616,21 @@ class LuaScript
       }
       if (!javascript.exists(functionName)) return FUNCTION_CONTINUE;
       final value:Dynamic = javascript.call(functionName, args ?? []);
+      return value == null ? FUNCTION_CONTINUE : value;
+    }
+    #end
+    #if FEATURE_LUAU
+    if (luau != null)
+    {
+      if (closed) return FUNCTION_CONTINUE;
+      if (functionName == 'onUpdate' && args != null && args.length > 0)
+      {
+        final elapsed:Float = Std.parseFloat(Std.string(args[0]));
+        if (!Math.isNaN(elapsed)) luau.update(elapsed);
+        if (closed) return FUNCTION_CONTINUE;
+      }
+      if (!luau.exists(functionName)) return FUNCTION_CONTINUE;
+      final value:Dynamic = luau.call(functionName, args ?? []);
       return value == null ? FUNCTION_CONTINUE : value;
     }
     #end
@@ -672,6 +762,9 @@ class LuaScript
     #if FEATURE_JAVASCRIPT
     if (javascript != null) return !closed && javascript.get('luaDebugMode') == true;
     #end
+    #if FEATURE_LUAU
+    if (luau != null) return !closed && luau.get('luaDebugMode') == true;
+    #end
     if (state == null || closed) return false;
     try
     {
@@ -703,6 +796,14 @@ class LuaScript
     {
       javascript.close();
       javascript = null;
+    }
+    #end
+    #if FEATURE_LUAU
+    if (luau != null)
+    {
+      final vm = luau;
+      luau = null;
+      vm.close();
     }
     #end
     if (profiler != null)
@@ -752,6 +853,9 @@ class LuaScript
       return 'JavaScript scripts are not supported on this platform';
       #end
     }
+    #if FEATURE_LUAU
+    if (path.toLowerCase().endsWith('.luau')) return hxluau.LuauState.checkSyntax(source, path);
+    #end
     var chunk:String = source;
     if (path.toLowerCase().endsWith('.luau'))
     {
