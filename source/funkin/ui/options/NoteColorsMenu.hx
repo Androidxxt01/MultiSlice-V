@@ -243,7 +243,9 @@ class NoteColorsMenu extends Page<OptionsState.OptionsMenuPageName>
     add(hintText);
 
     #if FEATURE_TOUCH_CONTROLS
-    final backButton:FunkinBackButton = new FunkinBackButton(FlxG.width - 150, FlxG.height - 120, FlxColor.WHITE, exit, 0.6);
+    final backButton:FunkinBackButton = new FunkinBackButton(0, 0, FlxColor.WHITE, exit, 0.6);
+    backButton.camera = menuCamera;
+    backButton.pinToCorner(28, menuCamera);
     add(backButton);
     #end
 

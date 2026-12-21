@@ -148,6 +148,19 @@ class FunkinBackButton extends FunkinButton
     });
   }
 
+  var unpin:Null<Void->Void> = null;
+
+  /**
+   * Keeps the button in the bottom right corner of the screen's safe area, `margin` game pixels in,
+   * moving it again when the screen size changes.
+   */
+  public function pinToCorner(margin:Float = 28, ?camera:flixel.FlxCamera):FunkinBackButton
+  {
+    if (unpin != null) unpin();
+    unpin = FlxG.screen.pin(this, BOTTOM_RIGHT, margin, margin, camera);
+    return this;
+  }
+
   public function resetCallbacks():Void
   {
     onUp.removeAll();
@@ -173,6 +186,8 @@ class FunkinBackButton extends FunkinButton
 
   override function destroy():Void
   {
+    if (unpin != null) unpin();
+    unpin = null;
     super.destroy();
 
     onConfirmStart.removeAll();
