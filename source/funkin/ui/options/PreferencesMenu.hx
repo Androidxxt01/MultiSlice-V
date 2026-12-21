@@ -220,11 +220,6 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     {
       Preferences.dynamicResolution = value;
     }, Preferences.dynamicResolution);
-    createPrefItemAction('Detect Best Quality', 'Picks Low Quality, Shaders, Antialiasing and Dynamic Resolution for this device. Reopen the menu to see them.', function():Void
-    {
-      final preset = funkin.graphics.GraphicsQuality.redetect();
-      funkin.util.logging.AntiCrash.notify('Graphics set to ${preset} for ${funkin.graphics.GpuInfo.renderer}');
-    });
     #if lime_bgfx
     if (Preferences.getAvailableRenderers().length > 2)
     {
@@ -380,22 +375,10 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
         case 10: "10 Minutes";
         default: "2 Minutes";
       });
-    createPrefItemCheckbox('Auto Save Indicator', 'When enabled, a small "Saved" text shows in the corner after each auto save.', function(value:Bool):Void
-    {
-      funkin.save.AutoSave.showIndicator = value;
-    }, funkin.save.AutoSave.showIndicator);
     createPrefItemCheckbox('Check for Updates', 'When enabled, the main menu tells you when a new MultiSlice version is out.', function(value:Bool):Void
     {
       funkin.util.updates.UpdateManager.autoCheck = value;
     }, funkin.util.updates.UpdateManager.autoCheck);
-    createPrefItemCheckbox('Beta Updates', 'When enabled, test versions are offered too. They can have more bugs.', function(value:Bool):Void
-    {
-      funkin.util.updates.UpdateManager.beta = value;
-    }, funkin.util.updates.UpdateManager.beta);
-    createPrefItemCheckbox('Anti-Crash', 'When enabled, most errors are caught and the game returns to the menu instead of closing.', function(value:Bool):Void
-    {
-      Preferences.antiCrash = value;
-    }, Preferences.antiCrash);
     createPrefItemCheckbox('Subtitles', 'When enabled, subtitles appear during some songs and cutscenes.', function(value:Bool):Void
     {
       Preferences.subtitles = value;
@@ -409,21 +392,6 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     {
       Preferences.autoFullscreen = value;
     }, Preferences.autoFullscreen);
-    #end
-
-    #if FEATURE_SCREENSHOTS
-    createPrefItemCheckbox('Hide Mouse', 'When enabled, the mouse is hidden while taking a screenshot.', function(value:Bool):Void
-    {
-      Preferences.shouldHideMouse = value;
-    }, Preferences.shouldHideMouse);
-    createPrefItemCheckbox('Fancy Preview', 'When enabled, a preview is shown after taking a screenshot.', function(value:Bool):Void
-    {
-      Preferences.fancyPreview = value;
-    }, Preferences.fancyPreview);
-    createPrefItemCheckbox('Preview on Save', 'When enabled, the preview is only shown after a screenshot is saved.', function(value:Bool):Void
-    {
-      Preferences.previewOnSave = value;
-    }, Preferences.previewOnSave);
     #end
 
     #if FEATURE_DISCORD_RPC

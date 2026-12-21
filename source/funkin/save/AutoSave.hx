@@ -282,7 +282,7 @@ class AutoSave
   }
 
   static function get_showIndicator():Bool
-    return read('indicator', false);
+    return false;
 
   static function set_showIndicator(value:Bool):Bool
   {

@@ -295,7 +295,6 @@ class MainMenuState extends MusicBeatState
     for (_ => menuItem in menuItems) itemBaseX.push(menuItem.x);
 
     menuItems.selectItem(rememberedSelectedIndex);
-    if (modernMenu) createDescriptionBar(menu);
 
     if (!hasUpgraded && upgradeItem != null)
     {
@@ -609,20 +608,10 @@ class MainMenuState extends MusicBeatState
 
   function initLeftWatermarkText():Void
   {
+    if (rightWatermarkText != null) rightWatermarkText.text = '';
     if (leftWatermarkText == null) return;
 
     leftWatermarkText.text = funkin.engine.EngineConfig.formatIdentity(funkin.engine.EngineConfig.versionText);
-
-    #if FEATURE_NEWGROUNDS
-    if (NewgroundsClient.instance.isLoggedIn())
-    {
-      leftWatermarkText.text += ' | Newgrounds: Logged in as ${NewgroundsClient.instance.user?.name}';
-    }
-    #end
-
-    if (rightWatermarkText == null) return;
-
-    rightWatermarkText.text += 'Public Playtest Build (v0.9 Feature Preview #5)';
   }
 
   function playMenuMusic():Void

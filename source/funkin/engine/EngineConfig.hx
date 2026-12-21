@@ -24,7 +24,7 @@ class EngineConfig
   ];
 
   public static var name:String = 'MultiSlice';
-  public static var versionText:String = '{name} {version}';
+  public static var versionText:String = 'FNF {funkinVersion} | {name} {engineVersion} ({release})';
   public static var windowTitle:String = '';
   public static var icon:String = '';
   public static var storyColor:FlxColor = 0xFFF9CF51;
@@ -118,7 +118,6 @@ class EngineConfig
     {key: 'unlockedFramerate', name: 'Unlocked Framerate', type: BOOL},
     {key: 'autoPause', name: 'Pause on Unfocus', type: BOOL},
     {key: 'autoFullscreen', name: 'Launch in Fullscreen', type: BOOL},
-    {key: 'shouldHideMouse', name: 'Hide Mouse', type: BOOL},
     {key: 'enabledDiscordRPC', name: 'Discord RPC', type: BOOL},
     {key: 'stickDeadZone', name: 'Stick Dead Zone', type: INT, min: 0, max: 100},
     {key: 'stickDiagonals', name: 'Stick Diagonals', type: BOOL},
@@ -134,7 +133,7 @@ class EngineConfig
   public static final OPTION_NAMES:Array<String> = [
     'Language', 'Naughtyness', 'Downscroll', 'Middlescroll', 'Opponent Notes', 'Ghost Tapping', 'Modcharts', 'Hitsound Volume', 'Music Volume',
     'Vocals Volume', 'SFX Volume', 'Disable Reset Key', 'Stick Dead Zone', 'Stick Diagonals', 'Bluetooth Controllers', 'Subtitles', 'Pause on Unfocus',
-    'Launch in Fullscreen', 'Hide Mouse', 'Fancy Preview', 'Preview on Save', 'Discord RPC', 'Beta Updates', 'VSync', 'Low Latency', 'Unlocked Framerate',
+    'Launch in Fullscreen', 'Discord RPC', 'VSync', 'Low Latency', 'Unlocked Framerate',
     'FPS', 'Low Quality', 'Shaders', 'Antialiasing', 'Renderer', 'Resolution', 'Debug Display', 'Debug Display BG', 'FPS Boost', 'Note Splashes',
     'Splash Opacity', 'Hold Covers', 'Strumline Background', 'Hide HUD', 'Health Bar Opacity', 'Icon Bop', 'Legacy HUD', 'Score Zoom', 'Rating Popups',
     'Camera Zooms', 'Flashing Lights', 'Galaxy Menu', 'Loading Screen', 'Stickers', 'Hitbox Mode', 'Hitbox Opacity', 'Invisible Hitbox',
@@ -171,7 +170,7 @@ class EngineConfig
     }
 
     add('identity.name', 'Engine Name', 'Shown in the version text, window title, logs and charts it saves.', TEXT, () -> name, v -> name = v);
-    add('identity.versionText', 'Version Text', 'The text in the corner of the main menu. {name} and {version} are replaced.', TEXT, () -> versionText,
+    add('identity.versionText', 'Version Text', 'The text in the corner of the main menu. {name}, {version}, {engineVersion}, {funkinVersion} and {release} are replaced.', TEXT, () -> versionText,
       v -> versionText = v);
     add('identity.windowTitle', 'Window Title', 'Title of the game window. Empty keeps the one from the project. {name} and {version} are replaced.', TEXT,
       () -> windowTitle, v -> windowTitle = v);
@@ -368,7 +367,13 @@ class EngineConfig
 
   public static function formatIdentity(template:String):String
   {
-    return format(template, {name: name, version: funkin.util.Constants.VERSION});
+    return format(template, {
+      name: name,
+      version: funkin.util.Constants.VERSION,
+      engineVersion: funkin.util.Constants.ENGINE_VERSION,
+      funkinVersion: funkin.util.Constants.FUNKIN_VERSION,
+      release: funkin.util.Constants.RELEASE_LABEL
+    });
   }
 
   /**

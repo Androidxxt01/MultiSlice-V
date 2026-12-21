@@ -46,6 +46,26 @@ class Constants
    */
   public static final VERSION_SUFFIX:String = #if FEATURE_DEBUG_FUNCTIONS ' PROTOTYPE' #else '' #end;
 
+  /**
+   * The version of the base Friday Night Funkin' game this engine is built on.
+   */
+  public static final FUNKIN_VERSION:String = '0.8.7';
+
+  /**
+   * The name of this release of the engine, shown next to its version.
+   */
+  public static final RELEASE_LABEL:String = 'Preview 1';
+
+  /**
+   * The engine version alone, like `0.0.1`.
+   */
+  public static var ENGINE_VERSION(get, never):String;
+
+  static function get_ENGINE_VERSION():String
+  {
+    return Application.current.meta.get('version');
+  }
+
   #if FEATURE_DEBUG_FUNCTIONS
   static function get_VERSION():String
   {

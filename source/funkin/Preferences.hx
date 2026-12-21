@@ -227,7 +227,7 @@ class Preferences
 
   static function get_antiCrash():Bool
   {
-    return Save?.instance?.options?.antiCrash ?? true;
+    return true;
   }
 
   static function set_antiCrash(value:Bool):Bool
@@ -926,7 +926,7 @@ class Preferences
 
   static function get_shouldHideMouse():Bool
   {
-    return Save?.instance?.options?.screenshot?.shouldHideMouse ?? true;
+    return true;
   }
 
   static function set_shouldHideMouse(value:Bool):Bool
@@ -945,7 +945,7 @@ class Preferences
 
   static function get_fancyPreview():Bool
   {
-    return Save?.instance?.options?.screenshot?.fancyPreview ?? true;
+    return true;
   }
 
   static function set_fancyPreview(value:Bool):Bool
@@ -964,7 +964,7 @@ class Preferences
 
   static function get_previewOnSave():Bool
   {
-    return Save?.instance?.options?.screenshot?.previewOnSave ?? true;
+    return true;
   }
 
   static function set_previewOnSave(value:Bool):Bool

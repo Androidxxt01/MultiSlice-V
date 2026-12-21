@@ -366,7 +366,7 @@ class UpdateManager
   }
 
   static function get_beta():Bool
-    return read('beta', false);
+    return false;
 
   static function set_beta(value:Bool):Bool
   {
