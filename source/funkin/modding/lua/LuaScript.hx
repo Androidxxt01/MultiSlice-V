@@ -81,7 +81,20 @@ class LuaScript
     + 'if package.loaders then package.loaders[3] = nil; package.loaders[4] = nil end; '
     + 'debug = nil; dofile = nil; loadfile = nil; ffi = nil; package.preload.ffi = nil; package.loaded.ffi = nil; '
     + 'local open = io.open; io.open = function(path, mode) mode = mode or "r"; if string.find(mode, "[wa+]") then return nil, "Writing files is blocked by Mod Security" end; return open(path, mode) end; '
-    + 'io.output = nil';
+    + 'io.output = nil; string.dump = nil; '
+    + 'local rawLoadString = loadstring; '
+    + 'local function checkText(text) if type(text) == "string" and string.byte(text, 1) == 27 then return nil, "Binary chunks are blocked by Mod Security" end return text end; '
+    + 'load = function(chunk, name) if type(chunk) == "function" then local parts = {}; while true do local piece = chunk(); '
+    + 'if piece == nil or piece == "" then break end; parts[#parts + 1] = piece end; chunk = table.concat(parts) end; '
+    + 'local text, problem = checkText(chunk); if not text then return nil, problem end; return rawLoadString(text, name) end; '
+    + 'loadstring = function(text, name) local checked, problem = checkText(text); if not checked then return nil, problem end; return rawLoadString(text, name) end';
+
+  /**
+   * Compiled scripts are kept here so they load faster on the next launch. Set to null to turn the cache off.
+   */
+  public static var bytecodeCache:Null<String> = #if sys haxe.io.Path.join([lime.system.System.applicationStorageDirectory ?? '.', 'lua-cache']) #else null #end;
+
+  static var cacheTrimmed:Bool = false;
 
   final callbacks:Array<Array<Dynamic>->Dynamic> = [];
 
@@ -130,10 +143,11 @@ class LuaScript
     if (setup != null) setup(this);
 
     hxluajit.wrapper.LuaCompat.apply(state);
+    if (LuaL.dostring(state, 'if jsonEncode and not json then json = {encode = jsonEncode, decode = jsonDecode} end') != Lua.OK) popString();
     if (isLuau && LuaL.dostring(state, LuauTranspiler.PRELUDE) != Lua.OK) popString();
     final chunk:String = isLuau ? LuauTranspiler.convert(source) : source;
     this.source = chunk;
-    if (LuaL.loadbuffer(state, chunk, haxe.io.Bytes.ofString(chunk).length, '@' + path) != Lua.OK)
+    if (loadChunk(chunk, '@' + path) != Lua.OK)
     {
       reportError('Could not load: ' + hxluajit.wrapper.LuaError.format(popString(), source, path), true);
       close();
@@ -144,6 +158,20 @@ class LuaScript
       reportError('Error while running: ' + popError(), true);
       close();
     }
+  }
+
+  function loadChunk(chunk:String, name:String):Int
+  {
+    final folder:Null<String> = bytecodeCache;
+    if (folder == null || folder.length == 0) return LuaL.loadbuffer(state, chunk, haxe.io.Bytes.ofString(chunk).length, name);
+    if (!cacheTrimmed)
+    {
+      cacheTrimmed = true;
+      try
+        hxluajit.wrapper.LuaBytecode.trimCache(folder, 30)
+      catch (_:Dynamic) {}
+    }
+    return hxluajit.wrapper.LuaBytecode.loadCached(state, chunk, name, folder);
   }
 
   static var objectsReady:Bool = false;
