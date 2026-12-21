@@ -4,6 +4,7 @@ const { createServer } = require('./network');
 const { MultiSlice } = require('./multislice');
 const { Accounts } = require('./accounts');
 const { createStore } = require('./store');
+const { DiscordCloud } = require('./discordcloud');
 
 function createOnlineServer(config, log = console.log) {
   const server = createServer({
@@ -29,8 +30,10 @@ function createOnlineServer(config, log = console.log) {
     discoveryTag: 'multislice',
     log: false
   });
-  const accounts = config.accounts === false ? null : new Accounts(createStore(config), log);
+  const store = createStore(config);
+  const accounts = config.accounts === false ? null : new Accounts(store, log);
   server.use(new MultiSlice(config, log, accounts));
+  if (config.discordCloud !== false) server.use(new DiscordCloud(config, store, log));
   server.accounts = accounts;
   return server;
 }

@@ -28,7 +28,6 @@ import funkin.effects.IntervalShake;
 import funkin.graphics.FunkinCamera;
 import funkin.graphics.FunkinSprite;
 import funkin.graphics.shaders.AngleMask;
-import funkin.graphics.shaders.GalaxyCityShader;
 import funkin.graphics.shaders.BlueFade;
 import funkin.graphics.shaders.HSVShader;
 import funkin.graphics.shaders.PureColor;
@@ -284,7 +283,6 @@ class FreeplayState extends MusicBeatSubState
 
   public var angleMaskShader:AngleMask = new AngleMask();
 
-  public var cityShader:Null<GalaxyCityShader> = null;
 
   var fadeShader:BlueFade = new BlueFade();
   var fromResultsParams:Null<FromResultsParams> = null;
@@ -632,13 +630,7 @@ class FreeplayState extends MusicBeatSubState
       }
     }
 
-    if (funkin.data.menu.MenuData.galaxy(funkin.data.menu.MenuData.get('main-menu')))
-    {
-      cityShader = new GalaxyCityShader(FlxG.width, FlxG.height);
-      backingImage.shader = cityShader;
-    }
-    else
-      backingImage.shader = angleMaskShader;
+    backingImage.shader = angleMaskShader;
     backingImage.visible = false;
 
     #if FEATURE_TOUCH_CONTROLS
@@ -659,7 +651,6 @@ class FreeplayState extends MusicBeatSubState
 
     backingImage.updateHitbox();
     blackOverlayBullshitLOLXD.updateHitbox();
-    cityShader?.resize(backingImage.width, backingImage.height);
 
     exitMovers.set([blackOverlayBullshitLOLXD, backingImage], {
       x: FlxG.width * 1.5,
@@ -919,7 +910,6 @@ class FreeplayState extends MusicBeatSubState
           onUpdate: function(_)
           {
             angleMaskShader.extraColor = backingImage.color;
-            if (cityShader != null) cityShader.extraColor = backingImage.color;
           },
           onComplete: function(_)
           {
@@ -2067,7 +2057,6 @@ class FreeplayState extends MusicBeatSubState
 
     super.update(elapsed);
 
-    cityShader?.update(elapsed);
     Conductor.instance.update(FlxG.sound?.music?.time ?? 0.0);
 
     #if FEATURE_TOUCH_CONTROLS
@@ -2314,7 +2303,7 @@ class FreeplayState extends MusicBeatSubState
     if (!uiStateMachine.canInteract()) return;
 
     #if FEATURE_CHART_EDITOR
-    if (controls.DEBUG_CHART)
+    if (controls.DEBUG_CHART && funkin.util.DevMode.check())
     {
       uiStateMachine.transition(Exiting);
 
@@ -2367,7 +2356,7 @@ class FreeplayState extends MusicBeatSubState
     #end
 
     #if FEATURE_CAMERA_EDITOR
-    if (controls.DEBUG_CAMERA)
+    if (controls.DEBUG_CAMERA && funkin.util.DevMode.check())
     {
       uiStateMachine.transition(Exiting);
 

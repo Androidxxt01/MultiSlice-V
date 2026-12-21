@@ -1218,6 +1218,24 @@ class Preferences
     return value;
   }
 
+  /**
+   * When enabled, the editors and the debug panel can be opened.
+   */
+  public static var devMode(get, set):Bool;
+
+  static function get_devMode():Bool
+  {
+    return Save?.instance?.options?.devMode ?? false;
+  }
+
+  static function set_devMode(value:Bool):Bool
+  {
+    var save:Save = Save.instance;
+    save.options.devMode = value;
+    Save.system.flush();
+    return value;
+  }
+
   public static var dynamicResolution(get, set):Bool;
 
   static function get_dynamicResolution():Bool

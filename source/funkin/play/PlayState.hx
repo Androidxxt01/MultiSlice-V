@@ -4153,7 +4153,7 @@ class PlayState extends MusicBeatSubState
   {
     #if FEATURE_CHART_EDITOR
     // Redirect to the chart editor playing the current song.
-    if (controls.DEBUG_CHART)
+    if (controls.DEBUG_CHART && (isChartingMode || funkin.util.DevMode.check()))
     {
       disableKeys = true;
       persistentUpdate = false;
@@ -4172,7 +4172,7 @@ class PlayState extends MusicBeatSubState
 
     #if FEATURE_CAMERA_EDITOR
     // Redirect to the camera editor playing the current song.
-    if (controls.DEBUG_CAMERA)
+    if (controls.DEBUG_CAMERA && funkin.util.DevMode.check())
     {
       disableKeys = true;
       persistentUpdate = false;

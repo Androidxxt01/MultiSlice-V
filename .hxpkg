@@ -176,7 +176,7 @@
 			{
 				"name": "hxdiscord_rpc",
 				"link": "https://github.com/MultiSliceCrew/hxdiscord_rpc",
-				"branch": "46fd90e2595fc01dee9eebcd34e07aec1bec6c46"
+				"branch": "1d94000d6db303a16fe1920d779b43995a07d979"
 			},
 			{
 				"name": "hxjsonast",
@@ -269,7 +269,7 @@
 			{
 				"name": "network",
 				"link": "https://github.com/MultiSliceCrew/network",
-				"branch": "1419b47528d650c76f7512aacd55e5953959634e"
+				"branch": "4f42c7eab6428d8d12c6459c38d0a5efce7f9a67"
 			},
 			{
 				"name": "openfl",

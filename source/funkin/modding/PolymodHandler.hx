@@ -1045,6 +1045,11 @@ class PolymodHandler
     ]);
     Polymod.blacklistImport('funkin.save.SaveSystem');
 
+    // `funkin.save.DiscordCloudSave` and `network.Community`
+    // They hold the player's Discord session and can overwrite the cloud save.
+    Polymod.blacklistImport('funkin.save.DiscordCloudSave');
+    Polymod.blacklistImport('network.Community');
+
     // `flixel.util.FlxSave`
     // A new FlxSave can bind to the game's save file and rewrite it directly.
     // Mods store their own data with `Save.instance.getModOptions()` and `setModOptions()`.

@@ -110,9 +110,9 @@ class OptionsState extends MusicBeatState
     #if FEATURE_LAG_ADJUSTMENT
     var offsets:OffsetMenu = optionsCodex.addPage(Offsets, new OffsetMenu());
     #end
-    var saveData:SaveDataMenu = optionsCodex.addPage(SaveData, new SaveDataMenu());
+    optionsCodex.addPage(Misc, new MiscMenu());
 
-    options.addSaveDataOptionsItem(saveData);
+    options.addMiscItem();
     options.addExitItem();
 
     if (options.hasMultipleOptions())
@@ -413,20 +413,9 @@ class OptionsMenu extends Page<OptionsMenuPageName>
     #end
   }
 
-  public function addSaveDataOptionsItem(saveDataMenu:SaveDataMenu):Void
+  public function addMiscItem():Void
   {
-    // no need to show an entire new menu for just one option
-    if (saveDataMenu.hasMultipleOptions())
-    {
-      createItem('SAVE DATA OPTIONS', function()
-      {
-        codex.switchPage(SaveData);
-      });
-    }
-    else
-    {
-      createItem('CLEAR SAVE DATA', saveDataMenu.openSaveDataPrompt);
-    }
+    createItem('MISC', function() codex.switchPage(Misc));
   }
 
   public function addExitItem():Void
@@ -505,36 +494,6 @@ class OptionsMenu extends Page<OptionsMenuPageName>
   {
     return items.length > 2;
   }
-
-  var prompt:Prompt;
-
-  function promptClearSaveData():Void
-  {
-    if (prompt != null) return;
-    prompt = new Prompt('This will delete
-      /nALL your save data.
-      /nAre you sure?
-    ', Custom('Delete', 'Cancel'));
-    prompt.create();
-    prompt.createBgFromMargin(100, 0xFFFAFD6D);
-    prompt.back.scrollFactor.set(0, 0);
-    add(prompt);
-    prompt.onYes = function()
-    {
-      // Clear the save data.
-      funkin.save.Save.clearData();
-      Transition.switchState(() -> new InitState(), {
-        assetQuery: Transition.NO_ASSETS,
-        transition: None
-      });
-    };
-    prompt.onNo = function()
-    {
-      prompt.close();
-      prompt.destroy();
-      prompt = null;
-    };
-  }
 }
 
 enum abstract OptionsMenuPageName(String) to PageName
@@ -546,7 +505,7 @@ enum abstract OptionsMenuPageName(String) to PageName
   public var Preferences = 'preferences';
   public var MobileOptions = 'mobileOptions';
   public var Offsets = 'offsets';
-  public var SaveData = 'saveData';
+  public var Misc = 'misc';
   public var Gameplay = 'gameplay';
   public var Visuals = 'visuals';
   public var Graphics = 'graphics';

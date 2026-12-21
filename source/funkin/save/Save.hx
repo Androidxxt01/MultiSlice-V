@@ -1721,6 +1721,12 @@ typedef SaveDataOptions =
   var ?videoAudioLanguage:String;
 
   /**
+   * When true, the editors and the debug panel can be opened.
+   * @default `false`
+   */
+  var ?devMode:Bool;
+
+  /**
    * The quality preset picked by the automatic detection on the first launch, or `null` if it never ran.
    */
   var ?detectedQuality:String;

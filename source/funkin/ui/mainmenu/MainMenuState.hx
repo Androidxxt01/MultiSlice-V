@@ -358,7 +358,7 @@ class MainMenuState extends MusicBeatState
     }
 
     #if (FEATURE_CHART_EDITOR || FEATURE_ANIMATION_EDITOR || FEATURE_ASSET_EDITOR || FEATURE_CAMERA_EDITOR)
-    createDebugButton();
+    if (funkin.util.DevMode.enabled) createDebugButton();
     #end
 
     backButton?.onConfirmStart.add(() ->

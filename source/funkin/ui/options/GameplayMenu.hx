@@ -1,10 +1,8 @@
 package funkin.ui.options;
 
-import funkin.audio.FunkinSound;
-import funkin.save.Save;
+import funkin.save.DiscordCloudSave;
 import funkin.ui.Prompt.ButtonStyle;
 import funkin.ui.TextMenuList.TextMenuItem;
-import funkin.ui.transition.Transition;
 
 class GameplayMenu extends Page<OptionsState.OptionsMenuPageName>
 {
@@ -18,6 +16,10 @@ class GameplayMenu extends Page<OptionsState.OptionsMenuPageName>
 
   var botplayItem:Null<TextMenuItem> = null;
 
+  var discordItem:Null<TextMenuItem> = null;
+
+  var statusText:Null<flixel.text.FlxText> = null;
+
   public function new()
   {
     super();
@@ -26,12 +28,64 @@ class GameplayMenu extends Page<OptionsState.OptionsMenuPageName>
 
     practiceItem = createItem(practiceLabel(), togglePracticeMode, true);
     botplayItem = createItem(botplayLabel(), toggleBotplayMode, true);
-    createItem('SAVE GAME', saveGame);
-    #if android
-    createItem('SAVE FOLDER', changeSaveFolder);
-    #end
-    createItem('LOAD GAME', loadGame);
+    discordItem = createItem(discordLabel(), selectDiscord);
     createItem('EXIT', exit);
+
+    statusText = new flixel.text.FlxText(0, FlxG.height - 70, FlxG.width, '', 24);
+    statusText.setFormat(funkin.assets.Paths.font('ui/fonts/VCR OSD Mono'), 24, 0xFFFFFFFF, CENTER, OUTLINE, 0xFF000000);
+    statusText.scrollFactor.set(0, 0);
+    add(statusText);
+
+    DiscordCloudSave.onStatus.add(onCloudStatus);
+    onCloudStatus(DiscordCloudSave.status);
+  }
+
+  function discordLabel():String
+  {
+    if (DiscordCloudSave.loggedIn) return 'LOGOUT OF DISCORD';
+    if (DiscordCloudSave.loggingIn) return 'LOGGING IN...';
+    return 'LOGIN WITH DISCORD';
+  }
+
+  function refreshDiscordItem():Void
+  {
+    if (discordItem == null) return;
+    discordItem.setItem(discordLabel());
+    discordItem.screenCenter(X);
+  }
+
+  function onCloudStatus(text:String):Void
+  {
+    if (statusText != null) statusText.text = text;
+    refreshDiscordItem();
+  }
+
+  function selectDiscord():Void
+  {
+    if (busy) return;
+    if (DiscordCloudSave.loggedIn)
+    {
+      openConfirmPrompt('Log out of Discord?\nYour progress stays\nsaved in the cloud.', 'Log out', function():Void
+      {
+        DiscordCloudSave.logout();
+        refreshDiscordItem();
+      });
+      return;
+    }
+    if (DiscordCloudSave.loggingIn)
+    {
+      DiscordCloudSave.cancelLogin();
+      refreshDiscordItem();
+      return;
+    }
+    DiscordCloudSave.login();
+    refreshDiscordItem();
+  }
+
+  override function destroy():Void
+  {
+    DiscordCloudSave.onStatus.remove(onCloudStatus);
+    super.destroy();
   }
 
   function createItem(name:String, callback:Void->Void, fireInstantly:Bool = false):TextMenuItem
@@ -72,55 +126,6 @@ class GameplayMenu extends Page<OptionsState.OptionsMenuPageName>
       botplayItem.setItem(botplayLabel());
       botplayItem.screenCenter(X);
     }
-  }
-
-  function saveGame():Void
-  {
-    writeSave(false);
-  }
-
-  function changeSaveFolder():Void
-  {
-    writeSave(true);
-  }
-
-  function writeSave(chooseFolder:Bool):Void
-  {
-    if (busy) return;
-    busy = true;
-    Save.saveGameToFile(function(path:String):Void
-    {
-      busy = false;
-      openMessagePrompt('Game saved!');
-    }, function():Void
-    {
-      busy = false;
-    }, chooseFolder);
-  }
-
-  function loadGame():Void
-  {
-    if (busy) return;
-    openConfirmPrompt('This will overwrite\nALL your save data.\nAre you sure?', 'Load', function():Void
-    {
-      busy = true;
-      Save.loadGameFromFile(function():Void
-      {
-        busy = false;
-        FunkinSound.playOnce(Paths.sound('ui/main-menu/confirm-menu'));
-        Transition.switchState(() -> new InitState(), {
-          assetQuery: Transition.NO_ASSETS,
-          transition: None
-        });
-      }, function(error:String):Void
-      {
-        busy = false;
-        openMessagePrompt(error);
-      }, function():Void
-      {
-        busy = false;
-      });
-    });
   }
 
   override function update(elapsed:Float):Void

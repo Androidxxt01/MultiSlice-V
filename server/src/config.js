@@ -30,6 +30,11 @@ module.exports = {
   origins: (process.env.ORIGINS || '').split(',').map((origin) => origin.trim()).filter((origin) => origin.length > 0),
   upstashUrl: process.env.UPSTASH_REDIS_REST_URL || '',
   upstashToken: process.env.UPSTASH_REDIS_REST_TOKEN || '',
+  discordClientId: process.env.DISCORD_CLIENT_ID || '1577022886256975993',
+  discordClientSecret: process.env.DISCORD_CLIENT_SECRET || '',
+  discordApi: 'https://discord.com/api/v10',
+  publicUrl: process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '',
+  maxSaveBytes: readInt('MAX_SAVE_BYTES', 900 * 1024),
   accountsFile: process.env.ACCOUNTS_FILE || (cloud ? '' : 'data/accounts.json'),
   protocolVersion: 3,
   version: '3.0.0'

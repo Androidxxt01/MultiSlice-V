@@ -851,6 +851,7 @@ class QuickPanelState extends FlxTypedContainer<FlxBasic>
   public function canOpen():Bool
   {
     if (!allowOpen) return false;
+    if (!funkin.util.DevMode.enabled) return false;
     if (isHostTransitioning()) return false;
     if (FlxG.state != null && FlxG.state.subState != null) return false;
     return true;

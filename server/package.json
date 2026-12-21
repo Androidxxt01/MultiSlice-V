@@ -10,9 +10,9 @@
   },
   "scripts": {
     "start": "node index.js",
-    "test": "node test/smoke.js && node test/accounts.js"
+    "test": "node test/smoke.js && node test/accounts.js && node test/cloud.js"
   },
   "dependencies": {
-    "@multislicecrew/network": "github:MultiSliceCrew/network#0f4bafdd2438fdcc0e41ba303aa07e2564e737cb"
+    "@multislicecrew/network": "github:MultiSliceCrew/network#4f42c7eab6428d8d12c6459c38d0a5efce7f9a67"
   }
 }
