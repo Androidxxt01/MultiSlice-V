@@ -63,7 +63,7 @@ class Constants
 
   static function get_ENGINE_VERSION():String
   {
-    return Application.current.meta.get('version');
+    return Application.current?.meta.get('version') ?? '0.0.0';
   }
 
   #if FEATURE_DEBUG_FUNCTIONS
