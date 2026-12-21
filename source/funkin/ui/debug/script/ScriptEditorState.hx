@@ -499,8 +499,11 @@ class ScriptEditorState extends UIState
       try
       {
         multiscript.MultiScript.parse(text, fileName);
-        log('No syntax errors found in $fileName.');
-        return true;
+        final messages = funkin.modding.multiscript.MultiScriptManager.lint(text, fileName);
+        for (message in messages)
+          log('line ${message.line}: ${message.severity}: ${message.message}');
+        if (messages.length == 0) log('No problems found in $fileName.');
+        return !Lambda.exists(messages, message -> message.severity == 'error');
       }
       catch (e:multiscript.MSError)
       {

@@ -31,6 +31,15 @@ class MultiScriptManager
     registerShared();
   }
 
+  /**
+   * Lints a mod script with the names the game gives every script.
+   */
+  public static function lint(source:String, path:String):Array<multiscript.Linter.LintMessage>
+  {
+    registerShared();
+    return MultiScript.lint(source, path, ['game', 'scriptPath']);
+  }
+
   static function registerShared():Void
   {
     final shared:Map<String, Dynamic> = MultiScript.sharedGlobals;
