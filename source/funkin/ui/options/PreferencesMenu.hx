@@ -220,6 +220,11 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     {
       Preferences.dynamicResolution = value;
     }, Preferences.dynamicResolution);
+    createPrefItemCheckbox('Sharp Downscaling', 'Keeps big sprites sharp when they are drawn small, instead of shimmering. Uses more GPU memory.',
+      function(value:Bool):Void
+      {
+        Preferences.sharpDownscaling = value;
+      }, Preferences.sharpDownscaling);
     #if lime_bgfx
     if (Preferences.getAvailableRenderers().length > 2)
     {

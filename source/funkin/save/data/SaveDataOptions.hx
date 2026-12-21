@@ -148,6 +148,12 @@ typedef SaveDataOptions =
   var ?dynamicResolution:Bool;
 
   /**
+   * Uses mipmaps so big sprites drawn small stay sharp instead of shimmering. Uses more GPU memory.
+   * @default `false`
+   */
+  var ?sharpDownscaling:Bool;
+
+  /**
    * Video quality preset: `auto`, `low`, `balanced`, `high` or `ultra`.
    */
   var ?videoQuality:String;

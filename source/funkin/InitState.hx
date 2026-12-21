@@ -125,6 +125,7 @@ class InitState extends FlxState
       funkin.util.logging.ResumePoint.init();
       funkin.graphics.GraphicsQuality.autoApplyOnce();
       funkin.graphics.DynamicResolution.init();
+      openfl.display.RenderQuality.mipmaps = Preferences.sharpDownscaling;
 
       #if FEATURE_HAXEUI
       funkin.ui.haxeui.HaxeUITouch.init();

@@ -23,9 +23,16 @@ class MiscMenu extends Page<OptionsState.OptionsMenuPageName>
 
   var targetSlot:Int = Save.currentSlot;
 
+  var menuCamera:flixel.FlxCamera;
+
   public function new()
   {
     super();
+
+    menuCamera = new funkin.graphics.FunkinCamera('miscMenu');
+    FlxG.cameras.add(menuCamera, false);
+    menuCamera.bgColor = 0x0;
+    camera = menuCamera;
 
     add(items = new TextMenuList());
 
@@ -104,12 +111,12 @@ class MiscMenu extends Page<OptionsState.OptionsMenuPageName>
     if (profileItem != null)
     {
       profileItem.setItem(profileLabel());
-      profileItem.screenCenter(X);
+      centerItem(profileItem);
     }
     if (switchItem != null)
     {
       switchItem.setItem(switchLabel());
-      switchItem.screenCenter(X);
+      centerItem(switchItem);
     }
     refreshHint();
   }
@@ -127,10 +134,20 @@ class MiscMenu extends Page<OptionsState.OptionsMenuPageName>
 
   function createItem(name:String, callback:Void->Void, fireInstantly:Bool = false):TextMenuItem
   {
-    var item:TextMenuItem = items.createItem(0, 100 + items.length * 100, name, BOLD, callback);
+    var item:TextMenuItem = items.createItem(0, 120 + items.length * 110, name, BOLD, callback);
     item.fireInstantly = fireInstantly;
-    item.screenCenter(X);
+    centerItem(item);
     return item;
+  }
+
+  function centerItem(item:TextMenuItem):Void
+  {
+    if (item.label != null)
+    {
+      item.width = item.label.width;
+      item.height = item.label.height;
+    }
+    item.screenCenter(X);
   }
 
   function devModeLabel():String
@@ -143,7 +160,7 @@ class MiscMenu extends Page<OptionsState.OptionsMenuPageName>
     DevMode.enabled = !DevMode.enabled;
     if (devModeItem == null) return;
     devModeItem.setItem(devModeLabel());
-    devModeItem.screenCenter(X);
+    centerItem(devModeItem);
   }
 
   override function set_enabled(value:Bool):Bool

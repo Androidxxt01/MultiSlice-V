@@ -1253,6 +1253,25 @@ class Preferences
   }
 
   /**
+   * Uses mipmaps so big sprites drawn small stay sharp instead of shimmering. Uses more GPU memory.
+   */
+  public static var sharpDownscaling(get, set):Bool;
+
+  static function get_sharpDownscaling():Bool
+  {
+    return Save?.instance?.options?.sharpDownscaling ?? false;
+  }
+
+  static function set_sharpDownscaling(value:Bool):Bool
+  {
+    var save:Save = Save.instance;
+    save.options.sharpDownscaling = value;
+    Save.system.flush();
+    openfl.display.RenderQuality.mipmaps = value;
+    return value;
+  }
+
+  /**
    * The quality preset picked by the automatic detection, or `null` if it never ran.
    */
   public static var detectedQuality(get, set):Null<String>;
