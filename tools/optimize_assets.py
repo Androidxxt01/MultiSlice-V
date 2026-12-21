@@ -31,7 +31,7 @@ try:
 except ImportError:
     imagequant = None
 
-VERSION = "15"
+VERSION = "16"
 CACHE_NAME = ".asset_cache.json"
 SUBTEXTURE = re.compile(r"<SubTexture\b[^>]*>")
 NUMBER = r'(\b{}\s*=\s*")(-?\d+(?:\.\d+)?)(")'
@@ -42,6 +42,30 @@ AUDIO_BITRATES = {3: 112, 4: 128, 5: 160, 6: 192, 7: 224, 8: 256}
 
 Image.MAX_IMAGE_PIXELS = None
 RUST_CACHE = None
+
+
+def file_stamp(path):
+    info = os.stat(path)
+    return f"{info.st_size}:{info.st_mtime_ns}"
+
+
+def cache_hit(entry, path, settings):
+    if not entry or entry.get("settings") != settings:
+        return False
+    try:
+        if entry.get("stamp") == file_stamp(path):
+            return True
+    except OSError:
+        return False
+    return entry.get("hash") == file_hash(path)
+
+
+def rust_env():
+    env = os.environ.copy()
+    threads = int(os.environ.get("MS_OPTIMIZER_THREADS", "0") or 0)
+    if threads > 0 and "RAYON_NUM_THREADS" not in env:
+        env["RAYON_NUM_THREADS"] = str(threads)
+    return env
 
 
 def file_hash(path):
@@ -260,7 +284,7 @@ def rust_pack(sizes, widths, limit, side_limit):
         return False
     request = {"sizes": [[int(w), int(h)] for w, h in sizes], "widths": [int(w) for w in widths], "limit": int(limit), "side_limit": int(side_limit), "padding": PADDING}
     try:
-        result = subprocess.run([binary, "pack"], input=json.dumps(request), capture_output=True, text=True, check=True, timeout=600)
+        result = subprocess.run([binary, "pack"], input=json.dumps(request), capture_output=True, text=True, check=True, timeout=600, env=rust_env())
         data = json.loads(result.stdout)
     except (OSError, subprocess.SubprocessError, ValueError):
         return False
@@ -278,7 +302,7 @@ def rust_encode(pixels, options):
     pixels = np.ascontiguousarray(pixels)
     command = [binary, "encode", "--width", str(pixels.shape[1]), "--height", str(pixels.shape[0]), "--channels", str(pixels.shape[2]), "--level", str(options.level), "--compression", str(options.compression), "--zopfli-limit", str(options.zopfli_limit * 4), "--zopfli-iterations", str(options.zopfli_iterations)]
     try:
-        return subprocess.run(command, input=pixels.tobytes(), capture_output=True, check=True, timeout=1800).stdout
+        return subprocess.run(command, input=pixels.tobytes(), capture_output=True, check=True, timeout=1800, env=rust_env()).stdout
     except (OSError, subprocess.SubprocessError):
         return None
 
@@ -288,7 +312,7 @@ def rust_scan(paths, texture_limit):
     if binary is None:
         return None
     try:
-        result = subprocess.run([binary, "scan", "--texture-limit", str(texture_limit)] + list(paths), capture_output=True, text=True, check=True, timeout=1800)
+        result = subprocess.run([binary, "scan", "--texture-limit", str(texture_limit)] + list(paths), capture_output=True, text=True, check=True, timeout=1800, env=rust_env())
         return json.loads(result.stdout)
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
@@ -309,16 +333,19 @@ def rust_atlas(path, xml_path, options, grid, scale_locked):
             command.append("--repack")
     if options.quantize and not becomes_astc(path, options):
         command += ["--quantize", "--colors", str(options.colors), "--min-colors", str(options.min_colors), "--min-psnr", str(options.min_psnr)]
+    if options.merge_tolerance > 0 and not grid:
+        command += ["--merge-tolerance", str(options.merge_tolerance)]
     if options.dry_run:
         command.append("--dry-run")
     try:
-        result = subprocess.run(command, capture_output=True, text=True, check=True, timeout=1800)
+        result = subprocess.run(command, capture_output=True, text=True, check=True, timeout=1800, env=rust_env())
         data = json.loads(result.stdout)
     except (OSError, subprocess.SubprocessError, ValueError):
         return None
     if data.get("status") != "ok":
         return None
-    return path, data["before"], data["after"], data["changed"], data["xml_written"], None, data.get("notes", "")
+    original_size = tuple(data["original_size"]) if data.get("original_size") else None
+    return path, data["before"], data["after"], data["changed"], data["xml_written"], original_size, data.get("notes", "")
 
 
 def pack(sizes, widths, limit, side_limit):
@@ -600,7 +627,7 @@ def rust_quantize(pixels, options):
     command = [binary, "quantize", "--width", str(width), "--height", str(height), "--colors", str(options.colors),
                "--min-colors", str(getattr(options, "min_colors", 16)), "--min-psnr", str(options.min_psnr)]
     try:
-        result = subprocess.run(command, input=np.ascontiguousarray(pixels).tobytes(), capture_output=True, check=True, timeout=1800)
+        result = subprocess.run(command, input=np.ascontiguousarray(pixels).tobytes(), capture_output=True, check=True, timeout=1800, env=rust_env())
     except (OSError, subprocess.SubprocessError):
         return None
     if not result.stdout:
@@ -634,7 +661,7 @@ def quantize(pixels, options, path=None):
 
 
 def settings_of(options):
-    return f"{VERSION}:{rust_binary() is not None}:{imagequant is not None}:{options.trim}:{options.repack}:{options.area_ratio}:{options.size_growth}:{options.quantize}:{options.colors}:{options.min_colors}:{options.min_psnr}:{options.level}:{options.compression}:{options.zopfli_limit}:{options.zopfli_iterations}:{options.max_size}:{oxipng is not None}:{options.astc and not options.astc_off}"
+    return f"{VERSION}:{rust_binary() is not None}:{imagequant is not None}:{options.trim}:{options.repack}:{options.area_ratio}:{options.size_growth}:{options.quantize}:{options.colors}:{options.min_colors}:{options.min_psnr}:{options.level}:{options.compression}:{options.zopfli_limit}:{options.zopfli_iterations}:{options.max_size}:{oxipng is not None}:{options.astc and not options.astc_off}:{options.merge_tolerance}"
 
 
 def store_key(path, xml_path, options, grid=False):
@@ -1824,6 +1851,8 @@ def main():
     parser.add_argument("--fast", action="store_true", help="Fastest settings, good for local tests")
     parser.add_argument("--best", action="store_true", help="Smallest files, slower")
     parser.add_argument("--jobs", type=int, default=os.cpu_count() or 1, help="Parallel workers")
+    parser.add_argument("--rust-threads", type=int, default=0, help="Threads each ms-optimizer run may use, by default the cores divided by --jobs (at least 2)")
+    parser.add_argument("--merge-tolerance", type=int, default=0, help="With --repack, merge frames whose pixels differ by at most this much per channel, 0 keeps only exact duplicates")
     parser.add_argument("--dry-run", action="store_true", help="Only report what would be saved")
     parser.add_argument("--no-cache", action="store_true", help="Ignore the cache of already optimized files")
     parser.add_argument("--cache", default=CACHE_NAME, help="Cache file path")
@@ -1861,6 +1890,8 @@ def main():
     parser.add_argument("--astc-max-loss", type=float, default=0.5, help="PSNR in dB a bigger block may lose against the default before it is refused")
     parser.add_argument("--astc-report", help="JSON file that receives the block size and PSNR picked for every texture")
     options = parser.parse_args()
+    rust_threads = options.rust_threads if options.rust_threads > 0 else max(2, (os.cpu_count() or 1) // max(1, options.jobs))
+    os.environ.setdefault("MS_OPTIMIZER_THREADS", str(rust_threads))
     options.astc_choices = {}
 
     if options.no_rust:
@@ -1888,6 +1919,7 @@ def main():
             options.spritemap_limit = max(options.spritemap_limit, 8192)
         if options.profile == "small":
             options.best = True
+            options.merge_tolerance = max(options.merge_tolerance, 2)
             options.quantize = True
             options.min_psnr = min(options.min_psnr, 44.0)
             options.video_crf = max(options.video_crf, 23)
@@ -1964,8 +1996,7 @@ def main():
 
     pending = []
     for kind, path in work:
-        entry = cache.get(path.replace("\\", "/"))
-        if entry and entry.get("settings") == kind_settings(kind, options) and entry.get("hash") == file_hash(path):
+        if cache_hit(cache.get(path.replace("\\", "/")), path, kind_settings(kind, options)):
             continue
         pending.append((kind, path))
     pending.sort(key=lambda item: os.path.getsize(item[1]), reverse=True)
@@ -2026,7 +2057,7 @@ def main():
                     print(f"[{index}/{len(pending)}] {path} {human(before)} -> {human(after)}{extra}")
 
             if not options.dry_run and not options.no_cache:
-                cache[path.replace("\\", "/")] = {"hash": file_hash(path), "settings": kind_settings(kind, options)}
+                cache[path.replace("\\", "/")] = {"hash": file_hash(path), "stamp": file_stamp(path), "settings": kind_settings(kind, options)}
 
     if not options.dry_run and not options.no_cache:
         save_cache(options.cache, cache)

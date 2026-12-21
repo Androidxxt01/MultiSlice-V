@@ -2,11 +2,14 @@ mod atlas;
 mod image;
 mod pack;
 mod quant;
+mod resize;
 
 use image::EncodeSettings;
 use rayon::prelude::*;
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, Mutex, OnceLock};
+use xxhash_rust::xxh3::{xxh3_128, xxh3_64};
 use std::fs;
 use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
@@ -31,6 +34,10 @@ commands:
                        --xml PATH --trim --repack --atlas-limit N --max-size N
                        --area-ratio F --size-growth F --dry-run
                        --quantize --colors N --min-colors N --min-psnr F
+                       --merge-tolerance N  merge frames that differ by at most N per channel
+                       --max-size N         downscale bigger atlases with Lanczos, reported as original_size
+
+every command takes --threads N to limit the worker threads (RAYON_NUM_THREADS works too)
 
 encoder options for encode and png:
   --level 0-6 --compression 1-12 --zopfli-limit BYTES --zopfli-iterations N";
@@ -68,7 +75,7 @@ fn parse_args(raw: &[String]) -> Args {
 fn takes_value(name: &str) -> bool {
     matches!(
         name,
-        "width" | "height" | "channels" | "level" | "compression" | "zopfli-limit" | "zopfli-iterations" | "report" | "jobs" | "timeout" | "texture-limit" | "xml" | "atlas-limit" | "max-size" | "area-ratio" | "size-growth" | "colors" | "min-colors" | "min-psnr"
+        "width" | "height" | "channels" | "level" | "compression" | "zopfli-limit" | "zopfli-iterations" | "report" | "jobs" | "timeout" | "texture-limit" | "xml" | "atlas-limit" | "max-size" | "area-ratio" | "size-growth" | "colors" | "min-colors" | "min-psnr" | "merge-tolerance" | "threads"
     )
 }
 
@@ -154,13 +161,8 @@ fn run_quantize(args: &Args) -> Result<(), String> {
         return Err(format!("expected {} bytes of RGBA pixels, got {}", width * height * 4, data.len()));
     }
     let min_psnr: f64 = args.number("min-psnr", 42.0);
-    let mut candidates: Vec<quant::Quantized> = Vec::new();
-    for colors in quant::ladder(args.number("colors", 256), args.number("min-colors", 16)) {
-        match quant::quantize(&data, width, height, colors) {
-            Some(result) if result.score >= min_psnr => candidates.push(result),
-            _ => break,
-        }
-    }
+    let steps = quant::ladder(args.number("colors", 256), args.number("min-colors", 16));
+    let (candidates, _) = quant::quantize_ladder(&data, width, height, &steps, min_psnr);
     if candidates.is_empty() {
         return Ok(());
     }
@@ -197,24 +199,31 @@ struct PngReport {
 fn run_png(args: &Args) -> Result<(), String> {
     let jobs: usize = args.number("jobs", 0);
     if jobs > 0 {
-        rayon::ThreadPoolBuilder::new().num_threads(jobs).build_global().map_err(|e| e.to_string())?;
+        let _ = rayon::ThreadPoolBuilder::new().num_threads(jobs).build_global();
     }
     let settings = args.settings();
     let dry_run = args.flag("dry-run");
-    let files = collect(&args.paths, &["png"]);
+    let mut files: Vec<(PathBuf, u64)> = collect(&args.paths, &["png"]).into_iter().map(|p| {
+        let size = fs::metadata(&p).map(|m| m.len()).unwrap_or(0);
+        (p, size)
+    }).collect();
+    files.sort_by(|a, b| b.1.cmp(&a.1));
     let started = Instant::now();
     let done = AtomicUsize::new(0);
     let total = files.len();
-    let entries: Vec<PngEntry> = files
+    let shared: Mutex<HashMap<u128, Arc<OnceLock<Result<Option<Vec<u8>>, String>>>>> = Mutex::new(HashMap::new());
+    let mut entries: Vec<PngEntry> = files
         .par_iter()
-        .map(|path| {
+        .map(|(path, _)| {
             let display = path.to_string_lossy().replace('\\', "/");
             let original = match fs::read(path) {
                 Ok(data) => data,
                 Err(e) => return PngEntry { path: display, before: 0, after: 0, error: Some(e.to_string()) },
             };
             let before = original.len() as u64;
-            let result = image::optimize_png(&original, &settings);
+            let key = xxh3_128(&original);
+            let slot = shared.lock().unwrap().entry(key).or_default().clone();
+            let result = slot.get_or_init(|| image::optimize_png(&original, &settings)).clone();
             let finished = done.fetch_add(1, Ordering::Relaxed) + 1;
             let entry = match result {
                 Ok(Some(optimized)) => {
@@ -229,6 +238,7 @@ fn run_png(args: &Args) -> Result<(), String> {
             entry
         })
         .collect();
+    entries.sort_by(|a, b| a.path.cmp(&b.path));
     let before: u64 = entries.iter().map(|e| e.before).sum();
     let after: u64 = entries.iter().map(|e| e.after).sum();
     let report = PngReport {
@@ -300,15 +310,31 @@ fn png_size(data: &[u8]) -> Option<(u32, u32)> {
     Some((u32::from_be_bytes(data[16..20].try_into().ok()?), u32::from_be_bytes(data[20..24].try_into().ok()?)))
 }
 
+fn png_header(path: &Path) -> Option<(u32, u32)> {
+    let mut header = [0u8; 24];
+    let mut file = fs::File::open(path).ok()?;
+    file.read_exact(&mut header).ok()?;
+    png_size(&header)
+}
+
 fn run_scan(args: &Args) -> Result<(), String> {
     let limit: u64 = args.number("texture-limit", 4096u64 * 4096);
     let files = collect(&args.paths, &[]);
-    let hashed: Vec<(PathBuf, u64, String, Option<(u32, u32)>)> = files
+    let sized: Vec<(PathBuf, u64)> = files.par_iter().filter_map(|p| fs::metadata(p).ok().map(|m| (p.clone(), m.len()))).collect();
+    let mut by_size: HashMap<u64, usize> = HashMap::new();
+    for (_, size) in &sized {
+        *by_size.entry(*size).or_insert(0) += 1;
+    }
+    let hashed: Vec<(PathBuf, u64, String, Option<(u32, u32)>)> = sized
         .par_iter()
-        .filter_map(|path| {
-            let data = fs::read(path).ok()?;
-            let size = png_size(&data);
-            Some((path.clone(), data.len() as u64, sha1_smol::Sha1::from(&data).digest().to_string(), size))
+        .map(|(path, size)| {
+            let digest = if *size > 0 && by_size[size] > 1 {
+                fs::read(path).map(|data| format!("{:016x}", xxh3_64(&data))).unwrap_or_default()
+            } else {
+                String::new()
+            };
+            let dimensions = if matches_extension(path, &["png"]) { png_header(path) } else { None };
+            (path.clone(), *size, digest, dimensions)
         })
         .collect();
     let mut kinds: BTreeMap<String, ScanKind> = BTreeMap::new();
@@ -322,8 +348,8 @@ fn run_scan(args: &Args) -> Result<(), String> {
         kind.files += 1;
         kind.bytes += size;
         bytes += size;
-        if *size > 0 {
-            groups.entry(digest.clone()).or_default().push((display.clone(), *size));
+        if *size > 0 && !digest.is_empty() {
+            groups.entry(format!("{size}:{digest}")).or_default().push((display.clone(), *size));
         }
         if let Some((w, h)) = dimensions {
             if (*w as u64) * (*h as u64) > limit || *w > 8192 || *h > 8192 {
@@ -361,6 +387,7 @@ fn run_atlas(args: &Args) -> Result<(), String> {
         colors: args.number("colors", 256),
         min_colors: args.number("min-colors", 16),
         min_psnr: args.number("min-psnr", 42.0),
+        merge_tolerance: args.number("merge-tolerance", 0),
         settings: args.settings(),
     };
     let result = atlas::optimize(Path::new(path), &options)?;
@@ -386,6 +413,10 @@ fn main() -> ExitCode {
         return ExitCode::from(2);
     };
     let args = parse_args(&raw[1..]);
+    let threads: usize = args.number("threads", 0);
+    if threads > 0 {
+        let _ = rayon::ThreadPoolBuilder::new().num_threads(threads).build_global();
+    }
     let result = match command.as_str() {
         "pack" => run_pack(),
         "encode" => run_encode(&args),

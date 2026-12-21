@@ -1,5 +1,4 @@
 use rayon::prelude::*;
-use std::collections::HashMap;
 
 const TILE_SIZE: usize = 32;
 const TILE_MARGIN: f64 = 8.0;
@@ -54,23 +53,39 @@ fn nearest(palette: &[[f32; 4]], value: &[f32; 4]) -> usize {
     best
 }
 
+/// Counts the visible colors by sorting their packed values, which is several times faster than a
+/// hash map on big textures and runs on every core.
 fn histogram(data: &[u8]) -> (Vec<Color>, bool) {
-    let mut counts: HashMap<u32, u32> = HashMap::new();
-    let mut transparent = false;
-    for p in data.chunks_exact(4) {
-        if p[3] == 0 {
-            transparent = true;
-            continue;
-        }
-        *counts.entry(u32::from_le_bytes([p[0], p[1], p[2], p[3]])).or_insert(0) += 1;
-    }
-    let mut keys: Vec<(u32, u32)> = counts.into_iter().collect();
-    keys.sort_unstable_by_key(|&(key, _)| key);
-    let colors = keys
-        .into_iter()
-        .map(|(key, count)| Color { key, value: premultiply(&key.to_le_bytes()), weight: count as f32 })
+    let mut keys: Vec<u32> = data
+        .par_chunks_exact(4)
+        .filter(|p| p[3] != 0)
+        .map(|p| u32::from_le_bytes([p[0], p[1], p[2], p[3]]))
         .collect();
+    let transparent = keys.len() * 4 < data.len();
+    keys.par_sort_unstable();
+    let mut colors: Vec<Color> = Vec::new();
+    let mut index = 0;
+    while index < keys.len() {
+        let key = keys[index];
+        let mut end = index + 1;
+        while end < keys.len() && keys[end] == key {
+            end += 1;
+        }
+        colors.push(Color { key, value: premultiply(&key.to_le_bytes()), weight: (end - index) as f32 });
+        index = end;
+    }
     (colors, transparent)
+}
+
+/// The color histogram of an image, computed once and shared by every palette size that is tried.
+pub struct Prepared {
+    colors: Vec<Color>,
+    transparent: bool,
+}
+
+pub fn prepare(data: &[u8]) -> Prepared {
+    let (colors, transparent) = histogram(data);
+    Prepared { colors, transparent }
 }
 
 struct Box {
@@ -170,27 +185,40 @@ fn refine(colors: &[Color], palette: &mut Vec<[f32; 4]>) -> Vec<usize> {
 pub fn score(reference: &[u8], candidate: &[u8], width: usize, height: usize) -> f64 {
     let rows = (height + TILE_SIZE - 1) / TILE_SIZE;
     let columns = (width + TILE_SIZE - 1) / TILE_SIZE;
-    let mut tile_error = vec![0.0f64; rows * columns];
-    let mut tile_count = vec![0u32; rows * columns];
+    let bands: Vec<(Vec<f64>, Vec<u32>, f64, u64)> = (0..rows)
+        .into_par_iter()
+        .map(|band| {
+            let mut tile_error = vec![0.0f64; columns];
+            let mut tile_count = vec![0u32; columns];
+            let mut total = 0.0f64;
+            let mut visible = 0u64;
+            for y in band * TILE_SIZE..((band + 1) * TILE_SIZE).min(height) {
+                for x in 0..width {
+                    let i = (y * width + x) * 4;
+                    let a = &reference[i..i + 4];
+                    let b = &candidate[i..i + 4];
+                    if a[3] == 0 && b[3] == 0 {
+                        continue;
+                    }
+                    let error = distance(&premultiply(a), &premultiply(b)) as f64 / 4.0;
+                    total += error;
+                    visible += 1;
+                    tile_error[x / TILE_SIZE] += error;
+                    tile_count[x / TILE_SIZE] += 1;
+                }
+            }
+            (tile_error, tile_count, total, visible)
+        })
+        .collect();
+    let mut tile_error = Vec::with_capacity(rows * columns);
+    let mut tile_count = Vec::with_capacity(rows * columns);
     let mut total = 0.0f64;
     let mut visible = 0u64;
-    for y in 0..height {
-        for x in 0..width {
-            let i = (y * width + x) * 4;
-            let a = &reference[i..i + 4];
-            let b = &candidate[i..i + 4];
-            if a[3] == 0 && b[3] == 0 {
-                continue;
-            }
-            let pa = premultiply(a);
-            let pb = premultiply(b);
-            let error = distance(&pa, &pb) as f64 / 4.0;
-            total += error;
-            visible += 1;
-            let tile = (y / TILE_SIZE) * columns + x / TILE_SIZE;
-            tile_error[tile] += error;
-            tile_count[tile] += 1;
-        }
+    for (errors, counts, band_total, band_visible) in bands {
+        tile_error.extend(errors);
+        tile_count.extend(counts);
+        total += band_total;
+        visible += band_visible;
     }
     if visible == 0 {
         return f64::INFINITY;
@@ -210,27 +238,44 @@ pub fn score(reference: &[u8], candidate: &[u8], width: usize, height: usize) ->
     overall.min(psnr(worst_mse) + TILE_MARGIN)
 }
 
-pub fn quantize(data: &[u8], width: usize, height: usize, colors: usize) -> Option<Quantized> {
-    let (mut unique, transparent) = histogram(data);
+pub fn quantize_prepared(prepared: &Prepared, data: &[u8], width: usize, height: usize, colors: usize) -> Option<Quantized> {
+    let transparent = prepared.transparent;
     let room = colors.clamp(2, 256) - transparent as usize;
-    if unique.len() <= room || unique.is_empty() {
+    if prepared.colors.len() <= room || prepared.colors.is_empty() {
         return None;
     }
+    let mut unique = prepared.colors.clone();
     let mut palette = median_cut(&mut unique, room);
     let assignment = refine(&unique, &mut palette);
-    let lookup: HashMap<u32, [u8; 4]> = unique.iter().zip(assignment.iter()).map(|(c, &i)| (c.key, unpremultiply(palette[i]))).collect();
-    let mut output = Vec::with_capacity(data.len());
-    for p in data.chunks_exact(4) {
-        if p[3] == 0 {
-            output.extend_from_slice(&[0, 0, 0, 0]);
-        } else {
+    let mut lookup: Vec<(u32, [u8; 4])> = unique.iter().zip(assignment.iter()).map(|(c, &i)| (c.key, unpremultiply(palette[i]))).collect();
+    lookup.par_sort_unstable_by_key(|entry| entry.0);
+    let mut output = vec![0u8; data.len()];
+    output.par_chunks_exact_mut(4).zip(data.par_chunks_exact(4)).for_each(|(out, p)| {
+        if p[3] != 0 {
             let key = u32::from_le_bytes([p[0], p[1], p[2], p[3]]);
-            output.extend_from_slice(&lookup[&key]);
+            if let Ok(found) = lookup.binary_search_by_key(&key, |entry| entry.0) {
+                out.copy_from_slice(&lookup[found].1);
+            }
         }
-    }
+    });
     let used = palette.len() + transparent as usize;
     let quality = score(data, &output, width, height);
     Some(Quantized { data: output, colors: used, score: quality })
+}
+
+/// Tries every palette size of `steps` from the biggest down and keeps the ones that reach `min_psnr`,
+/// stopping at the first that does not. Returns the kept results and the score of the refused one.
+pub fn quantize_ladder(data: &[u8], width: usize, height: usize, steps: &[usize], min_psnr: f64) -> (Vec<Quantized>, Option<f64>) {
+    let prepared = prepare(data);
+    let mut kept = Vec::new();
+    for &colors in steps {
+        match quantize_prepared(&prepared, data, width, height, colors) {
+            Some(result) if result.score >= min_psnr => kept.push(result),
+            Some(result) => return (kept, Some(result.score)),
+            None => break,
+        }
+    }
+    (kept, None)
 }
 
 pub fn ladder(max_colors: usize, min_colors: usize) -> Vec<usize> {

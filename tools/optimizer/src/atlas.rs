@@ -1,6 +1,7 @@
-use crate::image::{self, Decoded, EncodeSettings};
+use crate::image::{self, EncodeSettings};
 use crate::pack::{self, PackRequest};
 use crate::quant;
+use crate::resize;
 use rayon::prelude::*;
 use serde::Serialize;
 use std::collections::HashMap;
@@ -22,6 +23,7 @@ pub struct AtlasOptions {
     pub colors: usize,
     pub min_colors: usize,
     pub min_psnr: f64,
+    pub merge_tolerance: u8,
     pub settings: EncodeSettings,
 }
 
@@ -33,6 +35,7 @@ pub struct AtlasResult {
     pub changed: bool,
     pub xml_written: bool,
     pub notes: String,
+    pub original_size: Option<[u32; 2]>,
 }
 
 #[derive(Clone)]
@@ -228,14 +231,29 @@ fn trim_atlas(pixels: &Pixels, xml: &str, frames: &[Frame]) -> Option<(Pixels, S
     Some((cropped, new_xml))
 }
 
+/// True when two frames of the same size differ by at most `tolerance` in every channel of every visible
+/// pixel and have the same transparent pixels, so one can stand in for the other without a visible change.
+fn close_enough(a: &Pixels, b: &Pixels, tolerance: u8) -> bool {
+    if tolerance == 0 || a.width != b.width || a.height != b.height {
+        return false;
+    }
+    a.data.chunks_exact(4).zip(b.data.chunks_exact(4)).all(|(x, y)| {
+        if x[3] == 0 || y[3] == 0 {
+            return x[3] == y[3];
+        }
+        x.iter().zip(y.iter()).all(|(p, q)| p.abs_diff(*q) <= tolerance)
+    })
+}
+
 struct Region {
     pixels: Pixels,
 }
 
-fn repack_atlas(pixels: &Pixels, xml: &str, frames: &[Frame], limit: u32, target: u32) -> Option<(Pixels, String)> {
-    let mut unique: HashMap<[u8; 20], usize> = HashMap::new();
+fn repack_atlas(pixels: &Pixels, xml: &str, frames: &[Frame], limit: u32, target: u32, tolerance: u8) -> Option<(Pixels, String, usize)> {
+    let mut unique: HashMap<(u128, u32, u32), usize> = HashMap::new();
     let mut regions: Vec<Region> = Vec::new();
     let mut placements: HashMap<(i64, i64, i64, i64), (usize, u32, u32)> = HashMap::new();
+    let mut merged = 0usize;
     for frame in frames {
         let key = (frame.x, frame.y, frame.w, frame.h);
         if placements.contains_key(&key) {
@@ -246,14 +264,22 @@ fn repack_atlas(pixels: &Pixels, xml: &str, frames: &[Frame], limit: u32, target
             Some((l, t, r, b)) => (l, t, region.crop(l, t, r - l, b - t)),
             None => (0, 0, Pixels { width: 1, height: 1, data: vec![0, 0, 0, 0] }),
         };
-        let mut hasher = sha1_smol::Sha1::new();
-        hasher.update(&content.data);
-        hasher.update(format!("{}x{}", content.width, content.height).as_bytes());
-        let digest = hasher.digest().bytes();
-        let index = *unique.entry(digest).or_insert_with(|| {
-            regions.push(Region { pixels: content });
-            regions.len() - 1
-        });
+        let digest = (xxhash_rust::xxh3::xxh3_128(&content.data), content.width, content.height);
+        let index = match unique.get(&digest) {
+            Some(&index) => index,
+            None => {
+                let similar = if tolerance > 0 { regions.iter().position(|r| close_enough(&r.pixels, &content, tolerance)) } else { None };
+                if similar.is_some() {
+                    merged += 1;
+                }
+                let index = similar.unwrap_or_else(|| {
+                    regions.push(Region { pixels: content });
+                    regions.len() - 1
+                });
+                unique.insert(digest, index);
+                index
+            }
+        };
         placements.insert(key, (index, left, top));
     }
 
@@ -313,12 +339,18 @@ fn repack_atlas(pixels: &Pixels, xml: &str, frames: &[Frame], limit: u32, target
         let spot = packed.spots[*index];
         let source = pixels.crop(key.0 as u32 + left, key.1 as u32 + top, region.width, region.height);
         let placed = atlas.crop(spot[0], spot[1], region.width, region.height);
-        if source.data != placed.data {
+        if source.data != placed.data && !close_enough(&source, &placed, tolerance) {
             return None;
         }
     }
 
-    Some((atlas, new_xml))
+    Some((atlas, new_xml, merged))
+}
+
+/// Fast settings used only to compare layouts. Every candidate is encoded the same way, so the
+/// ranking matches the full encode while the expensive one runs once, for the chosen result.
+fn estimate_settings(settings: &EncodeSettings) -> EncodeSettings {
+    EncodeSettings { level: 0, compression: settings.compression.min(6), zopfli_limit: 0, zopfli_iterations: 1, timeout: settings.timeout }
 }
 
 fn encode(pixels: &Pixels, settings: &EncodeSettings) -> Result<Vec<u8>, String> {
@@ -335,18 +367,8 @@ fn encode(pixels: &Pixels, settings: &EncodeSettings) -> Result<Vec<u8>, String>
 fn reduce_palette(pixels: &Pixels, options: &AtlasOptions) -> Result<Option<((Pixels, Vec<u8>), String)>, String> {
     let width = pixels.width as usize;
     let height = pixels.height as usize;
-    let mut candidates: Vec<quant::Quantized> = Vec::new();
-    let mut refused: Option<f64> = None;
-    for colors in quant::ladder(options.colors, options.min_colors) {
-        match quant::quantize(&pixels.data, width, height, colors) {
-            Some(result) if result.score >= options.min_psnr => candidates.push(result),
-            Some(result) => {
-                refused = Some(result.score);
-                break;
-            }
-            None => break,
-        }
-    }
+    let steps = quant::ladder(options.colors, options.min_colors);
+    let (mut candidates, refused) = quant::quantize_ladder(&pixels.data, width, height, &steps, options.min_psnr);
     if candidates.is_empty() {
         return Ok(refused.map(|score| ((pixels.clone(), Vec::new()), format!("palette kept, {score:.1} dB"))));
     }
@@ -372,9 +394,8 @@ fn reduce_palette(pixels: &Pixels, options: &AtlasOptions) -> Result<Option<((Pi
 }
 
 fn decode_rgba8(data: &[u8]) -> Option<Pixels> {
-    let decoded: Decoded = image::decode(data)?;
-    let bytes: Vec<u8> = decoded.rgba.iter().map(|v| (v >> 8) as u8).collect();
-    Some(Pixels { width: decoded.width, height: decoded.height, data: bytes })
+    let decoded = image::decode8(data)?;
+    Some(Pixels { width: decoded.width, height: decoded.height, data: decoded.rgba })
 }
 
 fn matches(data: &[u8], expected: &Pixels) -> bool {
@@ -424,7 +445,7 @@ fn minify_xml(text: &str) -> String {
 }
 
 fn fallback(before: u64) -> AtlasResult {
-    AtlasResult { status: "fallback".into(), before, after: before, changed: false, xml_written: false, notes: String::new() }
+    AtlasResult { status: "fallback".into(), before, after: before, changed: false, xml_written: false, notes: String::new(), original_size: None }
 }
 
 pub fn optimize(path: &Path, options: &AtlasOptions) -> Result<AtlasResult, String> {
@@ -443,6 +464,7 @@ pub fn optimize(path: &Path, options: &AtlasOptions) -> Result<AtlasResult, Stri
     };
 
     let mut notes: Vec<String> = Vec::new();
+    let mut merged_frames = 0usize;
     let mut new_xml: Option<String> = None;
 
     if let Some(xml) = &xml_text {
@@ -450,10 +472,9 @@ pub fn optimize(path: &Path, options: &AtlasOptions) -> Result<AtlasResult, Stri
             if let Some(frames) = read_frames(xml, pixels.width, pixels.height) {
                 let mut candidates: Vec<((Pixels, String), &str)> = Vec::new();
                 if options.repack {
-                    if let Some(result) = repack_atlas(&pixels, xml, &frames, options.atlas_limit, options.max_size) {
-                        candidates.push((result, "repacked"));
-                    } else if options.max_size > 0 && pixels.width.max(pixels.height) > options.max_size {
-                        return Ok(fallback(before));
+                    if let Some((packed, packed_xml, merged)) = repack_atlas(&pixels, xml, &frames, options.atlas_limit, 0, options.merge_tolerance) {
+                        merged_frames = merged;
+                        candidates.push(((packed, packed_xml), "repacked"));
                     }
                 }
                 if options.trim {
@@ -468,10 +489,14 @@ pub fn optimize(path: &Path, options: &AtlasOptions) -> Result<AtlasResult, Stri
                         chosen = candidates.iter().position(|(r, _)| r.0.width.max(r.0.height) <= options.atlas_limit);
                     }
                     if chosen.is_none() {
-                        let mut base_encoded = encode(&pixels, &options.settings)?.len() as u64;
-                        base_encoded = base_encoded.min(before);
+                        let estimate = estimate_settings(&options.settings);
+                        let mut jobs: Vec<&Pixels> = vec![&pixels];
+                        jobs.extend(candidates.iter().map(|(r, _)| &r.0));
+                        let mut estimates: Vec<Result<u64, String>> = jobs.par_iter().map(|p| encode(p, &estimate).map(|d| d.len() as u64)).collect();
+                        let base_estimate = estimates.remove(0)?;
+                        let base_encoded = base_estimate.min(before);
                         let area = (pixels.width as f64) * (pixels.height as f64);
-                        let sizes: Vec<Result<u64, String>> = candidates.par_iter().map(|(r, _)| encode(&r.0, &options.settings).map(|d| d.len() as u64)).collect();
+                        let sizes = estimates;
                         for (index, size) in sizes.into_iter().enumerate() {
                             let size = size?;
                             let candidate = &candidates[index].0 .0;
@@ -485,6 +510,9 @@ pub fn optimize(path: &Path, options: &AtlasOptions) -> Result<AtlasResult, Stri
                     if let Some(index) = chosen {
                         let ((result_pixels, result_xml), label) = candidates.swap_remove(index);
                         notes.push(format!("{label} {}x{} -> {}x{}", pixels.width, pixels.height, result_pixels.width, result_pixels.height));
+                        if label == "repacked" && merged_frames > 0 {
+                            notes.push(format!("{merged_frames} similar frames merged"));
+                        }
                         pixels = result_pixels;
                         new_xml = Some(result_xml);
                     }
@@ -493,8 +521,15 @@ pub fn optimize(path: &Path, options: &AtlasOptions) -> Result<AtlasResult, Stri
         }
     }
 
+    let mut original_size: Option<[u32; 2]> = None;
     if options.max_size > 0 && pixels.width.max(pixels.height) > options.max_size {
-        return Ok(fallback(before));
+        let factor = options.max_size as f64 / pixels.width.max(pixels.height) as f64;
+        let width = ((pixels.width as f64 * factor).round() as u32).max(1);
+        let height = ((pixels.height as f64 * factor).round() as u32).max(1);
+        let data = resize::resize_rgba(&pixels.data, pixels.width as usize, pixels.height as usize, width as usize, height as usize);
+        original_size = Some([pixels.width, pixels.height]);
+        notes.push(format!("scaled to {width}x{height}"));
+        pixels = Pixels { width, height, data };
     }
 
     pixels.clean_alpha();
@@ -514,7 +549,7 @@ pub fn optimize(path: &Path, options: &AtlasOptions) -> Result<AtlasResult, Stri
         return Ok(fallback(before));
     }
 
-    let changed_layout = new_xml.is_some();
+    let changed_layout = new_xml.is_some() || original_size.is_some();
     let xml_output: Option<String> = match (&xml_text, &new_xml) {
         (Some(original_xml), _) if original_xml.contains("<SubTexture") => {
             let source = new_xml.as_deref().unwrap_or(original_xml);
@@ -535,9 +570,9 @@ pub fn optimize(path: &Path, options: &AtlasOptions) -> Result<AtlasResult, Stri
             if !options.dry_run {
                 fs::write(target, xml).map_err(|e| e.to_string())?;
             }
-            return Ok(AtlasResult { status: "ok".into(), before, after: before, changed: true, xml_written: true, notes: String::new() });
+            return Ok(AtlasResult { status: "ok".into(), before, after: before, changed: true, xml_written: true, notes: String::new(), original_size: None });
         }
-        return Ok(AtlasResult { status: "ok".into(), before, after: before, changed: false, xml_written: false, notes: String::new() });
+        return Ok(AtlasResult { status: "ok".into(), before, after: before, changed: false, xml_written: false, notes: String::new(), original_size: None });
     }
 
     if !options.dry_run {
@@ -556,5 +591,6 @@ pub fn optimize(path: &Path, options: &AtlasOptions) -> Result<AtlasResult, Stri
         changed: true,
         xml_written: xml_output.is_some(),
         notes: notes.join(", "),
+        original_size,
     })
 }
