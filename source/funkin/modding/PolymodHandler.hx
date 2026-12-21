@@ -606,6 +606,8 @@ class PolymodHandler
     // Add default imports for common classes.
     final DEFAULT_IMPORTS:Array<Class<Dynamic>> = [
       funkin.Assets,
+      funkin.gamepad.GamepadSupport,
+      flixel.input.gamepad.FlxGamepadRumble.FlxRumblePattern,
       funkin.Paths,
       funkin.Preferences,
       funkin.util.Constants,

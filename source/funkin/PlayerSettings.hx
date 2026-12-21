@@ -95,6 +95,7 @@ class PlayerSettings
   static function onGamepadRemoved(gamepad:FlxGamepad):Void
   {
     PreciseInputManager.instance.removeGamepad(gamepad);
+    player1?.controls.removeGamepad(gamepad.id);
   }
 
   static function onGamepadAdded(gamepad:FlxGamepad):Void
@@ -148,8 +149,15 @@ class PlayerSettings
    */
   function addGamepad(gamepad:FlxGamepad):Void
   {
+    if (controls.gamepadsAdded.contains(gamepad.id)) controls.removeGamepad(gamepad.id);
     var useDefault = true;
-    if (Save.instance.hasControls(id, Gamepad(gamepad.id)))
+    final profile:Null<Dynamic> = Save.instance.getGamepadProfile(id, gamepad.guid);
+    if (profile != null && Reflect.fields(profile).length > 0)
+    {
+      useDefault = false;
+      controls.addGamepadWithSaveData(gamepad.id, profile);
+    }
+    else if (Save.instance.hasControls(id, Gamepad(gamepad.id)))
     {
       var padControlData = Save.instance.getControls(id, Gamepad(gamepad.id));
       trace('Loading gamepad control scheme from user save');
@@ -188,6 +196,11 @@ class PlayerSettings
       {
         trace('Saving gamepad control scheme to user save');
         Save.instance.setControls(id, Gamepad(controls.gamepadsAdded[0]), padData);
+        for (padId in controls.gamepadsAdded)
+        {
+          final pad:Null<FlxGamepad> = Lambda.find(FlxG.gamepads.getActiveGamepads(), g -> g != null && g.id == padId);
+          if (pad != null && pad.guid.length > 0) Save.instance.setGamepadProfile(id, pad.guid, controls.createSaveData(Gamepad(padId)) ?? padData);
+        }
       }
     }
   }

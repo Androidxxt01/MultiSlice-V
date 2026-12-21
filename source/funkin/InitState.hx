@@ -109,6 +109,7 @@ class InitState extends FlxState
       funkin.save.AutoSave.init();
       funkin.save.DiscordCloudSave.init();
       funkin.util.DevMode.init();
+      funkin.gamepad.GamepadSupport.init();
 
       funkin.audio.calibrated.CalibratedAudio.init();
 

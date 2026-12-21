@@ -955,6 +955,25 @@ class Save implements ConsoleClass implements ISerializable
     }
   }
 
+  /**
+   * The bindings saved for one controller model (by GUID), or null.
+   */
+  public function getGamepadProfile(playerId:Int, guid:String):Null<SaveControlsData>
+  {
+    if (guid == null || guid.length == 0) return null;
+    final player:Null<PlayerControlData> = playerId == 0 ? data?.options?.controls?.p1 : data?.options?.controls?.p2;
+    final profiles = player?.gamepadProfiles;
+    return profiles == null ? null : profiles.get(guid);
+  }
+
+  public function setGamepadProfile(playerId:Int, guid:String, controls:SaveControlsData):Void
+  {
+    if (guid == null || guid.length == 0) return;
+    final player:PlayerControlData = playerId == 0 ? data.options.controls.p1 : data.options.controls.p2;
+    if (player.gamepadProfiles == null) player.gamepadProfiles = {};
+    player.gamepadProfiles.set(guid, controls);
+  }
+
   public function isCharacterUnlocked(characterId:String):Bool
   {
     switch (characterId)
@@ -1910,6 +1929,11 @@ typedef PlayerControlData =
 {
   var keyboard:SaveControlsData;
   var gamepad:SaveControlsData;
+
+  /**
+   * Bindings saved for one kind of controller, keyed by its SDL GUID, so a second controller keeps its own layout.
+   */
+  var ?gamepadProfiles:haxe.DynamicAccess<SaveControlsData>;
 }
 
 #if mobile

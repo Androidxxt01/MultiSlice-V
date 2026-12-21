@@ -122,6 +122,20 @@ class MultiSliceLuaFunctions
     });
     script.addCallback('gameplayVideoPlaying', args -> funkin.graphics.video.VideoManager.get(Std.string(args[0]))?.isVideoPlaying() ?? false);
     script.addCallback('gameplayVideoLength', args -> funkin.graphics.video.VideoManager.get(Std.string(args[0]))?.getVideoLength() ?? 0);
+    script.addCallback('gamepadRumble', args -> funkin.gamepad.GamepadSupport.rumble(Std.string(args[0] ?? 'tap'), args[1] == null ? 1 : Std.parseFloat(Std.string(args[1])), args[2] == true));
+    script.addCallback('gamepadRumbleBeats', args -> funkin.gamepad.GamepadSupport.beats(Std.parseFloat(Std.string(args[0] ?? 120)), Std.parseInt(Std.string(args[1] ?? 4)) ?? 4));
+    script.addCallback('gamepadStopRumble', args -> {
+      funkin.gamepad.GamepadSupport.stopRumble();
+      return null;
+    });
+    script.addCallback('gamepadConnected', args -> funkin.gamepad.GamepadSupport.current != null);
+    script.addCallback('usingGamepad', args -> funkin.gamepad.GamepadSupport.usingGamepad);
+    script.addCallback('gamepadStyle', args -> funkin.gamepad.GamepadSupport.promptStyle());
+    script.addCallback('gamepadButtonName', function(args:Array<Dynamic>):Dynamic
+    {
+      final control:Null<funkin.input.Controls.Control> = try Type.createEnum(funkin.input.Controls.Control, Std.string(args[0]).toUpperCase()) catch (_:Dynamic) null;
+      return control == null ? '' : funkin.gamepad.GamepadSupport.buttonName(control);
+    });
     script.addCallback('videoExists', function(args:Array<Dynamic>):Dynamic
     {
       final path:String = Std.string(args[0]);
