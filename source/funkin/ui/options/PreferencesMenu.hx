@@ -366,8 +366,8 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
       "10 Minutes" => 10,
     ], function(key:String, value:Int):Void
     {
-      funkin.save.AutoSave.intervalMinutes = value;
-    }, switch (funkin.save.AutoSave.intervalMinutes)
+      funkin.save.backup.AutoSave.intervalMinutes = value;
+    }, switch (funkin.save.backup.AutoSave.intervalMinutes)
       {
         case 0: "Off";
         case 1: "1 Minute";

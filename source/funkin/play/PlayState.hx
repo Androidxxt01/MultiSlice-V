@@ -1983,6 +1983,7 @@ class PlayState extends MusicBeatSubState
     }
 
     shouldSubstatePause = true;
+    if (!isBotPlayMode && !isChartingMode) funkin.save.stats.SaveStats.gameOver();
     // Transition to the game over substate.
     var gameOverSubState = new GameOverSubState({
       isChartingMode: isChartingMode,
@@ -2455,6 +2456,7 @@ class PlayState extends MusicBeatSubState
 
   override public function destroy():Void
   {
+    funkin.save.stats.SaveStats.songLeft();
     funkin.util.logging.CrashHandler.setContext('song', null);
     funkin.play.notes.NoteColors.enabled = true;
     funkin.util.mobile.DeviceSupport.keepScreenOn('gameplay', false);
@@ -3313,6 +3315,8 @@ class PlayState extends MusicBeatSubState
   {
     gameplayState.enterSong();
 
+    if (!isChartingMode && !isBotPlayMode && currentSong != null) funkin.save.stats.SaveStats.songStarted(currentSong.id);
+
     lime.addons.GcTuner.enterGameplay();
 
     #if FEATURE_TOUCH_CONTROLS
@@ -3952,6 +3956,7 @@ class PlayState extends MusicBeatSubState
 
   function goodNoteHit(note:NoteSprite, input:PreciseInputEvent):Void
   {
+    if (!isBotPlayMode && !isChartingMode) funkin.save.stats.SaveStats.noteHit(Highscore.tallies.combo + 1);
     var inputPosition:Float = input.position ?? 0.0;
     // Calculate the input latency (do this as late as possible).
     // trace('Compare: ${PreciseInputManager.getCurrentTimestamp()} - ${input.timestamp}');
@@ -4069,6 +4074,7 @@ class PlayState extends MusicBeatSubState
    */
   function onNoteMiss(note:NoteSprite, playSound:Bool = false, healthChange:Float):Void
   {
+    if (!isBotPlayMode && !isChartingMode) funkin.save.stats.SaveStats.noteMissed();
     // If we are here, we already CALLED the onNoteMiss script hook!
 
     if (!isPracticeMode)
@@ -4591,6 +4597,9 @@ class PlayState extends MusicBeatSubState
     var event = ScriptEvent.get(SONG_END, true);
     dispatchEvent(event, false);
     if (event.eventCanceled) return;
+
+    if (!isBotPlayMode && !isChartingMode && currentSong != null) funkin.save.stats.SaveStats.songCleared(currentSong.id);
+    else funkin.save.stats.SaveStats.songLeft();
 
     if (versus != null)
     {

@@ -1,8 +1,10 @@
-package funkin.save;
+package funkin.save.cloud;
 
 import flixel.util.FlxSave;
 import flixel.util.FlxSignal.FlxTypedSignal;
 import haxe.Timer;
+import funkin.save.Save;
+import funkin.save.backup.AutoSave;
 import network.Community;
 
 /**

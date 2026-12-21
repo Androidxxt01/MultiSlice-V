@@ -34,7 +34,7 @@ class Save implements ConsoleClass implements ISerializable
   /**
    * The current version of the save data schema.
    */
-  public static final SAVE_DATA_VERSION:thx.semver.Version = '2.1.1';
+  public static final SAVE_DATA_VERSION:thx.semver.Version = '2.1.2';
 
   /**
    * The versions of the save data schema that are compatible with this version of the game without migration.
@@ -61,6 +61,11 @@ class Save implements ConsoleClass implements ISerializable
 
   static var _instance:Null<Save> = null;
 
+  /**
+   * The slot the current save was loaded from. Each save profile uses its own slot.
+   */
+  public static var currentSlot(default, null):Int = Constants.BASE_SAVE_SLOT;
+
   static function get_instance():Save
   {
     if (_instance == null) return load();
@@ -83,10 +88,21 @@ class Save implements ConsoleClass implements ISerializable
     if (!force && _instance != null) return _instance;
 
     // Bind save data.
-    final loadedSave:Save = loadFromSlot(Constants.BASE_SAVE_SLOT);
+    final loadedSave:Save = loadFromSlot(funkin.save.profile.SaveProfiles.lastUsedSlot());
     _instance ??= loadedSave;
 
     return loadedSave;
+  }
+
+  /**
+   * Writes the current save, then loads the save in `slot` and makes it the current one.
+   */
+  public static function switchSlot(slot:Int):Save
+  {
+    if (_instance != null) Save.system.flush();
+    final loaded:Save = loadFromSlot(slot);
+    _instance = loaded;
+    return loaded;
   }
 
   /**
@@ -94,7 +110,7 @@ class Save implements ConsoleClass implements ISerializable
    */
   public static function clearData():Void
   {
-    _instance = Save.system.clearSlot(Constants.BASE_SAVE_SLOT);
+    _instance = Save.system.clearSlot(currentSlot);
   }
 
   /**
@@ -275,13 +291,39 @@ class Save implements ConsoleClass implements ISerializable
       },
       optionsQuickMenu: {
         firstRun: false
-      }
+      },
+      stats: funkin.save.stats.SaveStats.defaults()
     };
   }
 
   /**
    * NOTE: Modifications will not be saved without calling `Save.flush()`!
    */
+  public var stats(get, never):SaveDataStats;
+
+  function get_stats():SaveDataStats
+  {
+    if (data.stats == null) funkin.save.stats.SaveStats.repair(data);
+    @:nullSafety(Off)
+    return data.stats;
+  }
+
+  /**
+   * The name of this save profile, shown in the profile list.
+   */
+  public var profileName(get, set):String;
+
+  function get_profileName():String
+  {
+    return data.profileName ?? 'Profile ' + currentSlot;
+  }
+
+  function set_profileName(value:String):String
+  {
+    data.profileName = value;
+    return value;
+  }
+
   public var options(get, never):SaveDataOptions;
 
   function get_options():SaveDataOptions
@@ -1040,6 +1082,7 @@ class Save implements ConsoleClass implements ISerializable
   {
     trace('[SAVE] Loading save from slot $slot...');
 
+    currentSlot = slot;
     FlxG.save.bind(Constants.SAVE_NAME + slot, Constants.SAVE_PATH);
 
     switch (FlxG.save.status)
@@ -1120,6 +1163,14 @@ class Save implements ConsoleClass implements ISerializable
    */
   static function handleSaveDataError(slot:Int, message:String):Save
   {
+    final restored:Null<Save> = funkin.save.backup.AutoSave.recoverSlot(slot);
+    if (restored != null)
+    {
+      funkin.util.WindowUtil.showError('Save Data Restored',
+        'Your save data in slot ${slot} could not be read, so it was restored from the newest backup.\n\nReason: $message');
+      return restored;
+    }
+
     var msg = 'There was an error loading your save data in slot ${slot}.';
     msg += '\nPlease report this issue to the developers.';
     msg += '\n\nReason: $message';
@@ -1253,6 +1304,7 @@ class Save implements ConsoleClass implements ISerializable
       data.scores.levels = toScoreMap(data.scores.levels);
       data.scores.songs = toScoreMap(data.scores.songs);
       if (data.mods != null) data.mods.modOptions = toStringMap(data.mods.modOptions);
+      funkin.save.stats.SaveStats.repair(data);
       final controls:Dynamic = data.options != null ? data.options.controls : null;
       if (controls != null)
       {
@@ -1279,76 +1331,24 @@ class Save implements ConsoleClass implements ISerializable
     return result;
   }
 
-  static final MULTISLICE_SAVE_HEADER:String = 'MULTISLICE_SAVE';
-
   public function exportMultiSliceSave():String
   {
-    final serializer:haxe.Serializer = new haxe.Serializer();
-    serializer.useCache = true;
-    serializer.serialize(data);
-    final payload:String = haxe.crypto.Base64.encode(haxe.io.Bytes.ofString(serializer.toString()));
-    return haxe.Json.stringify({
-      format: MULTISLICE_SAVE_HEADER,
-      encoding: 'haxe',
-      engine: Constants.VERSION,
-      saveVersion: Std.string(Save.SAVE_DATA_VERSION),
-      date: Date.now().toString(),
-      checksum: haxe.crypto.Sha256.encode(payload),
-      data: payload
-    }, null, ' ');
+    return funkin.save.io.SaveFile.export(data);
   }
 
   public static function parseMultiSliceSave(content:Null<String>):Null<Dynamic>
   {
-    if (content == null || content.length == 0) return null;
-    try
-    {
-      final file:Dynamic = haxe.Json.parse(content);
-      if (file == null || file.format != MULTISLICE_SAVE_HEADER) return null;
-      final payload:Null<String> = file.data;
-      if (payload == null) return null;
-      if (file.checksum != null && file.checksum != haxe.crypto.Sha256.encode(payload)) return null;
-      final decoded:String = haxe.crypto.Base64.decode(payload).toString();
-      final data:Dynamic = file.encoding == 'haxe' ? haxe.Unserializer.run(decoded) : haxe.Json.parse(decoded);
-      if (data == null || data.version == null) return null;
-      repairData(data);
-      return data;
-    }
-    catch (e:Dynamic)
-    {
-      return null;
-    }
+    return funkin.save.io.SaveFile.parse(content);
   }
 
   public static function saveGameToFile(?onSave:String->Void, ?onCancel:Void->Void, chooseFolder:Bool = false):Void
   {
-    if (_instance == null)
-    {
-      if (onCancel != null) onCancel();
-      return;
-    }
-    final bytes:haxe.io.Bytes = haxe.io.Bytes.ofString(_instance.exportMultiSliceSave());
-    #if android
-    funkin.external.android.FileDialogUtil.saveBytesIntoFolder(MULTISLICE_SAVE_FILE, bytes, onSave, onCancel, chooseFolder);
-    #else
-    FileUtil.saveFile('Save Game', bytes, [FileUtil.FILE_FILTER_MULTISLICE_SAVE], onSave, onCancel, MULTISLICE_SAVE_FILE);
-    #end
+    funkin.save.io.SaveFile.saveToFile(onSave, onCancel, chooseFolder);
   }
 
   public static function loadGameFromFile(onLoad:Void->Void, onError:String->Void, ?onCancel:Void->Void):Void
   {
-    FileUtil.browseForFile('Load Game', [FileUtil.FILE_FILTER_MULTISLICE_SAVE], function(file:funkin.util.FileUtil.SelectedFileData):Void
-    {
-      final content:Null<String> = file?.bytes?.toString();
-      final data:Null<Dynamic> = parseMultiSliceSave(content);
-      if (data == null)
-      {
-        onError('This file is not a valid multislice.save file.');
-        return;
-      }
-      applyLoadedData(data);
-      onLoad();
-    }, onCancel);
+    funkin.save.io.SaveFile.loadFromFile(onLoad, onError, onCancel);
   }
 
   public static function exportSaveString():Null<String>
@@ -1366,10 +1366,10 @@ class Save implements ConsoleClass implements ISerializable
 
   static function applyLoadedData(data:Dynamic):Void
   {
-    FlxG.save.bind(Constants.SAVE_NAME + Constants.BASE_SAVE_SLOT, Constants.SAVE_PATH);
+    FlxG.save.bind(Constants.SAVE_NAME + currentSlot, Constants.SAVE_PATH);
     if (FlxG.save.status != EMPTY) Save.system.archiveBadSaveData(FlxG.save.data);
     FlxG.save.erase();
-    FlxG.save.bind(Constants.SAVE_NAME + Constants.BASE_SAVE_SLOT, Constants.SAVE_PATH);
+    FlxG.save.bind(Constants.SAVE_NAME + currentSlot, Constants.SAVE_PATH);
     final gameSave:Save = SaveDataMigrator.migrate(data);
     FlxG.save.mergeData(gameSave.data, true);
     _instance = gameSave;
@@ -1397,7 +1397,7 @@ class Save implements ConsoleClass implements ISerializable
 
     funkin.api.newgrounds.NGSaveSlot.instance.load((data:Dynamic) ->
     {
-      FlxG.save.bind(Constants.SAVE_NAME + Constants.BASE_SAVE_SLOT, Constants.SAVE_PATH);
+      FlxG.save.bind(Constants.SAVE_NAME + currentSlot, Constants.SAVE_PATH);
 
       if (FlxG.save.status != EMPTY)
       {
@@ -1407,7 +1407,7 @@ class Save implements ConsoleClass implements ISerializable
       }
 
       FlxG.save.erase();
-      FlxG.save.bind(Constants.SAVE_NAME + Constants.BASE_SAVE_SLOT, Constants.SAVE_PATH); // forces regeneration of the file as erase deletes it
+      FlxG.save.bind(Constants.SAVE_NAME + currentSlot, Constants.SAVE_PATH); // forces regeneration of the file as erase deletes it
 
       var gameSave = SaveDataMigrator.migrate(data);
       FlxG.save.mergeData(gameSave.data, true);
@@ -1426,1060 +1426,26 @@ class Save implements ConsoleClass implements ISerializable
   #end
 }
 
-/**
- * An anonymous structure containing all the user's save data.
- * Isn't stored with JSON, stored with some sort of Haxe built-in serialization?
- */
-typedef RawSaveData =
-{
-  // Flixel save data.
-  var volume:Float;
-  var mute:Bool;
-
-  /**
-   * A semantic versioning string for the save data format.
-   */
-  var version:Version;
-
-  var api:SaveApiData;
-
-  /**
-   * The user's saved scores.
-   */
-  var scores:SaveHighScoresData;
-
-  /**
-   * The user's preferences.
-   */
-  var options:SaveDataOptions;
-
-  var unlocks:SaveDataUnlocks;
-
-  #if mobile
-  /**
-   * The user's preferences for mobile.
-   */
-  var mobileOptions:SaveDataMobileOptions;
-  #end
-
-  /**
-   * The user's favorited songs in the Freeplay menu,
-   * as a list of song IDs.
-   */
-  var favoriteSongs:Array<String>;
-
-  var mods:SaveDataMods;
-
-  /**
-   * The user's preferences specific to the Chart Editor.
-   */
-  var optionsChartEditor:SaveDataChartEditorOptions;
-
-  /**
-   * The user's preferences specific to the Stage Editor.
-   */
-  var ?optionsStageEditor:SaveDataStageEditorOptions;
-
-  /**
-   * The user's preferences specific to the Camera Editor.
-   */
-  var optionsCameraEditor:SaveDataCameraEditorOptions;
-
-  /**
-   * The user's preferences specific to the Asset Editor.
-   */
-  var optionsAssetEditor:SaveDataAssetEditorOptions;
-
-  /**
-   * The user's preferences specific to the Quick Menu.
-   */
-  var optionsQuickMenu:SaveDataQuickMenuOptions;
-};
-
-/**
- * Stores user preferences related to the user's use of external APIs.
- */
-typedef SaveApiData =
-{
-  var newgrounds:SaveApiNewgroundsData;
-}
-
-/**
- * Stores user preferences related to the user's use of the Newgrounds API.
- */
-typedef SaveApiNewgroundsData =
-{
-  var sessionId:Null<String>;
-}
-
-typedef SaveDataUnlocks =
-{
-  /**
-   * Every time we see the unlock animation for a character,
-   * add it to this list so that we don't show it again.
-   */
-  var charactersSeen:Array<String>;
-
-  /**
-   * This is a conditional when the player enters the character state
-   * For the first time ever
-   */
-  var oldChar:Bool;
-}
-
-/**
- * An anonymous structure containing options about the user's high scores.
- */
-typedef SaveHighScoresData =
-{
-  /**
-   * Scores for each level (or week).
-   */
-  var levels:SaveScoreLevelsData;
-
-  /**
-   * Scores for individual songs.
-   */
-  var songs:SaveScoreSongsData;
-};
-
-/**
- * An anonymous structure containing options about the user's preferences for mods,
- * and the values of custom options provided by mods.
- */
-typedef SaveDataMods =
-{
-  var enabledMods:Array<String>;
-  // TODO: Make this not trip up the serializer when debugging.
-  @:jignored
-  var modOptions:Map<String, Dynamic>;
-}
-
-/**
- * Key is the level ID, value is the SaveScoreLevelData.
- */
-typedef SaveScoreLevelsData = Map<String, SaveScoreDifficultiesData>;
-
-/**
- * Key is the song ID, value is the data for each difficulty.
- */
-typedef SaveScoreSongsData = Map<String, SaveScoreDifficultiesData>;
-
-/**
- * Key is the difficulty ID, value is the score.
- */
-typedef SaveScoreDifficultiesData = Map<String, SaveScoreData>;
-
-/**
- * An individual score. Contains the score, accuracy, and count of each judgement hit.
- */
-typedef SaveScoreData =
-{
-  /**
-   * The score achieved.
-   */
-  var score:Int;
-
-  /**
-   * The count of each judgement hit.
-   */
-  var tallies:SaveScoreTallyData;
-}
-
-/**
- * Contains all the user's tallies and judgements hit for a song score.
- */
-typedef SaveScoreTallyData =
-{
-  var sick:Int;
-  var good:Int;
-  var bad:Int;
-  var shit:Int;
-  var missed:Int;
-  var combo:Int;
-  var maxCombo:Int;
-  var totalNotesHit:Int;
-  var totalNotes:Int;
-}
-
-/**
- * An anonymous structure containing all the user's options and preferences for the main game.
- * Every time you add a new option, it needs to be added here.
- */
-typedef SaveDataOptions =
-{
-  /**
-   * FPS
-   * @default `60`
-   */
-  var framerate:Int;
-
-  /**
-   * Whether some particularly foul language is displayed.
-   * @default `true`
-   */
-  var naughtyness:Bool;
-
-  /**
-   * If enabled, the strumline is at the bottom of the screen rather than the top.
-   * @default `false`
-   */
-  var downscroll:Bool;
-
-  var ?middlescroll:Bool;
-
-  var ?hitsoundVolume:Int;
-
-  var ?opponentNotes:Bool;
-
-  var ?ghostTapping:Bool;
-
-  var ?modcharts:Bool;
-
-  /**
-   * If disabled, flashing lights in the main menu and other areas will be less intense.
-   * @default `true`
-   */
-  var flashingLights:Bool;
-
-  /**
-   * If disabled, the camera bump synchronized to the beat.
-   * @default `false`
-   */
-  var zoomCamera:Bool;
-
-  /**
-   * If enabled, an FPS and memory counter will be displayed even if this is not a debug build.
-   * @default `Off`
-   */
-  var debugDisplay:String;
-
-  /**
-   * Opacity of the debug display's background.
-   * @default `50`
-   */
-  var debugDisplayBGOpacity:Int;
-
-  /**
-   * If enabled, subtitles will appear.
-   * @default `true`
-   */
-  var subtitles:Bool;
-
-  /**
-   * If enabled, haptic feedback will be enabled.
-   * @default `All`
-   */
-  var hapticsMode:String;
-
-  /**
-   * Multiplier of intensity for all the haptic feedback effects.
-   * @default `1`
-   */
-  var hapticsIntensityMultiplier:Float;
-
-  var ?hapticsFeel:String;
-
-  var ?hapticsHoldNotes:Bool;
-
-  var ?hapticsOnMiss:Bool;
-
-  var ?hapticsOpponent:Bool;
-
-  /**
-   * Controls scheme for the hitbox.
-   * @default `Arrows`
-   */
-  var controlsScheme:String;
-
-  /**
-   * If enabled, the game will automatically pause when tabbing out.
-   * @default `true`
-   */
-  var autoPause:Bool;
-
-  var ?antiCrash:Bool;
-
-  /**
-   * The language of the menus. Empty means the system language.
-   * @default ``
-   */
-  var ?language:String;
-  /**
-   * Whether note splashes appear when you hit a note.
-   * @default `true`
-   */
-  var ?noteSplashes:Bool;
-
-  var ?holdCovers:Bool;
-
-  var ?ratingPopups:Bool;
-
-  var ?iconBop:Bool;
-
-  /**
-   * Opacity of the note splashes, from 0 to 100.
-   * @default `100`
-   */
-  var ?splashOpacity:Int;
-
-  /**
-   * Asks stages and mods to skip heavy decorations.
-   * @default `false`
-   */
-  var ?lowQuality:Bool;
-
-  /**
-   * Lowers the resolution while the framerate drops, and raises it back when it recovers.
-   * @default `false`
-   */
-  var ?dynamicResolution:Bool;
-
-  /**
-   * Video quality preset: `auto`, `low`, `balanced`, `high` or `ultra`.
-   */
-  var ?videoQuality:String;
-
-  /**
-   * Preferred audio language of videos with several audio tracks. Empty for the video's default.
-   */
-  var ?videoAudioLanguage:String;
-
-  /**
-   * When true, the editors and the debug panel can be opened.
-   * @default `false`
-   */
-  var ?devMode:Bool;
-
-  /**
-   * The quality preset picked by the automatic detection on the first launch, or `null` if it never ran.
-   */
-  var ?detectedQuality:String;
-
-  /**
-   * The id of the character skin picked in the Skins menu, or an empty string for none.
-   */
-  var ?characterSkin:String;
-
-  /**
-   * Trades visual extras for a higher and steadier framerate.
-   * @default `false`
-   */
-  var ?fpsBoost:Bool;
-
-  /**
-   * Whether mods may use shaders.
-   * @default `true`
-   */
-  var ?shaders:Bool;
-
-  /**
-   * Whether sprites made by mods are smoothed.
-   * @default `true`
-   */
-  var ?antialiasing:Bool;
-
-  /**
-   * Hides the health bar, the icons and the score during songs.
-   * @default `false`
-   */
-  var ?hideHud:Bool;
-
-  /**
-   * Opacity of the health bar and the icons, from 0 to 100.
-   * @default `100`
-   */
-  var ?healthBarOpacity:Int;
-
-  /**
-   * Whether the score text bounces when you hit a note.
-   * @default `false`
-   */
-  var ?scoreZoom:Bool;
-  var ?legacyHud:Bool;
-
-  /**
-   * Disables the reset key during songs.
-   * @default `false`
-   */
-  var ?noReset:Bool;
-
-  /**
-   * Shows a popup to connect Bluetooth controllers.
-   * @default `true`
-   */
-  var ?bluetoothControllers:Bool;
-
-  /**
-   * Whether the menus show the galaxy.
-   * @default `true`
-   */
-  var ?galaxyMenu:Bool;
-
-  /**
-   * Controller stick dead zone, in percent.
-   * @default `25`
-   */
-  var ?stickDeadZone:Int;
-
-  /**
-   * Whether stick diagonals press two directions.
-   * @default `true`
-   */
-  var ?stickDiagonals:Bool;
-
-
-  var ?practiceMode:Bool;
-
-  var ?botplayMode:Bool;
-
-  var ?loadingScreen:String;
-
-  var ?stickerSpeed:String;
-
-  var ?musicVolume:Int;
-
-  var ?volumeButtons:String;
-
-  var ?sfxVolume:Int;
-
-  var ?vocalsVolume:Int;
-
-  var ?noteColors:Array<Int>;
-
-  var ?noteColorsSecond:Array<Int>;
-
-  var ?noteColorStyles:Array<Int>;
-
-  /**
-   * If enabled, the game will utilize VSync (or adaptive VSync) on startup.
-   * @default `Off`
-   */
-  var vsyncMode:String;
-
-  /**
-   * If enabled, the game will NVIDIA's Reflex Low Latency on supported deviceson startup.
-   * @default `Off`
-   */
-  var nvReflex:String;
-
-  /**
-   * The graphics API the game will request on startup.
-   * @default `Auto`
-   */
-  var renderer:String;
-
-  /**
-   * If >0, the game will display a semi-opaque background under the notes.
-   * `0` for no background, `100` for solid black if you're freaky like that
-   * @default `0`
-   */
-  var strumlineBackgroundOpacity:Int;
-
-  /**
-   * If enabled, the game will automatically launch in fullscreen on startup.
-   * @default `true`
-   */
-  var autoFullscreen:Bool;
-
-  /**
-   * Offset the user's inputs by this many ms.
-   * @default `0`
-   */
-  var globalOffset:Int;
-
-  /**
-   * Unused !!
-   * Affects the delay between the audio and the visuals during gameplay.
-   * @default `0`
-   */
-  var audioVisualOffset:Int;
-
-  /**
-   * If we want the framerate to be unlocked.
-   * @default `false`
-   */
-  var unlockedFramerate:Bool;
-
-  /**
-   * Indicates if the discord RPC is enabled.
-   * @default `true`
-   */
-  var enabledDiscordRPC:Bool;
-
-  /**
-   * Screenshot options
-   * @param shouldHideMouse Should the mouse be hidden when taking a screenshot? Default: `true`
-   * @param fancyPreview Show a fancy preview? Default: `true`
-   * @param previewOnSave Only show the fancy preview after a screenshot is saved? Default: `true`
-   */
-  var screenshot:
-    {
-      var shouldHideMouse:Bool;
-      var fancyPreview:Bool;
-      var previewOnSave:Bool;
-      @:optional var showButton:Bool;
-    };
-
-  var controls:
-    {
-      var p1:PlayerControlData;
-      var p2:PlayerControlData;
-    };
-}
-
-/**
- * An anonymous structure containing all the user's options and preferences, specific to the user's controls for different devices.
- */
-typedef PlayerControlData =
-{
-  var keyboard:SaveControlsData;
-  var gamepad:SaveControlsData;
-
-  /**
-   * Bindings saved for one kind of controller, keyed by its SDL GUID, so a second controller keeps its own layout.
-   */
-  var ?gamepadProfiles:Map<String, SaveControlsData>;
-}
-
+typedef RawSaveData = funkin.save.data.RawSaveData.RawSaveData;
+typedef SaveApiData = funkin.save.data.RawSaveData.SaveApiData;
+typedef SaveApiNewgroundsData = funkin.save.data.RawSaveData.SaveApiNewgroundsData;
+typedef SaveDataUnlocks = funkin.save.data.RawSaveData.SaveDataUnlocks;
+typedef SaveDataMods = funkin.save.data.RawSaveData.SaveDataMods;
+typedef SaveHighScoresData = funkin.save.data.SaveScoreData.SaveHighScoresData;
+typedef SaveScoreLevelsData = funkin.save.data.SaveScoreData.SaveScoreLevelsData;
+typedef SaveScoreSongsData = funkin.save.data.SaveScoreData.SaveScoreSongsData;
+typedef SaveScoreDifficultiesData = funkin.save.data.SaveScoreData.SaveScoreDifficultiesData;
+typedef SaveScoreData = funkin.save.data.SaveScoreData.SaveScoreData;
+typedef SaveScoreTallyData = funkin.save.data.SaveScoreData.SaveScoreTallyData;
+typedef SaveDataOptions = funkin.save.data.SaveDataOptions.SaveDataOptions;
+typedef PlayerControlData = funkin.save.data.SaveDataOptions.PlayerControlData;
 #if mobile
-/**
- * An anonymous structure containing all the user's options and preferences, specific to Mobile builds.
- */
-typedef SaveDataMobileOptions =
-{
-  /**
-   * If enabled, device will be able to sleep on its own.
-   * @default `false`
-   */
-  var screenTimeout:Bool;
-
-  /**
-   * If bought, the game will not show any ads.
-   * @default `false`
-   */
-  var noAds:Bool;
-
-  /**
-   * The render multiplier on mobile, see `funkin.Preferences.renderScale`.
-   * Null means the user has not picked one, so it is detected from the device specs.
-   * @default `null`
-   */
-  var renderScale:Null<Int>;
-
-  var invisibleHitbox:Bool;
-
-  @:optional
-  var hitboxOpacity:Null<Int>;
-
-  @:optional
-  var hitboxEffects:Null<Bool>;
-
-  @:optional
-  var hitboxLayout:Null<String>;
-
-  var invisiblePauseButton:Bool;
-
-  var chartEditorInPause:Bool;
-
-  var touchCursor:Bool;
-
-  var screenStyle:String;
-
-  @:optional
-  var tabletMode:Null<String>;
-}
+typedef SaveDataMobileOptions = funkin.save.data.SaveDataOptions.SaveDataMobileOptions;
 #end
-
-/**
- * An anonymous structure containing a specific player's bound keys.
- * Each key is an action name and each value is an array of keycodes.
- *
- * If a keybind is `null`, it needs to be reinitialized to the default.
- * If a keybind is `[]`, it is UNBOUND by the user and should not be rebound.
- */
-typedef SaveControlsData =
-{
-  /**
-   * Keybind for navigating in the menu.
-   * @default `Up Arrow`
-   */
-  var ?UI_UP:Array<Int>;
-
-  /**
-   * Keybind for navigating in the menu.
-   * @default `Left Arrow`
-   */
-  var ?UI_LEFT:Array<Int>;
-
-  /**
-   * Keybind for navigating in the menu.
-   * @default `Right Arrow`
-   */
-  var ?UI_RIGHT:Array<Int>;
-
-  /**
-   * Keybind for navigating in the menu.
-   * @default `Down Arrow`
-   */
-  var ?UI_DOWN:Array<Int>;
-
-  /**
-   * Keybind for hitting notes.
-   * @default `A` and `Left Arrow`
-   */
-  var ?NOTE_LEFT:Array<Int>;
-
-  /**
-   * Keybind for hitting notes.
-   * @default `W` and `Up Arrow`
-   */
-  var ?NOTE_UP:Array<Int>;
-
-  /**
-   * Keybind for hitting notes.
-   * @default `S` and `Down Arrow`
-   */
-  var ?NOTE_DOWN:Array<Int>;
-
-  /**
-   * Keybind for hitting notes.
-   * @default `D` and `Right Arrow`
-   */
-  var ?NOTE_RIGHT:Array<Int>;
-
-  /**
-   * Keybind for continue/OK in menus.
-   * @default `Enter` and `Space`
-   */
-  var ?ACCEPT:Array<Int>;
-
-  /**
-   * Keybind for back/cancel in menus.
-   * @default `Escape`
-   */
-  var ?BACK:Array<Int>;
-
-  /**
-   * Keybind for pausing the game.
-   * @default `Escape`
-   */
-  var ?PAUSE:Array<Int>;
-
-  /**
-   * Keybind for advancing cutscenes.
-   * @default `Z` and `Space` and `Enter`
-   */
-  var ?CUTSCENE_NEXT:Array<Int>;
-
-  /**
-   * Keybind for increasing volume.
-   * @default `Plus`
-   */
-  var ?VOLUME_UP:Array<Int>;
-
-  /**
-   * Keybind for decreasing volume.
-   * @default `Minus`
-   */
-  var ?VOLUME_DOWN:Array<Int>;
-
-  /**
-   * Keybind for muting/unmuting volume.
-   * @default `Zero`
-   */
-  var ?VOLUME_MUTE:Array<Int>;
-
-  /**
-   * Keybind for restarting a song.
-   * @default `R`
-   */
-  var ?RESET:Array<Int>;
-}
-
-/**
- * An anonymous structure containing all the user's options and preferences, specific to the Chart Editor.
- */
-typedef SaveDataChartEditorOptions =
-{
-  var ?editorSession:Dynamic;
-
-  /**
-   * Whether the Chart Editor created a backup the last time it closed.
-   * Prompt the user to load it, then set this back to `false`.
-   * @default `false`
-   */
-  var ?hasBackup:Bool;
-
-  /**
-   * Previous files opened in the Chart Editor.
-   * @default `[]`
-   */
-  var ?previousFiles:Array<String>;
-
-  /**
-   * Note snapping level in the Chart Editor.
-   * @default `3`
-   */
-  var ?noteQuant:Int;
-
-  /**
-   * Grid zoom level index in the Chart Editor.
-   * @default `6`
-   */
-  var ?zoomLevel:Int;
-
-  /**
-   * Live input style in the Chart Editor.
-   * @default `ChartEditorLiveInputStyle.NumberKeys`
-   */
-  var ?chartEditorLiveInputStyle:ChartEditorLiveInputStyle;
-
-  /**
-   * Where the waveform is placed in the Chart Editor.
-   * @default `ChartEditorWaveformPos.Overlay`
-   */
-  var ?chartEditorWaveformPos:ChartEditorWaveformPos;
-
-  /**
-   * Show one instrumental waveform instead of the two vocal waveforms in the Chart Editor.
-   * @default `false`
-   */
-  var ?showInstrumentalWaveform:Bool;
-
-  /**
-   * Filter applied to the waveform overlay in the Chart Editor.
-   * @default `ChartEditorWaveformFilter.None`
-   */
-  var ?waveformFilter:ChartEditorWaveformFilter;
-
-  /**
-   * Strength of the waveform overlay filter in the Chart Editor, from 0 to 1.
-   * @default `0.5`
-   */
-  var ?waveformFilterStrength:Float;
-
-  /**
-   * Theme in the Chart Editor.
-   * @default `ChartEditorTheme.Light`
-   */
-  var ?theme:ChartEditorTheme;
-
-  /**
-   * Downscroll in the Chart Editor.
-   * @default `false`
-   */
-  var ?downscroll:Bool;
-
-  /**
-   * Show Note Kind Indicator in the Chart Editor.
-   * @default `true`
-   */
-  var ?showNoteKinds:Bool;
-
-  /**
-   * Show the difficulty heatmap over the grid in the Chart Editor.
-   * @default `false`
-   */
-  var ?showDifficultyHeatmap:Bool;
-
-  /**
-   * Show a reflection under the characters in transparent preview windows in the Chart Editor.
-   * @default `true`
-   */
-  var ?showPreviewReflections:Bool;
-
-  /**
-   * Show a line on every beat in the Chart Editor.
-   * @default `true`
-   */
-  var ?showBeatLines:Bool;
-
-  /**
-   * Shade every other beat darker in the Chart Editor.
-   * @default `false`
-   */
-  var ?showBeatShading:Bool;
-
-  /**
-   * Show a dim line on every snap of the current note snap in the Chart Editor.
-   * @default `true`
-   */
-  var ?showSnapLines:Bool;
-
-  /**
-   * Show a line at the cursor's snap in the Chart Editor.
-   * @default `true`
-   */
-  var ?showCursorLine:Bool;
-
-  /**
-   * Lay out the Chart Editor grid by time, so BPM changes don't change the scroll speed.
-   * @default `false`
-   */
-  var ?constantScroll:Bool;
-
-  /**
-   * How fast the Chart Editor grid scrolls with constant scroll on.
-   * @default `1.0`
-   */
-  var ?constantScrollSpeed:Float;
-
-  /**
-   * How large the Chart Editor is drawn, compared to one game pixel per screen pixel.
-   * @default `1.45`
-   */
-  var ?uiScale:Float;
-
-  /**
-   * How opaque the grid backing is in the Chart Editor, from 0 to 1.
-   * @default `0.92`
-   */
-  var ?gridBackingAlpha:Float;
-
-  /**
-   * Show Subtitles in the Chart Editor.
-   * @default `true`
-   */
-  var ?showSubtitles:Bool;
-
-  /**
-   * Metronome volume in the Chart Editor.
-   * @default `1.0`
-   */
-  var ?metronomeVolume:Float;
-
-  /**
-   * Hitsound volume (player) in the Chart Editor.
-   * @default `1.0`
-   */
-  var ?hitsoundVolumePlayer:Float;
-
-  /**
-   * Hitsound volume (opponent) in the Chart Editor.
-   * @default `1.0`
-   */
-  var ?hitsoundVolumeOpponent:Float;
-
-  /**
-   * If true, playtest songs from the current position in the Chart Editor.
-   * @default `false`
-   */
-  var ?playtestStartTime:Bool;
-
-  /**
-   * If true, playtest songs with the current audio settings in the Chart Editor.
-   * @default `false`
-   */
-  var ?playtestAudioSettings:Bool;
-
-  /**
-   * If true, playtest songs will play the results screen on completion.
-   * @default `false`
-   */
-  var ?playtestResultsSettings:Bool;
-
-  /**
-   * If true, playtesting doesn't end the song when you run out of health.
-   * @default `false`
-   */
-  var ?playtestPracticeMode:Bool;
-
-  /**
-   * If true, the computer plays the chart when playtesting.
-   * @default `false`
-   */
-  var ?playtestBotPlayMode:Bool;
-
-  /**
-   * If true, scripts tied to the song run when playtesting.
-   * @default `true`
-   */
-  var ?playtestSongScripts:Bool;
-
-  /**
-   * How close notes must be, in steps, to be highlighted as stacked in the Chart Editor. `0` means exactly the same time.
-   * @default `0.0`
-   */
-  var ?stackedNoteThreshold:Float;
-
-  /**
-   * Theme music in the Chart Editor.
-   * @default `true`
-   */
-  var ?themeMusic:Bool;
-
-  /**
-   * Instrumental volume in the Chart Editor.
-   * @default `1.0`
-   */
-  var ?instVolume:Float;
-
-  /**
-   * Player voice volume in the Chart Editor.
-   * @default `1.0`
-   */
-  var ?playerVoiceVolume:Float;
-
-  /**
-   * Opponent voice volume in the Chart Editor.
-   * @default `1.0`
-   */
-  var ?opponentVoiceVolume:Float;
-
-  /**
-   * Playback speed in the Chart Editor.
-   * @default `1.0`
-   */
-  var ?playbackSpeed:Float;
-
-  /**
-   * The ids of the items hidden from the Chart Editor's bottom bar, picked by right clicking it.
-   * @default `['playbarStepNum', 'playbarSelectedNotes', 'playbarSpeed']`
-   */
-  var ?hiddenPlaybarItems:Array<String>;
-
-  /**
-   * Whether the volume mixer bar above the Chart Editor's bottom bar is shown.
-   * @default `false`
-   */
-  var ?showPlaybarMixer:Bool;
-}
-
-/**
- * An anonymous structure containing all the user's options and preferences, specific to the removed Stage Editor.
- * Only kept so older saves still parse.
- */
-typedef SaveDataStageEditorOptions =
-{
-  // a lot of these things were copied from savedatacharteditoroptions
-
-  /**
-   * Whether the Stage Editor created a backup the last time it closed.
-   * Prompt the user to load it, then set this back to `false`.
-   * @default `false`
-   */
-  var ?hasBackup:Bool;
-
-  /**
-   * Previous files opened in the Stage Editor.
-   * @default `[]`
-   */
-  var ?previousFiles:Array<String>;
-
-  /**
-   * The Step at which an Object or Character is moved.
-   * @default `1px`
-   */
-  var ?moveStep:String;
-
-  /**
-   * The Step at which an Object is rotated.
-   * @default `5`
-   */
-  var ?angleStep:Float;
-
-  /**
-   * Theme in the Stage Editor, either `Light` or `Dark`.
-   */
-  var ?theme:String;
-
-  /**
-   * The BF character ID used in testing stages.
-   * @default bf
-   */
-  var ?bfChar:String;
-
-  /**
-   * The GF character ID used in testing stages.
-   * @default gf
-   */
-  var ?gfChar:String;
-
-  /**
-   * The Dad character ID used in testing stages.
-   * @default dad
-   */
-  var ?dadChar:String;
-}
-
-/**
- * An anonymous structure containing all the user's options and preferences, specific to the Asset Editor.
- */
-typedef SaveDataAssetEditorOptions =
-{
-  /**
-   * Stage files opened or saved in the Asset Editor, newest first.
-   * @default `[]`
-   */
-  var ?previousStageFiles:Array<String>;
-
-  /**
-   * The size of the Stage Editor grid, in pixels.
-   * @default `32`
-   */
-  var ?gridSize:Int;
-
-  /**
-   * Whether dragged props snap to the grid.
-   * @default `false`
-   */
-  var ?snapToGrid:Bool;
-
-  /**
-   * Whether the grid is drawn over the stage.
-   * @default `false`
-   */
-  var ?showGrid:Bool;
-
-  /**
-   * Whether the galaxy is drawn behind the stage instead of the checkerboard.
-   * @default `true`
-   */
-  var ?galaxyBackground:Bool;
-}
-
-/**
- * An anonymous structure containing all the user's options and preferences, specific to the Camera Editor.
- */
-typedef SaveDataCameraEditorOptions =
-{
-  /**
-   * Whether the Camera Editor created a backup the last time it closed.
-   * Prompt the user to load it, then set this back to `false`.
-   * @default `false`
-   */
-  var ?hasBackup:Bool;
-
-  /**
-   * Previous files opened in the Camera Editor.
-   * @default `[]`
-   */
-  var ?previousFiles:Array<String>;
-
-  /**
-   * Theme in the Camera Editor.
-   * @default `ChartEditorTheme.Light`
-   */
-  var ?theme:ChartEditorTheme;
-
-  /**
-   * Whether the timeline zooms around the playhead rather than the cursor.
-   * @default `false`
-   */
-  var ?zoomToPlayhead:Bool;
-
-  /**
-   * Whether the camera preview is fitted to the viewport.
-   * @default `false`
-   */
-  var ?fitCameraToViewport:Bool;
-}
-
-typedef SaveDataQuickMenuOptions =
-{
-  /**
-   * Whether the user has been given the prompt for the 'tab' inactivity screen (as a tutorial) yet.
-   */
-  var ?firstRun:Bool;
-}
+typedef SaveControlsData = funkin.save.data.SaveDataOptions.SaveControlsData;
+typedef SaveDataChartEditorOptions = funkin.save.data.SaveEditorData.SaveDataChartEditorOptions;
+typedef SaveDataStageEditorOptions = funkin.save.data.SaveEditorData.SaveDataStageEditorOptions;
+typedef SaveDataAssetEditorOptions = funkin.save.data.SaveEditorData.SaveDataAssetEditorOptions;
+typedef SaveDataCameraEditorOptions = funkin.save.data.SaveEditorData.SaveDataCameraEditorOptions;
+typedef SaveDataQuickMenuOptions = funkin.save.data.SaveEditorData.SaveDataQuickMenuOptions;
+typedef SaveDataStats = funkin.save.data.SaveDataStats;

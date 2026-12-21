@@ -1,6 +1,6 @@
 package funkin.ui.options;
 
-import funkin.save.DiscordCloudSave;
+import funkin.save.cloud.DiscordCloudSave;
 import funkin.ui.Prompt.ButtonStyle;
 import funkin.ui.TextMenuList.TextMenuItem;
 

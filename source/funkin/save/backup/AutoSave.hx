@@ -1,7 +1,8 @@
-package funkin.save;
+package funkin.save.backup;
 
 import flixel.util.FlxSave;
 import flixel.util.FlxSignal.FlxTypedSignal;
+import funkin.save.Save;
 import haxe.Timer;
 
 typedef AutoSaveBackup =
@@ -88,6 +89,16 @@ class AutoSave
     return true;
   }
 
+  /**
+   * Treats the save as unchanged from now on, so the next check only writes real changes.
+   * Called after a different save is loaded.
+   */
+  public static function resetSignature():Void
+  {
+    lastSignature = signature();
+    lastCheck = Timer.stamp();
+  }
+
   public static function canSaveNow():Bool
   {
     final state = FlxG.state;
@@ -120,13 +131,45 @@ class AutoSave
     }
   }
 
-  public static function backupFolder():String
+  /**
+   * The folder backups of a save profile go to. The first profile keeps the old `backups` folder.
+   */
+  public static function backupFolder(?slot:Int):String
   {
     #if sys
-    return haxe.io.Path.join([lime.system.System.applicationStorageDirectory, 'backups']);
+    final profile:Int = slot ?? Save.currentSlot;
+    final root:String = haxe.io.Path.join([lime.system.System.applicationStorageDirectory, 'backups']);
+    return profile == Constants.BASE_SAVE_SLOT ? root : haxe.io.Path.join([root, 'profile-$profile']);
     #else
     return '';
     #end
+  }
+
+  /**
+   * Restores the newest backup that can be read into `slot`, for when the save there is damaged.
+   * Returns the restored save, or null when no backup works.
+   */
+  public static function recoverSlot(slot:Int):Null<Save>
+  {
+    #if sys
+    for (backup in listBackups(slot))
+    {
+      final data:Null<Dynamic> = Save.parseMultiSliceSave(lime.system.AtomicFile.getContent(backup.path));
+      if (data == null) continue;
+      try
+      {
+        FlxG.save.bind(Constants.SAVE_NAME + slot, Constants.SAVE_PATH);
+        FlxG.save.erase();
+        FlxG.save.bind(Constants.SAVE_NAME + slot, Constants.SAVE_PATH);
+        final restored:Save = funkin.save.migrator.SaveDataMigrator.migrate(data);
+        FlxG.save.mergeData(restored.data, true);
+        lastSignature = signature();
+        return restored;
+      }
+      catch (_:Dynamic) {}
+    }
+    #end
+    return null;
   }
 
   public static function writeBackup():Bool
@@ -164,11 +207,11 @@ class AutoSave
     #end
   }
 
-  public static function listBackups():Array<AutoSaveBackup>
+  public static function listBackups(?slot:Int):Array<AutoSaveBackup>
   {
     final result:Array<AutoSaveBackup> = [];
     #if sys
-    final folder:String = backupFolder();
+    final folder:String = backupFolder(slot);
     if (!sys.FileSystem.exists(folder)) return result;
     final pattern = ~/^autosave-([0-9]+)\.save$/;
     for (file in sys.FileSystem.readDirectory(folder))

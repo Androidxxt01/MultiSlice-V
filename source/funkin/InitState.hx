@@ -106,8 +106,9 @@ class InitState extends FlxState
 
       // Setup window events (like callbacks for onWindowClose) and fullscreen keybind setup
       WindowUtil.initWindowEvents();
-      funkin.save.AutoSave.init();
-      funkin.save.DiscordCloudSave.init();
+      funkin.save.backup.AutoSave.init();
+      funkin.save.stats.SaveStats.init();
+      funkin.save.cloud.DiscordCloudSave.init();
       funkin.util.DevMode.init();
       funkin.gamepad.GamepadSupport.init();
 

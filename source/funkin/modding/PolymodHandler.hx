@@ -1043,13 +1043,16 @@ class PolymodHandler
       'clearData',
       'saveToNewgrounds',
       'loadFromNewgrounds',
-      'debug_queryBadSaveData'
+      'debug_queryBadSaveData',
+      'switchSlot'
     ]);
     Polymod.blacklistImport('funkin.save.SaveSystem');
 
-    // `funkin.save.DiscordCloudSave` and `network.Community`
+    // `funkin.save.cloud.DiscordCloudSave` and `network.Community`
     // They hold the player's Discord session and can overwrite the cloud save.
-    Polymod.blacklistImport('funkin.save.DiscordCloudSave');
+    Polymod.blacklistImport('funkin.save.cloud.DiscordCloudSave');
+    Polymod.blacklistImport('funkin.save.io.SaveFile');
+    Polymod.blacklistImport('funkin.save.profile.SaveProfiles');
     Polymod.blacklistImport('network.Community');
 
     // `flixel.util.FlxSave`
