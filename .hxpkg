@@ -165,7 +165,7 @@
 			{
 				"name": "hxcpp",
 				"link": "https://github.com/MultiSliceCrew/hxcpp",
-				"branch": "f217f4ba01b37961e15a9ca267a6cec37ec813c3"
+				"branch": "909028b1493fc74174ea1be981dddedf06546966"
 			},
 			{
 				"name": "hxcpp-debug-server",
@@ -274,7 +274,7 @@
 			{
 				"name": "openfl",
 				"link": "https://github.com/MultiSliceCrew/openfl",
-				"branch": "4efc224c6c2c049e77ea350cafa2e181885dd1c2"
+				"branch": "1020e33d7267c3d17b8973a19adc9d960f56d96a"
 			},
 			{
 				"name": "polymod",
