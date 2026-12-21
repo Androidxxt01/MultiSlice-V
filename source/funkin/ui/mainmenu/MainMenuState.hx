@@ -962,9 +962,9 @@ class MainMenuState extends MusicBeatState
 
     final button:FlxSprite = new FlxSprite();
     button.frames = frames;
-    button.animation.addByIndices('idle', 'editorsPress', [0], '', 24, false);
-    button.animation.addByIndices('hold', 'editorsPress', [1, 2], '', 24, false);
-    button.animation.addByIndices('confirm', 'editorsPress', [3, 4, 5, 5, 5, 4], '', 24, false);
+    button.animation.addByPrefix('idle', 'idle0', 24, false);
+    button.animation.addByPrefix('hold', 'idle-hold', 24, false);
+    button.animation.addByPrefix('confirm', 'pressed', 24, false);
     button.animation.play('idle');
     button.antialiasing = true;
     button.setGraphicSize(Std.int(EDITOR_BUTTON_WIDTH));

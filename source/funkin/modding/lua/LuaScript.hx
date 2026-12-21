@@ -213,23 +213,29 @@ class LuaScript
 
   function readModule(name:String):Dynamic
   {
+    final found:Null<Array<String>> = findModule(name, ['.lua', '/init.lua']);
+    return found == null ? null : new LuaMulti([found[0], found[1]]);
+  }
+
+  function findModule(name:String, extensions:Array<String>):Null<Array<String>>
+  {
     if (moduleReader != null)
     {
       final custom:Null<String> = moduleReader(this, name);
-      if (custom != null) return new LuaMulti([custom, name]);
+      if (custom != null) return [custom, name];
     }
     final relative:String = name.replace('.', '/');
     final folder:String = haxe.io.Path.directory(path);
     final bases:Array<String> = [folder.length > 0 ? '$folder/$relative' : relative, 'assets/scripts/$relative', 'assets/$relative', 'assets/data/scripts/$relative'];
     for (base in bases)
     {
-      for (extension in ['.lua', '/init.lua'])
+      for (extension in extensions)
       {
         final candidate:String = base + extension;
         if (!openfl.utils.Assets.exists(candidate)) continue;
         try
         {
-          return new LuaMulti([openfl.utils.Assets.getText(candidate), candidate]);
+          return [openfl.utils.Assets.getText(candidate), candidate];
         }
         catch (e:Dynamic) {}
       }
@@ -414,6 +420,10 @@ class LuaScript
     final vm:hxluau.LuauState = new hxluau.LuauState(sandboxed, true);
     luau = vm;
     vm.chunkName = path;
+    vm.moduleLoader = function(name:String):Null<String> {
+      final found:Null<Array<String>> = findModule(name, ['.luau', '.lua', '/init.luau', '/init.lua']);
+      return found == null ? null : found[0];
+    };
     vm.onError = message -> reportError(message);
     vm.onPrint = text -> reportPrint([text]);
 
