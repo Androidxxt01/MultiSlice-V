@@ -1,12 +1,12 @@
 package funkin.graphics;
 
 import flixel.FlxG;
-import openfl.geom.Matrix;
 
 /**
  * Lowers the resolution the game draws at while the framerate is below the target, and raises it back
- * once it recovers. The game is drawn into a smaller texture and stretched to the window, which saves GPU time
- * on fill-heavy scenes. At full resolution nothing extra happens.
+ * once it recovers. It uses `FlxG.screen.renderScale`, which draws the game into a smaller texture and stretches it
+ * over the same part of the window, so letterboxing, tall screens and notches stay where they are.
+ * At full resolution nothing extra happens.
  */
 class DynamicResolution
 {
@@ -59,7 +59,6 @@ class DynamicResolution
   static var lowTime:Float = 0;
   static var highTime:Float = 0;
   static var lastStamp:Float = 0;
-  static final matrix:Matrix = new Matrix();
 
   /**
    * Starts it with the saved setting.
@@ -154,15 +153,11 @@ class DynamicResolution
   {
     final game = FlxG.game;
     if (game == null) return;
-    if (scale >= 0.999)
+    if (game.cacheAsBitmapMatrix != null)
     {
       game.cacheAsBitmapMatrix = null;
       game.cacheAsBitmap = false;
-      return;
     }
-    matrix.identity();
-    matrix.scale(scale, scale);
-    game.cacheAsBitmapMatrix = matrix;
-    game.cacheAsBitmap = true;
+    FlxG.screen.renderScale = scale;
   }
 }
