@@ -383,6 +383,18 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     {
       Preferences.subtitles = value;
     }, Preferences.subtitles);
+    #if (hxvlc || html5)
+    createPrefItemEnum('Video Quality', 'Quality of cutscenes and stage videos. Auto picks one for this device; Low is fastest.',
+      funkin.graphics.video.VideoSettings.QUALITY_CHOICES, (key:String, value:String) ->
+      {
+        Preferences.videoQuality = value;
+      }, keyOf(funkin.graphics.video.VideoSettings.QUALITY_CHOICES, Preferences.videoQuality, 'Auto'));
+    createPrefItemEnum('Video Audio Language', 'Language used by videos that have more than one audio track.',
+      funkin.graphics.video.VideoSettings.LANGUAGE_CHOICES, (key:String, value:String) ->
+      {
+        Preferences.videoAudioLanguage = value;
+      }, keyOf(funkin.graphics.video.VideoSettings.LANGUAGE_CHOICES, Preferences.videoAudioLanguage, 'Default'));
+    #end
     #if !mobile
     createPrefItemCheckbox('Pause on Unfocus', 'When enabled, the game automatically pauses when losing focus.', function(value:Bool):Void
     {
@@ -581,6 +593,13 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     preferenceDesc.push(prefDesc);
     preferenceNames.push(prefName);
     return item;
+  }
+
+  static function keyOf(choices:Map<String, String>, value:String, fallback:String):String
+  {
+    for (key => choice in choices)
+      if (choice == value) return key;
+    return fallback;
   }
 
   function describe(index:Int):String

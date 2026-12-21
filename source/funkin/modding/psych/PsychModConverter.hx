@@ -49,7 +49,7 @@ class PsychModConverter
       if (mount.isFile(MARKER_FILE)) ModIdClaims.registerMarker(mount.id, mount.getContent(MARKER_FILE));
     }
     final rootStorage:DirectoryStorage = new DirectoryStorage(modRoot);
-    if (rootStorage.isFile(MARKER_FILE)) ModIdClaims.registerMarker(funkin.modding.RootMod.DIR, rootStorage.getContent(MARKER_FILE));
+    if (rootStorage.isFile(MARKER_FILE)) ModIdClaims.registerMarker(funkin.modding.core.RootMod.DIR, rootStorage.getContent(MARKER_FILE));
   }
 
   public static function convertAll(modRoot:String):Void
@@ -63,7 +63,7 @@ class PsychModConverter
       convertSafely(entry, new DirectoryStorage(dir));
     }
     for (mount in ArchiveMods.mounts) convertSafely(mount.id, mount);
-    if (funkin.modding.RootMod.hasContent(modRoot)) convertSafely(funkin.modding.RootMod.DIR, new DirectoryStorage(modRoot));
+    if (funkin.modding.core.RootMod.hasContent(modRoot)) convertSafely(funkin.modding.core.RootMod.DIR, new DirectoryStorage(modRoot));
   }
 
   static function convertSafely(id:String, storage:ModStorage):Void
@@ -195,7 +195,7 @@ class PsychModConverter
     final readText = (relative:String) -> storage.isFile(relative) ? storage.getContent(relative) : null;
     final scopeImage = (path:String) ->
     {
-      if (!funkin.modding.ModScope.isolateAssets || path == null || path.length == 0) return path;
+      if (!funkin.modding.core.ModScope.isolateAssets || path == null || path.length == 0) return path;
       final own:Bool = storage.exists('images/$path.png') || storage.exists('images/$path/Animation.json') || storage.exists('images/$path/spritemap1.png');
       return own ? polymod.backends.PolymodAssetLibrary.SCOPE_MARK + id + '/' + path : path;
     };

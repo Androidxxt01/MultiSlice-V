@@ -1,5 +1,6 @@
-package funkin.modding;
+package funkin.modding.store;
 
+import funkin.modding.PolymodHandler;
 import flixel.util.FlxSave;
 import funkin.ui.gamebanana.GameBananaAPI;
 import funkin.ui.gamebanana.GameBananaLibrary;

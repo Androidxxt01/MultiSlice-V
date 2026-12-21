@@ -1,4 +1,4 @@
-package funkin.modding;
+package funkin.modding.store;
 
 import haxe.ds.StringMap;
 

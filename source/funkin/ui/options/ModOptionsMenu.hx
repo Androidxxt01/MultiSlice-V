@@ -1,7 +1,7 @@
 package funkin.ui.options;
 
-import funkin.modding.ModOptions;
-import funkin.modding.ModOptions.ModOptionDefinition;
+import funkin.modding.core.ModOptions;
+import funkin.modding.core.ModOptions.ModOptionDefinition;
 
 class ModOptionsMenu extends PreferencesMenu
 {

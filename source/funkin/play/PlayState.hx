@@ -1528,7 +1528,7 @@ class PlayState extends MusicBeatSubState
 
       previousDifficulty = currentDifficulty;
 
-      if (currentStage != null) funkin.modding.ScriptGuard.run(currentStage, 'a stage reset', currentStage.resetStage);
+      if (currentStage != null) funkin.modding.security.ScriptGuard.run(currentStage, 'a stage reset', currentStage.resetStage);
 
       dispatchEvent(retryEvent);
 
@@ -3453,7 +3453,7 @@ class PlayState extends MusicBeatSubState
     if (Preferences.legacyHud) return true;
     if (legacyHudDecided == null)
     {
-      legacyHudDecided = try funkin.modding.ModScope.isVSliceMod(funkin.modding.ModScope.songOwner(currentSong?.id)) catch (e:Dynamic) false;
+      legacyHudDecided = try funkin.modding.core.ModScope.isVSliceMod(funkin.modding.core.ModScope.songOwner(currentSong?.id)) catch (e:Dynamic) false;
     }
     return legacyHudDecided == true;
   }

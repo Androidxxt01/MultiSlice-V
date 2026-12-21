@@ -1,5 +1,7 @@
 package funkin.modding;
 
+import funkin.modding.core.ModOptions;
+import funkin.modding.core.CppiaScripts;
 import funkin.play.PlayState;
 import funkin.play.modchart.ModchartData;
 import funkin.play.modchart.ModchartData.ModchartEventData;

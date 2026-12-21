@@ -7,12 +7,7 @@ import flixel.math.FlxMath;
 import flixel.util.FlxColor;
 import flixel.addons.display.FlxRadialGauge;
 import funkin.ui.transition.Transition;
-#if html5
-import funkin.graphics.video.FlxVideo;
-#end
-#if hxvlc
-import funkin.graphics.video.FunkinVideoSprite;
-#end
+import funkin.graphics.video.FunkinVideo;
 #if FEATURE_TOUCH_CONTROLS
 import funkin.util.TouchUtil;
 #end
@@ -87,17 +82,7 @@ class AttractState extends MusicBeatState
       FlxG.sound.music = null;
     }
 
-    #if html5
-    var videoPath:AssetPath = getVideoPath();
-    trace('Playing web video ${videoPath}');
-    playVideoHTML5(videoPath);
-    #end
-
-    #if hxvlc
-    var videoPath:AssetPath = getVideoPath();
-    trace('Playing native video ${videoPath}');
-    playVideoNative(videoPath);
-    #end
+    playVideo(getVideoPath());
 
     pie = new FlxRadialGauge();
     pie.makeShapeGraphic(CIRCLE, 40, 20, FlxColor.WHITE);
@@ -121,64 +106,22 @@ class AttractState extends MusicBeatState
     return result;
   }
 
-  #if html5
-  var vid:FlxVideo;
+  var vid:Null<FunkinVideo> = null;
+  var ending:Bool = false;
 
-  function playVideoHTML5(assetPath:AssetPath):Void
+  function playVideo(assetPath:AssetPath):Void
   {
-    // Video displays OVER the FlxState.
-    vid = new FlxVideo(assetPath.toString());
-    if (vid != null)
+    final video:Null<FunkinVideo> = FunkinVideo.fromPath(assetPath, onAttractEnd);
+    if (video == null)
     {
-      vid.zIndex = 0;
-
-      vid.finishCallback = onAttractEnd;
-
-      add(vid);
+      FlxG.signals.postUpdate.addOnce(onAttractEnd);
+      return;
     }
-    else
-    {
-      trace('ALERT: Video is null! Could not play cutscene!');
-    }
+
+    video.zIndex = 0;
+    vid = video;
+    add(video);
   }
-  #end
-
-  #if hxvlc
-  var vid:FunkinVideoSprite;
-
-  function playVideoNative(assetPath:AssetPath):Void
-  {
-    // Video displays OVER the FlxState.
-    vid = new FunkinVideoSprite(0, 0);
-
-    if (vid != null)
-    {
-      vid.zIndex = 0;
-      vid.active = false;
-      vid.bitmap.onEncounteredError.add(function(msg:String):Void
-      {
-        trace('[VLC] Encountered an error: $msg');
-
-        onAttractEnd();
-      });
-      vid.bitmap.onEndReached.add(onAttractEnd);
-      vid.bitmap.onVideoFormatSetup.add(() ->
-      {
-        vid.setGraphicSize(FlxG.initialWidth, FlxG.initialHeight);
-        vid.updateHitbox();
-        vid.screenCenter();
-      });
-
-      add(vid);
-
-      if (vid.load(assetPath.toString())) vid.play();
-    }
-    else
-    {
-      trace('ALERT: Video is null! Could not play cutscene!');
-    }
-  }
-  #end
 
   override public function update(elapsed:Float):Void
   {
@@ -213,25 +156,17 @@ class AttractState extends MusicBeatState
    */
   function onAttractEnd():Void
   {
-    #if html5
-    if (vid != null)
-    {
-      remove(vid);
-    }
-    #end
+    if (ending) return;
+    ending = true;
 
-    #if hxvlc
-    if (vid != null)
-    {
-      vid.stop();
-      remove(vid);
-    }
-    #end
-
-    #if (html5 || hxvlc)
-    vid.destroy();
+    final video:Null<FunkinVideo> = vid;
     vid = null;
-    #end
+    if (video != null)
+    {
+      video.pausePlayback();
+      remove(video);
+      video.destroy();
+    }
 
     Transition.switchState(() -> new TitleState(), {
       assetQuery: TitleState.queryAssets,

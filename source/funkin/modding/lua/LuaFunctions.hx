@@ -1099,7 +1099,7 @@ class LuaFunctions
   public static function imageKey(key:String, ?owner:String):String
   {
     final resolved:String = caseImageKey(key);
-    return owner == null ? resolved : funkin.modding.ModScope.scopeImage(resolved, owner);
+    return owner == null ? resolved : funkin.modding.core.ModScope.scopeImage(resolved, owner);
   }
 
   static function caseImageKey(key:String):String

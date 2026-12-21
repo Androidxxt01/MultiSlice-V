@@ -1711,6 +1711,16 @@ typedef SaveDataOptions =
   var ?dynamicResolution:Bool;
 
   /**
+   * Video quality preset: `auto`, `low`, `balanced`, `high` or `ultra`.
+   */
+  var ?videoQuality:String;
+
+  /**
+   * Preferred audio language of videos with several audio tracks. Empty for the video's default.
+   */
+  var ?videoAudioLanguage:String;
+
+  /**
    * The quality preset picked by the automatic detection on the first launch, or `null` if it never ran.
    */
   var ?detectedQuality:String;

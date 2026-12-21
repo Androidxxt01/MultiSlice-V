@@ -63,6 +63,8 @@ class VideoCutscene extends Cutscene
   public var subtitles(default, null):Null<Subtitles>;
 
   var fallbackSprite:Null<FunkinSprite> = null;
+  var prepared:Null<IPlatformVideo> = null;
+  var preparedIndex:Int = -1;
   var fallbackTimer:Float = -1;
   var cutscenePaused:Bool = false;
   var started:Bool = false;
@@ -163,7 +165,7 @@ class VideoCutscene extends Cutscene
     currentIndex = index;
     final entry:AssetPath = entries[index];
 
-    final loaded:Null<IPlatformVideo> = Videos.load(entry, onEntryFinished, true);
+    final loaded:Null<IPlatformVideo> = takePrepared(index) ?? Videos.load(entry, onEntryFinished, true);
     if (loaded == null)
     {
       showFallback(entry);
@@ -207,7 +209,45 @@ class VideoCutscene extends Cutscene
     }
     add(controls);
 
-    if (index + 1 < entries.length) Videos.preload(entries[index + 1]);
+    if (index + 1 < entries.length) prepareEntry(index + 1);
+  }
+
+  function prepareEntry(index:Int):Void
+  {
+    releasePrepared();
+    final next:Null<IPlatformVideo> = Videos.load(entries[index], onEntryFinished, true);
+    if (next == null) return;
+    next.hideBitmap();
+    prepared = next;
+    preparedIndex = index;
+  }
+
+  function takePrepared(index:Int):Null<IPlatformVideo>
+  {
+    if (prepared == null || preparedIndex != index)
+    {
+      releasePrepared();
+      return null;
+    }
+
+    final result:IPlatformVideo = prepared;
+    prepared = null;
+    preparedIndex = -1;
+    return result;
+  }
+
+  function releasePrepared():Void
+  {
+    final old:Null<IPlatformVideo> = prepared;
+    prepared = null;
+    preparedIndex = -1;
+    if (old != null) old.getVideoSprite().destroy();
+  }
+
+  override public function destroy():Void
+  {
+    releasePrepared();
+    super.destroy();
   }
 
   function startEntry():Void

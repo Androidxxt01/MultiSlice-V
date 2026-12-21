@@ -1353,16 +1353,16 @@ class ModMenuState extends MusicBeatState
   function isTrustBlocked(item:Null<ModMenuItem>):Bool
   {
     final modId:Null<String> = item?.getModId();
-    return modId != null && funkin.modding.ModSecurity.getTrust(modId) == BLOCKED;
+    return modId != null && funkin.modding.security.ModSecurity.getTrust(modId) == BLOCKED;
   }
 
   function toggleTrust(item:Null<ModMenuItem>):Void
   {
     if (item == null) return;
     final modId:Null<String> = item.getModId();
-    if (modId == null || funkin.modding.ModSecurity.getTrust(modId) != BLOCKED) return;
-    final trusted:Bool = !funkin.modding.ModSecurity.isUserTrusted(modId);
-    funkin.modding.ModSecurity.setUserTrusted(modId, trusted);
+    if (modId == null || funkin.modding.security.ModSecurity.getTrust(modId) != BLOCKED) return;
+    final trusted:Bool = !funkin.modding.security.ModSecurity.isUserTrusted(modId);
+    funkin.modding.security.ModSecurity.setUserTrusted(modId, trusted);
     item.refreshSecurity();
     funkin.util.logging.AntiCrash.notify(trusted ? 'You allowed $modId to run. Only do this if you trust whoever made it.' : '$modId is blocked again.');
   }
@@ -1897,6 +1897,7 @@ class ModMenuState extends MusicBeatState
 
   function applyModlist():Void
   {
+    warnIfRestartNeeded();
     lists.applyToPolymod();
 
     buttonDone.visible = false;
@@ -1916,6 +1917,24 @@ class ModMenuState extends MusicBeatState
       transition: None,
       shouldPurgeCache: false
     });
+  }
+
+  function warnIfRestartNeeded():Void
+  {
+    final before:Array<String> = [for (mod in PolymodHandler.getEnabledMods()) mod.id];
+    final after:Array<String> = lists.getEnabledModIds();
+    final plan:polymod.mods.ModResolver.ModPlan = {
+      enabled: after,
+      added: [for (id in after) if (!before.contains(id)) id],
+      removed: [for (id in before) if (!after.contains(id)) id],
+      problems: [],
+      ok: true
+    };
+
+    final result = polymod.mods.ModLiveSwitch.check(plan, PolymodHandler.getAllModsIncludingIncompatible());
+    if (result.live) return;
+
+    funkin.util.logging.AntiCrash.notifyLater('Restart the game to finish turning these mods on or off:\n' + result.reasons.join('\n'));
   }
 
   // HELPERS //
@@ -1973,7 +1992,7 @@ class ModMenuState extends MusicBeatState
     });
     if (isTrustBlocked(item))
     {
-      final trusted:Bool = funkin.modding.ModSecurity.isUserTrusted(item.getModId());
+      final trusted:Bool = funkin.modding.security.ModSecurity.isUserTrusted(item.getModId());
       actions.push({
         label: trusted ? 'Block scripts again' : 'Allow scripts',
         detail: trusted ? null : 'Only for mods you trust',

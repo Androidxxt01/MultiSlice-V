@@ -55,7 +55,7 @@ class LuaScript
     if (!ownerResolved)
     {
       ownerResolved = true;
-      ownerCache = funkin.modding.ModScope.ownerOf(path);
+      ownerCache = funkin.modding.core.ModScope.ownerOf(path);
     }
     return ownerCache;
   }

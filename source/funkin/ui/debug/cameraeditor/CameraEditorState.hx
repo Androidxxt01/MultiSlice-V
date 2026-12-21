@@ -1694,7 +1694,7 @@ class CameraEditorState extends UIState implements ConsoleClass
     buildChar(bf, BF);
     buildChar(dad, DAD);
 
-    funkin.modding.ScriptGuard.run(currentStage, 'a stage reset', currentStage.resetStage);
+    funkin.modding.security.ScriptGuard.run(currentStage, 'a stage reset', currentStage.resetStage);
     currentStage.refresh();
 
     if (!fitCameraToViewport)

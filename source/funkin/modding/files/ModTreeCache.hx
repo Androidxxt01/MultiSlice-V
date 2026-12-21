@@ -1,4 +1,4 @@
-package funkin.modding;
+package funkin.modding.files;
 
 #if sys
 import haxe.io.Path;

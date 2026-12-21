@@ -170,8 +170,8 @@ class DebugTools
     #if sys
     Debug.command('livereload', args ->
     {
-      if (args.length > 0 && (args[0] == 'on' || args[0] == 'off')) funkin.modding.ModLiveReload.enabled = args[0] == 'on';
-      return funkin.modding.ModLiveReload.report();
+      if (args.length > 0 && (args[0] == 'on' || args[0] == 'off')) funkin.modding.files.ModLiveReload.enabled = args[0] == 'on';
+      return funkin.modding.files.ModLiveReload.report();
     }, 'Watches mod folders and applies image and Lua changes while you play, ON or OFF to toggle it');
     Debug.command('modexport', args ->
     {
@@ -305,12 +305,12 @@ class DebugTools
     {
       if (args.length > 0 && args[0] == 'auto')
       {
-        if (args.length > 1) funkin.modding.ModUpdates.autoCheck = args[1] == 'on';
-        return 'daily check ' + (funkin.modding.ModUpdates.autoCheck ? 'on' : 'off');
+        if (args.length > 1) funkin.modding.store.ModUpdates.autoCheck = args[1] == 'on';
+        return 'daily check ' + (funkin.modding.store.ModUpdates.autoCheck ? 'on' : 'off');
       }
-      if (args.length > 0 && args[0] == 'show') return funkin.modding.ModUpdates.report();
-      funkin.modding.ModUpdates.check();
-      return 'checking ${[for (id in funkin.modding.ModUpdates.sources().keys()) id].length} GameBanana mods and ${funkin.modding.ModUpdates.directSources().length} with an updateUrl, use modupdates show for the list';
+      if (args.length > 0 && args[0] == 'show') return funkin.modding.store.ModUpdates.report();
+      funkin.modding.store.ModUpdates.check();
+      return 'checking ${[for (id in funkin.modding.store.ModUpdates.sources().keys()) id].length} GameBanana mods and ${funkin.modding.store.ModUpdates.directSources().length} with an updateUrl, use modupdates show for the list';
     }, 'Checks GameBanana and the updateUrl of installed mods for newer versions, SHOW for the last result, AUTO ON or OFF for the daily check');
     Debug.command('modperms', args ->
     {

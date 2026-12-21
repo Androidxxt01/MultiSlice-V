@@ -1,4 +1,4 @@
-package funkin.modding;
+package funkin.modding.core;
 
 import funkin.util.JsonUtil;
 import haxe.Json;

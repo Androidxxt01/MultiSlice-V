@@ -116,7 +116,7 @@ class MultiScriptManager
       folders.push('data/songs/$songId/scripts');
     }
     if (stageId != '') folders.push('scripts/stages/$stageId');
-    for (path in funkin.modding.ModScope.filterGlobalScripts(listScriptPaths(folders), songId)) load(path);
+    for (path in funkin.modding.core.ModScope.filterGlobalScripts(listScriptPaths(folders), songId)) load(path);
   }
 
   public function load(path:String):Null<MultiScript>

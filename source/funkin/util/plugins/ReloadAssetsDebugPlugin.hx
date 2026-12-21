@@ -109,14 +109,14 @@ class ReloadAssetsDebugPlugin extends FlxBasic
     {
       @:nullSafety(Off)
       var clsName:Null<String> = Type.getClassName(Type.getClass(state));
-      if (clsName != null && funkin.modding.CppiaScripts.exists(clsName))
+      if (clsName != null && funkin.modding.core.CppiaScripts.exists(clsName))
       {
         trace('Hot-reloading compiled state: ' + clsName);
         if (Std.isOfType(state, MusicBeatState) || Std.isOfType(state, MusicBeatSubState)) state.onPreHotReload();
         hotReloadParams = {
           targetState: () ->
           {
-            var newState:Null<FlxState> = funkin.modding.CppiaScripts.exists(clsName) ? cast funkin.modding.CppiaScripts.create(clsName) : null;
+            var newState:Null<FlxState> = funkin.modding.core.CppiaScripts.exists(clsName) ? cast funkin.modding.core.CppiaScripts.create(clsName) : null;
             if (newState == null) return new funkin.ui.mainmenu.MainMenuState();
             return newState;
           }

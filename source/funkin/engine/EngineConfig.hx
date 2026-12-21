@@ -132,7 +132,7 @@ class EngineConfig
    */
   public static final OPTION_NAMES:Array<String> = [
     'Language', 'Naughtyness', 'Downscroll', 'Middlescroll', 'Opponent Notes', 'Ghost Tapping', 'Modcharts', 'Hitsound Volume', 'Music Volume',
-    'Vocals Volume', 'SFX Volume', 'Disable Reset Key', 'Stick Dead Zone', 'Stick Diagonals', 'Bluetooth Controllers', 'Subtitles', 'Pause on Unfocus',
+    'Vocals Volume', 'SFX Volume', 'Disable Reset Key', 'Stick Dead Zone', 'Stick Diagonals', 'Bluetooth Controllers', 'Subtitles', 'Video Quality', 'Video Audio Language', 'Pause on Unfocus',
     'Launch in Fullscreen', 'Discord RPC', 'VSync', 'Low Latency', 'Unlocked Framerate',
     'FPS', 'Low Quality', 'Shaders', 'Antialiasing', 'Renderer', 'Resolution', 'Debug Display', 'Debug Display BG', 'FPS Boost', 'Note Splashes',
     'Splash Opacity', 'Hold Covers', 'Strumline Background', 'Hide HUD', 'Health Bar Opacity', 'Icon Bop', 'Legacy HUD', 'Score Zoom', 'Rating Popups',

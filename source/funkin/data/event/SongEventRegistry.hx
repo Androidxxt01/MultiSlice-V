@@ -365,7 +365,7 @@ class SongEventRegistry
     var event:Null<SongEvent> = getEvent(id);
     if (event == null) return null;
 
-    return funkin.modding.ScriptGuard.get(event, 'a request for the "$id" event schema', event.getEventSchema, null);
+    return funkin.modding.security.ScriptGuard.get(event, 'a request for the "$id" event schema', event.getEventSchema, null);
   }
 
   static function clearEventCache():Void
@@ -384,7 +384,7 @@ class SongEventRegistry
 
     if (eventHandler != null)
     {
-      funkin.modding.ScriptGuard.run(eventHandler, 'the "${data.eventKind}" song event', () -> eventHandler.handleEvent(data));
+      funkin.modding.security.ScriptGuard.run(eventHandler, 'the "${data.eventKind}" song event', () -> eventHandler.handleEvent(data));
     }
     else
     {

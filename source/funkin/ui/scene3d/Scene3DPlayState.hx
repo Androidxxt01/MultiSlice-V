@@ -125,7 +125,7 @@ class Scene3DPlayState extends FlxState
     }
     if (game == null) return;
     game.state = this;
-    funkin.modding.ScriptGuard.run(game, 'a 3D game start', game.onCreate);
+    funkin.modding.security.ScriptGuard.run(game, 'a 3D game start', game.onCreate);
   }
 
   public function refreshScene():Void
@@ -144,7 +144,7 @@ class Scene3DPlayState extends FlxState
 
   override public function update(elapsed:Float):Void
   {
-    if (game != null) funkin.modding.ScriptGuard.run(game, 'a 3D game update', () -> game.onUpdate(elapsed));
+    if (game != null) funkin.modding.security.ScriptGuard.run(game, 'a 3D game update', () -> game.onUpdate(elapsed));
     if (dirty)
     {
       dirty = false;
@@ -156,7 +156,7 @@ class Scene3DPlayState extends FlxState
     if (mode == 'orbit' && camera3D != null) updateOrbit();
     #end
     super.update(elapsed);
-    if (game != null) funkin.modding.ScriptGuard.run(game, 'a 3D game update', () -> game.onPostUpdate(elapsed));
+    if (game != null) funkin.modding.security.ScriptGuard.run(game, 'a 3D game update', () -> game.onPostUpdate(elapsed));
     if (FlxG.keys.justPressed.ESCAPE #if android || FlxG.android.justReleased.BACK #end) exit(false);
   }
 
@@ -182,7 +182,7 @@ class Scene3DPlayState extends FlxState
     if (!force && game != null)
     {
       var allowed:Bool = true;
-      funkin.modding.ScriptGuard.run(game, 'a 3D game exit', () -> allowed = game.onExit());
+      funkin.modding.security.ScriptGuard.run(game, 'a 3D game exit', () -> allowed = game.onExit());
       if (!allowed) return;
     }
     leaving = true;
@@ -194,7 +194,7 @@ class Scene3DPlayState extends FlxState
 
   override public function destroy():Void
   {
-    if (game != null) funkin.modding.ScriptGuard.run(game, 'a 3D game end', game.onDestroy);
+    if (game != null) funkin.modding.security.ScriptGuard.run(game, 'a 3D game end', game.onDestroy);
     game = null;
     #if FEATURE_FOXLITE
     instance?.destroy();

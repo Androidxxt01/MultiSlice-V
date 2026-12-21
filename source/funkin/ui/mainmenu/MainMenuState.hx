@@ -670,8 +670,8 @@ class MainMenuState extends MusicBeatState
         };
       case 'state': () ->
         {
-          final isCompiled:Bool = funkin.modding.CppiaScripts.exists(value);
-          final state:Null<MusicBeatState> = isCompiled ? cast funkin.modding.CppiaScripts.create(value) : MusicBeatState.scriptInit(value);
+          final isCompiled:Bool = funkin.modding.core.CppiaScripts.exists(value);
+          final state:Null<MusicBeatState> = isCompiled ? cast funkin.modding.core.CppiaScripts.create(value) : MusicBeatState.scriptInit(value);
           if (state != null) startExitState(() -> state);
           else
             uiStateMachine.transition(Idle);

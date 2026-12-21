@@ -24,21 +24,21 @@ class DirectoryStorage implements ModStorage
   public function exists(path:String):Bool
   {
     final target:String = full(path);
-    return funkin.modding.ModTreeCache.exists(target, true) ?? FileSystem.exists(target);
+    return funkin.modding.files.ModTreeCache.exists(target, true) ?? FileSystem.exists(target);
   }
 
   public function isFile(path:String):Bool
   {
     final target:String = full(path);
-    final cached:Null<Bool> = funkin.modding.ModTreeCache.exists(target, true);
-    if (cached != null) return cached && funkin.modding.ModTreeCache.isDirectory(target, true) != true;
+    final cached:Null<Bool> = funkin.modding.files.ModTreeCache.exists(target, true);
+    if (cached != null) return cached && funkin.modding.files.ModTreeCache.isDirectory(target, true) != true;
     return FileSystem.exists(target) && !FileSystem.isDirectory(target);
   }
 
   public function isDirectory(path:String):Bool
   {
     final target:String = full(path);
-    final cached:Null<Bool> = funkin.modding.ModTreeCache.isDirectory(target, true);
+    final cached:Null<Bool> = funkin.modding.files.ModTreeCache.isDirectory(target, true);
     if (cached != null) return cached;
     return FileSystem.exists(target) && FileSystem.isDirectory(target);
   }
@@ -46,7 +46,7 @@ class DirectoryStorage implements ModStorage
   public function readDirectory(path:String):Array<String>
   {
     if (!isDirectory(path)) return [];
-    return funkin.modding.ModTreeCache.readDirectory(full(path), true) ?? FileSystem.readDirectory(full(path));
+    return funkin.modding.files.ModTreeCache.readDirectory(full(path), true) ?? FileSystem.readDirectory(full(path));
   }
 
   public function getContent(path:String):Null<String>
@@ -74,7 +74,7 @@ class DirectoryStorage implements ModStorage
     if (!FileSystem.exists(target) || File.getContent(target) != content)
     {
       File.saveContent(target, content);
-      funkin.modding.ModTreeCache.notifyChanged(target);
+      funkin.modding.files.ModTreeCache.notifyChanged(target);
     }
   }
 
@@ -83,7 +83,7 @@ class DirectoryStorage implements ModStorage
     if (isFile(path))
     {
       FileSystem.deleteFile(full(path));
-      funkin.modding.ModTreeCache.notifyChanged(full(path));
+      funkin.modding.files.ModTreeCache.notifyChanged(full(path));
     }
   }
 

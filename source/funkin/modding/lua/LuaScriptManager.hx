@@ -160,7 +160,7 @@ class LuaScriptManager
       for (name in usedEventNames()) addUnique(paths, 'assets/custom_events/$name$extension');
       for (name in usedNoteTypes()) addUnique(paths, 'assets/custom_notetypes/$name$extension');
     }
-    for (path in funkin.modding.ModScope.filterGlobalScripts(paths, songId)) load(path);
+    for (path in funkin.modding.core.ModScope.filterGlobalScripts(paths, songId)) load(path);
 
     final hxPaths:Array<String> = listScriptPaths(folders, HSCRIPT_EXTENSIONS);
     for (extension in HSCRIPT_EXTENSIONS)
@@ -173,7 +173,7 @@ class LuaScriptManager
       for (name in usedNoteTypes()) addUnique(hxPaths, 'assets/${funkin.modding.nightmarevision.NightmareVisionMod.NOTETYPE_FOLDER}/$name$extension');
       for (id in characterIds()) addUnique(hxPaths, 'assets/${funkin.modding.nightmarevision.NightmareVisionMod.CHARACTER_FOLDER}/$id$extension');
     }
-    for (path in funkin.modding.ModScope.filterGlobalScripts(hxPaths, songId)) loadHScript(path);
+    for (path in funkin.modding.core.ModScope.filterGlobalScripts(hxPaths, songId)) loadHScript(path);
     if ((scripts.length > 0 || hscripts.length > 0) && psychHud == null) psychHud = new funkin.modding.psych.PsychHud.PsychHud(game);
   }
 

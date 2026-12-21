@@ -223,8 +223,8 @@ class OptionsState extends MusicBeatState
     if (targetState != null)
     {
       funkin.ui.quickpanel.QuickPanelState.stopMusic();
-      var isCompiled:Bool = funkin.modding.CppiaScripts.exists(targetState);
-      var state:MusicBeatState = isCompiled ? cast funkin.modding.CppiaScripts.create(targetState) : MusicBeatState.scriptInit(targetState);
+      var isCompiled:Bool = funkin.modding.core.CppiaScripts.exists(targetState);
+      var state:MusicBeatState = isCompiled ? cast funkin.modding.core.CppiaScripts.create(targetState) : MusicBeatState.scriptInit(targetState);
       var queryAssetsFunc = MusicBeatState.scriptStaticHasFunc(
         targetState,
         "queryAssets"

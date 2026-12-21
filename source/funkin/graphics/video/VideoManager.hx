@@ -58,6 +58,7 @@ class VideoManager
     @:privateAccess if (options?.blend != null) sprite.blend = openfl.display.BlendMode.fromString(options.blend);
     if (options?.chromaKey != null) sprite.shader = new ChromaKeyShader(options.chromaKey);
 
+    video.setPauseWhenHidden(options?.pauseWhenHidden ?? (layer == STAGE));
     video.setVideoLoop(options?.loop ?? false);
     video.setVideoVolume(options?.muted == true ? 0 : (options?.volume ?? 1));
 
@@ -303,4 +304,9 @@ typedef GameplayVideoOptions =
    * Color removed with a chroma key, like `0xFF00FF00` for a green screen.
    */
   var ?chromaKey:Int;
+
+  /**
+   * Pause the video while it is off screen or invisible. Default `true` on the stage layer.
+   */
+  var ?pauseWhenHidden:Bool;
 }

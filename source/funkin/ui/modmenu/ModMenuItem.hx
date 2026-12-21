@@ -626,22 +626,22 @@ class ModMenuItem extends FunkinSpriteGroup
   {
     final modId:Null<String> = getModId();
     if (modId == null || descriptionText == null) return;
-    if (mod != null && funkin.modding.ModSecurity.getReport(modId) == null)
+    if (mod != null && funkin.modding.security.ModSecurity.getReport(modId) == null)
     {
       try
       {
-        funkin.modding.ModSecurity.scanMod(modId, mod.modPath);
+        funkin.modding.security.ModSecurity.scanMod(modId, mod.modPath);
       }
       catch (e:Dynamic) {}
     }
-    final trust:funkin.modding.ModSecurity.ModTrust = funkin.modding.ModSecurity.getTrust(modId);
+    final trust:funkin.modding.security.ModSecurity.ModTrust = funkin.modding.security.ModSecurity.getTrust(modId);
     if (trust == TRUSTED) return;
     final base:String = getModDescription();
-    final userTrusted:Bool = funkin.modding.ModSecurity.isUserTrusted(modId);
+    final userTrusted:Bool = funkin.modding.security.ModSecurity.isUserTrusted(modId);
     final note:String = switch (trust)
     {
       case BLOCKED: userTrusted ? '[ALLOWED, RISKY] Press T to block it again.' : '[BLOCKED BY MOD SECURITY] Press T to allow it if you trust it.';
-      default: '[CAUTION] ' + funkin.modding.ModSecurity.describe(modId);
+      default: '[CAUTION] ' + funkin.modding.security.ModSecurity.describe(modId);
     }
     descriptionText.text = '$note\n$base';
     if (trust == BLOCKED && !userTrusted && modIcon != null) modIcon.localAlpha = INCOMPATIBLE_ICON_ALPHA;

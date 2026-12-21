@@ -1,5 +1,17 @@
 package funkin.modding;
 
+import funkin.modding.core.ModOptions;
+import funkin.modding.core.ModScope;
+import funkin.modding.core.RootMod;
+import funkin.modding.core.ModJsonFormat;
+import funkin.modding.core.PolymodErrorHandler;
+import funkin.modding.files.ModFileSystem;
+import funkin.modding.files.ModTreeCache;
+#if sys
+import funkin.modding.files.ModLiveReload;
+#end
+import funkin.modding.security.ModSecurity;
+import funkin.modding.store.ModUpdates;
 import funkin.data.character.CharacterRegistry;
 import funkin.assets.Assets.AssetType;
 import funkin.assets.Paths.AssetPath;
@@ -29,7 +41,7 @@ import polymod.PolymodConfig;
 import polymod.format.ParseRules.TextFileFormat;
 import thx.semver.VersionRule;
 #if sys
-import funkin.modding.ModFileSystem as PolymodFileSystem;
+import funkin.modding.files.ModFileSystem as PolymodFileSystem;
 #else
 import polymod.fs.MemoryZipFileSystem as PolymodFileSystem;
 #end
@@ -338,7 +350,7 @@ class PolymodHandler
     funkin.play.components.IconPaths.clearCache();
 
     // The scripts that were stopped by an error are gone now, so let the new ones run.
-    funkin.modding.ScriptGuard.clear();
+    funkin.modding.security.ScriptGuard.clear();
     ModScope.clearCache();
     MultiSlice.resetScriptState();
     funkin.modding.codename.CodenameStateScripts.CodenameGlobalScript.invalidate();
@@ -600,7 +612,7 @@ class PolymodHandler
       flixel.FlxG,
       funkin.modding.MultiSlice,
       funkin.util.JsonUtil,
-      funkin.modding.ModOptions,
+      funkin.modding.core.ModOptions,
       flixel.FlxCamera,
       funkin.play.character.BaseCharacter,
       funkin.play.stage.Stage,
@@ -622,6 +634,8 @@ class PolymodHandler
       funkin.audio.effects.AudioEffects,
       funkin.audio.music.MusicPlaylists,
       funkin.graphics.video.Videos,
+      funkin.graphics.video.FunkinVideo,
+      funkin.graphics.video.VideoSettings,
       funkin.graphics.video.VideoManager,
       funkin.graphics.video.VideoTexture,
       funkin.graphics.shaders.ChromaKeyShader,
@@ -735,6 +749,21 @@ class PolymodHandler
   static function buildCompatAliases():Void
   {
     // Older paths for certain classes.
+    Polymod.addImportAlias('funkin.modding.ModOptions', funkin.modding.core.ModOptions);
+    Polymod.addImportAlias('funkin.modding.ModScope', funkin.modding.core.ModScope);
+    Polymod.addImportAlias('funkin.modding.RootMod', funkin.modding.core.RootMod);
+    Polymod.addImportAlias('funkin.modding.ModJsonFormat', funkin.modding.core.ModJsonFormat);
+    Polymod.addImportAlias('funkin.modding.PolymodErrorHandler', funkin.modding.core.PolymodErrorHandler);
+    Polymod.addImportAlias('funkin.modding.CppiaScripts', funkin.modding.core.CppiaScripts);
+    Polymod.addImportAlias('funkin.modding.ModFileSystem', funkin.modding.files.ModFileSystem);
+    Polymod.addImportAlias('funkin.modding.ModTreeCache', funkin.modding.files.ModTreeCache);
+    #if sys
+    Polymod.addImportAlias('funkin.modding.ModLiveReload', funkin.modding.files.ModLiveReload);
+    #end
+    Polymod.addImportAlias('funkin.modding.ModSecurity', funkin.modding.security.ModSecurity);
+    Polymod.addImportAlias('funkin.modding.ScriptGuard', funkin.modding.security.ScriptGuard);
+    Polymod.addImportAlias('funkin.modding.ModStore', funkin.modding.store.ModStore);
+    Polymod.addImportAlias('funkin.modding.ModUpdates', funkin.modding.store.ModUpdates);
     Polymod.addImportAlias('funkin.assets.FunkinAssetCache', funkin.assets.cache.FunkinAssetCache);
     Polymod.addImportAlias('funkin.assets.FunkinBitmapFrontend', funkin.assets.cache.FunkinBitmapFrontend);
     Polymod.addImportAlias('funkin.assets.PathRedirects', funkin.assets.paths.PathRedirects);

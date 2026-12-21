@@ -1,11 +1,6 @@
 package funkin.ui.charSelect;
 
-#if html5
-import funkin.graphics.video.FlxVideo;
-#end
-#if hxvlc
-import funkin.graphics.video.FunkinVideoSprite;
-#end
+import funkin.graphics.video.FunkinVideo;
 import funkin.ui.MusicBeatSubState;
 import funkin.save.Save;
 
@@ -15,7 +10,7 @@ import funkin.save.Save;
 @:nullSafety
 class IntroSubState extends MusicBeatSubState
 {
-  static final LIGHTS_VIDEO_PATH:String = funkin.assets.Paths.video('ui/character-select/intro').toString();
+  static final LIGHTS_VIDEO_PATH:AssetPath = funkin.assets.Paths.video('ui/character-select/intro');
 
   override public function create():Void
   {
@@ -32,100 +27,43 @@ class IntroSubState extends MusicBeatSubState
       FlxG.sound.music = null;
     }
 
-    #if html5
-    trace('Playing web video ${LIGHTS_VIDEO_PATH}');
-    playVideoHTML5(LIGHTS_VIDEO_PATH);
-    #end
-
-    #if hxvlc
-    trace('Playing native video ${LIGHTS_VIDEO_PATH}');
-    playVideoNative(LIGHTS_VIDEO_PATH);
-    #end
-
-    #if NO_FEATURE_VIDEO_PLAYBACK
-    onLightsEnd();
-    #end
+    playVideo(LIGHTS_VIDEO_PATH);
   }
 
-  #if html5
-  var vid:Null<FlxVideo>;
+  var vid:Null<FunkinVideo> = null;
+  var ending:Bool = false;
 
-  function playVideoHTML5(filePath:String):Void
+  function playVideo(assetPath:AssetPath):Void
   {
-    // Video displays OVER the FlxState.
-    vid = new FlxVideo(filePath);
-
-    vid.scrollFactor.set();
-    if (vid != null)
+    final video:Null<FunkinVideo> = FunkinVideo.fromPath(assetPath, onLightsEnd);
+    if (video == null)
     {
-      vid.zIndex = 0;
-
-      vid.finishCallback = onLightsEnd;
-
-      add(vid);
+      FlxG.signals.postUpdate.addOnce(onLightsEnd);
+      return;
     }
-    else
-    {
-      trace('ALERT: Video is null! Could not play cutscene!');
-    }
+
+    video.scrollFactor.set();
+    video.zIndex = 0;
+    vid = video;
+    add(video);
   }
-  #end
-
-  #if hxvlc
-  var vid:Null<FunkinVideoSprite>;
-
-  function playVideoNative(filePath:String):Void
-  {
-    // Video displays OVER the FlxState.
-    vid = new FunkinVideoSprite(0, 0);
-
-    vid.scrollFactor.set();
-
-    if (vid != null)
-    {
-      vid.zIndex = 0;
-      vid.active = false;
-      vid.bitmap?.onEncounteredError.add(function(msg:String):Void
-      {
-        trace('[VLC] Encountered an error: $msg');
-
-        onLightsEnd();
-      });
-      vid.bitmap?.onEndReached.add(onLightsEnd);
-      vid.bitmap?.onVideoFormatSetup.add(() ->
-      {
-        vid?.setGraphicSize(FlxG.initialWidth, FlxG.initialHeight);
-        vid?.updateHitbox();
-        vid.screenCenter();
-      });
-
-      add(vid);
-      if (vid.load(filePath)) vid.play();
-    }
-    else
-    {
-      trace('ALERT: Video is null! Could not play cutscene!');
-    }
-  }
-  #end
 
   /**
    * When the lights video finishes, it will close the substate
    */
   function onLightsEnd():Void
   {
-    #if (html5 || hxvlc)
-    if (vid != null)
+    if (ending) return;
+    ending = true;
+
+    final video:Null<FunkinVideo> = vid;
+    vid = null;
+    if (video != null)
     {
-      #if hxvlc
-      vid.stop();
-      #end
-      remove(vid);
-      vid.destroy();
-      @:nullSafety(Off)
-      vid = null;
+      video.pausePlayback();
+      remove(video);
+      video.destroy();
     }
-    #end
 
     FlxG.camera.zoom = 1;
 

@@ -125,7 +125,7 @@ class HotReloadState extends MusicBeatState
 
     if (isComplete)
     {
-      funkin.modding.PolymodErrorHandler.printQueuedErrors();
+      funkin.modding.core.PolymodErrorHandler.printQueuedErrors();
       funkin.data.DataError.printQueuedErrors();
 
       moveToTitleState();

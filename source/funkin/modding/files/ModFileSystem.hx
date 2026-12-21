@@ -1,5 +1,7 @@
-package funkin.modding;
+package funkin.modding.files;
 
+import funkin.modding.core.RootMod;
+import funkin.modding.PolymodHandler;
 import funkin.util.JsonUtil;
 import haxe.Json;
 import polymod.PolymodConfig;

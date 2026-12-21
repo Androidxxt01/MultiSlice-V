@@ -1592,11 +1592,11 @@ class QuickPanelState extends FlxTypedContainer<FlxBasic>
       }
     }
     var clsName:String = Type.getClassName(Type.getClass(state));
-    if (funkin.modding.CppiaScripts.exists(clsName))
+    if (funkin.modding.core.CppiaScripts.exists(clsName))
     {
       return () ->
       {
-        var newState:Null<flixel.FlxState> = funkin.modding.CppiaScripts.exists(clsName) ? cast funkin.modding.CppiaScripts.create(clsName) : null;
+        var newState:Null<flixel.FlxState> = funkin.modding.core.CppiaScripts.exists(clsName) ? cast funkin.modding.core.CppiaScripts.create(clsName) : null;
         if (newState == null) return new funkin.ui.mainmenu.MainMenuState();
         return newState;
       }

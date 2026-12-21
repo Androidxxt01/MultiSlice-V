@@ -1,5 +1,6 @@
-package funkin.modding;
+package funkin.modding.files;
 
+import funkin.modding.core.ModScope;
 #if sys
 import funkin.util.logging.AntiCrash;
 import openfl.display.BitmapData;

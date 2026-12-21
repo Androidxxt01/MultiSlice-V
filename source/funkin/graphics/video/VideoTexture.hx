@@ -38,7 +38,13 @@ class VideoTexture
    */
   public var onFinished:Null<Void->Void> = null;
 
+  /**
+   * Pause the video while the sprite is invisible or off screen. Default `true`.
+   */
+  public var pauseWhenHidden:Bool = true;
+
   var graphic:Null<FlxGraphic> = null;
+  var hiddenPaused:Bool = false;
   var lastBitmap:Null<BitmapData> = null;
   var savedWidth:Float = 0;
   var savedHeight:Float = 0;
@@ -117,6 +123,21 @@ class VideoTexture
       return;
     }
     if (!sprite.exists) return;
+
+    if (pauseWhenHidden)
+    {
+      final hidden:Bool = !sprite.visible || sprite.alpha <= 0 || (lastBitmap != null && !sprite.isOnScreen());
+      if (hidden && !hiddenPaused && current.isVideoPlaying())
+      {
+        hiddenPaused = true;
+        current.pausePlayback();
+      }
+      else if (!hidden && hiddenPaused)
+      {
+        hiddenPaused = false;
+        current.resumePlayback();
+      }
+    }
 
     final bitmap:Null<BitmapData> = current.getVideoBitmap();
     if (bitmap != null && bitmap != lastBitmap) applyBitmap(sprite, bitmap);

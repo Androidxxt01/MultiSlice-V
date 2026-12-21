@@ -1,5 +1,6 @@
-package funkin.modding;
+package funkin.modding.core;
 
+import funkin.modding.PolymodHandler;
 import funkin.save.Save;
 import funkin.util.JsonUtil;
 

@@ -1,5 +1,7 @@
-package funkin.modding;
+package funkin.modding.security;
 
+import funkin.modding.files.ModFileSystem;
+import funkin.modding.PolymodHandler;
 #if sys
 import haxe.io.Bytes;
 import haxe.io.Path;
@@ -255,7 +257,7 @@ class ModSecurity
     if (FileSystem.isDirectory(path))
     {
       loadStoredReports();
-      final files:Array<String> = funkin.modding.ModTreeCache.listFiles(path) ?? [];
+      final files:Array<String> = funkin.modding.files.ModTreeCache.listFiles(path) ?? [];
       if (files.length == 0) listFiles(path, '', files);
       final signature:String = folderSignature(path, files);
       final previous:Null<ModSecurityReport> = reports.get(modId);
@@ -326,7 +328,7 @@ class ModSecurity
   {
     var total:Float = 0;
     var newest:Float = 0;
-    final tree:String = funkin.modding.ModTreeCache.stamp(root) ?? '';
+    final tree:String = funkin.modding.files.ModTreeCache.stamp(root) ?? '';
     for (file in files)
     {
       if (!isChecked(file)) continue;
@@ -373,7 +375,7 @@ class ModSecurity
   {
     if (storedLoaded) return;
     storedLoaded = true;
-    final stored:Dynamic = funkin.modding.ModTreeCache.getExtra('security');
+    final stored:Dynamic = funkin.modding.files.ModTreeCache.getExtra('security');
     if (stored == null || !Std.isOfType(stored, Array)) return;
     for (item in (stored : Array<Dynamic>))
     {
@@ -404,7 +406,7 @@ class ModSecurity
         signature: entry.signature
       });
     }
-    funkin.modding.ModTreeCache.setExtra('security', list);
+    funkin.modding.files.ModTreeCache.setExtra('security', list);
   }
 
   static function readBytes(path:String):Null<Bytes>

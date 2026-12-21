@@ -66,7 +66,7 @@ class AntiCrash
     final context:String = phase == DRAW ? 'a draw' : 'an update';
     if (!SafeModeState.isOpen
       && funkin.modding.PolymodHandler.loadedModIds.length > 0
-      && funkin.modding.ScriptGuard.handle(error, context, object)) return;
+      && funkin.modding.security.ScriptGuard.handle(error, context, object)) return;
     containedException('object', error, disabled ? '${shortName(Type.getClassName(Type.getClass(object)))} was turned off' : null);
   }
 

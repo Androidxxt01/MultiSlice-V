@@ -2,7 +2,7 @@ package funkin;
 
 import flixel.FlxGame;
 import funkin.Preferences;
-import funkin.modding.ScriptGuard;
+import funkin.modding.security.ScriptGuard;
 import funkin.util.logging.CrashHandler;
 import funkin.modding.PolymodHandler;
 

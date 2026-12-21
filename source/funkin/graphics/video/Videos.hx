@@ -4,12 +4,6 @@ import funkin.assets.Paths.AssetPath;
 import funkin.assets.cache.FunkinAssetCache;
 import funkin.graphics.video.platform.IPlatformVideo;
 import lime.app.Future;
-#if html5
-import funkin.graphics.video.platform.WebVideo;
-#end
-#if hxvlc
-import funkin.graphics.video.platform.NativeVideo;
-#end
 
 /**
  * Shared helpers for videos: making a player for this platform, finding a file that can be played,
@@ -52,17 +46,9 @@ class Videos
   {
     if (!available) return null;
 
-    #if html5
-    final video:WebVideo = new WebVideo();
+    final video:FunkinVideo = new FunkinVideo();
     video.fitToScreen = fitToScreen;
     return video;
-    #elseif hxvlc
-    final video:NativeVideo = new NativeVideo();
-    video.fitToScreen = fitToScreen;
-    return video;
-    #else
-    return null;
-    #end
   }
 
   /**

@@ -104,4 +104,20 @@ interface IPlatformVideo
    * @param rateSource Returns how fast the clock runs.
    */
   public function syncVideoTo(source:Null<Void->Float>, offset:Float = 0, ?rateSource:Void->Float):Void;
+
+  /**
+   * Pauses the video while its sprite is invisible or off screen, and plays it again when it shows up.
+   */
+  public function setPauseWhenHidden(value:Bool):Void;
+
+  /**
+   * Picks the audio track whose name contains `language`, like `English` or `pt`.
+   * @return Whether a matching track was found. Always `false` on the web.
+   */
+  public function selectAudioLanguage(language:String):Bool;
+
+  /**
+   * Shows or hides the subtitles inside the video file. Does nothing on the web.
+   */
+  public function setEmbeddedSubtitles(enabled:Bool):Void;
 }

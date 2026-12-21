@@ -1180,6 +1180,44 @@ class Preferences
    * Lowers the resolution while the framerate drops, and raises it back when it recovers.
    * @default `false`
    */
+  /**
+   * Video quality preset: `auto`, `low`, `balanced`, `high` or `ultra`.
+   * @default `auto`
+   */
+  public static var videoQuality(get, set):String;
+
+  static function get_videoQuality():String
+  {
+    return Save?.instance?.options?.videoQuality ?? 'auto';
+  }
+
+  static function set_videoQuality(value:String):String
+  {
+    var save:Save = Save.instance;
+    save.options.videoQuality = value;
+    Save.system.flush();
+    return value;
+  }
+
+  /**
+   * Preferred audio language of videos with several audio tracks. Empty for the video's default.
+   * @default empty
+   */
+  public static var videoAudioLanguage(get, set):String;
+
+  static function get_videoAudioLanguage():String
+  {
+    return Save?.instance?.options?.videoAudioLanguage ?? '';
+  }
+
+  static function set_videoAudioLanguage(value:String):String
+  {
+    var save:Save = Save.instance;
+    save.options.videoAudioLanguage = value;
+    Save.system.flush();
+    return value;
+  }
+
   public static var dynamicResolution(get, set):Bool;
 
   static function get_dynamicResolution():Bool

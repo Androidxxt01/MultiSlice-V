@@ -1,4 +1,4 @@
-package funkin.modding;
+package funkin.modding.security;
 
 import funkin.ui.mainmenu.MainMenuState;
 import haxe.CallStack;

@@ -802,7 +802,7 @@ class FunkinPreloader extends FlxBasePreloader
           completeTime = elapsed;
 
           // Show popups for any registry errors or script errors we encountered during that.
-          funkin.modding.PolymodErrorHandler.printQueuedErrors();
+          funkin.modding.core.PolymodErrorHandler.printQueuedErrors();
           funkin.data.DataError.printQueuedErrors();
         }
 

@@ -1,4 +1,4 @@
-package funkin.modding;
+package funkin.modding.core;
 
 #if sys
 import sys.FileSystem;

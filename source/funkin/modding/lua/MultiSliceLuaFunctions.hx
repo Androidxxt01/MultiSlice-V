@@ -100,6 +100,34 @@ class MultiSliceLuaFunctions
       funkin.graphics.video.VideoManager.stop(Std.string(args[0]));
       return null;
     });
+    script.addCallback('pauseGameplayVideo', function(args:Array<Dynamic>):Dynamic
+    {
+      funkin.graphics.video.VideoManager.get(Std.string(args[0]))?.pausePlayback();
+      return null;
+    });
+    script.addCallback('resumeGameplayVideo', function(args:Array<Dynamic>):Dynamic
+    {
+      funkin.graphics.video.VideoManager.get(Std.string(args[0]))?.resumePlayback();
+      return null;
+    });
+    script.addCallback('seekGameplayVideo', function(args:Array<Dynamic>):Dynamic
+    {
+      funkin.graphics.video.VideoManager.get(Std.string(args[0]))?.seekVideo(LuaFunctions.toFloat(args[1], 0));
+      return null;
+    });
+    script.addCallback('setGameplayVideoVolume', function(args:Array<Dynamic>):Dynamic
+    {
+      funkin.graphics.video.VideoManager.get(Std.string(args[0]))?.setVideoVolume(LuaFunctions.toFloat(args[1], 1));
+      return null;
+    });
+    script.addCallback('gameplayVideoPlaying', args -> funkin.graphics.video.VideoManager.get(Std.string(args[0]))?.isVideoPlaying() ?? false);
+    script.addCallback('gameplayVideoLength', args -> funkin.graphics.video.VideoManager.get(Std.string(args[0]))?.getVideoLength() ?? 0);
+    script.addCallback('videoExists', function(args:Array<Dynamic>):Dynamic
+    {
+      final path:String = Std.string(args[0]);
+      final ext:Null<String> = new haxe.io.Path(path).ext;
+      return funkin.graphics.video.Videos.resolve(funkin.assets.Paths.video(ext == null ? path : haxe.io.Path.withoutExtension(path), ext ?? Constants.EXT_VIDEO, false)) != null;
+    });
     script.addCallback('gameplayVideoTime', args -> funkin.graphics.video.VideoManager.get(Std.string(args[0]))?.getVideoTime() ?? 0);
     script.addCallback('videoOnSprite', function(args:Array<Dynamic>):Dynamic
     {
@@ -244,7 +272,7 @@ class MultiSliceLuaFunctions
 
   static function registerModData(script:LuaScript):Void
   {
-    final owner:() -> String = () -> funkin.modding.ModScope.ownerOf(script.path) ?? 'global';
+    final owner:() -> String = () -> funkin.modding.core.ModScope.ownerOf(script.path) ?? 'global';
     script.addCallback('getModData', args -> polymod.mods.ModStorage.get(args[2] != null ? Std.string(args[2]) : owner(), Std.string(args[0]), args[1]));
     script.addCallback('setModData', function(args:Array<Dynamic>):Dynamic
     {

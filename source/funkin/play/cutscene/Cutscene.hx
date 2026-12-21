@@ -15,12 +15,6 @@ import funkin.util.TouchUtil;
 import funkin.graphics.video.platform.IPlatformVideo;
 import flixel.util.FlxDestroyUtil;
 import flixel.util.FlxSignal;
-#if html5
-import funkin.graphics.video.platform.WebVideo;
-#end
-#if hxvlc
-import funkin.graphics.video.platform.NativeVideo;
-#end
 
 /**
  * A class representing a cutscene in gameplay.
@@ -369,28 +363,7 @@ class Cutscene extends FunkinSpriteGroup implements ICutsceneScriptedClass imple
    */
   public function createPlatformVideo(assetPath:AssetPath, ?onFinished:Void->Void):Null<IPlatformVideo>
   {
-    var video:Null<IPlatformVideo> = null;
-
-    #if NO_FEATURE_VIDEO_PLAYBACK
-    trace(' WARNING '.warning() + ' Video playback is not enabled.');
-    #elseif html5
-    video = new WebVideo();
-    #elseif hxvlc
-    video = new NativeVideo();
-    #end
-
-    if (video == null) return null;
-
-    final callback:Void->Void = onFinished ?? function()
-    {
-    };
-    if (!video.loadAsset(assetPath, callback))
-    {
-      trace(' WARNING '.warning() + ' Failed to load video ${assetPath.toString()}');
-      return null;
-    }
-
-    return video;
+    return funkin.graphics.video.Videos.load(assetPath, onFinished, true);
   }
 
   /**
