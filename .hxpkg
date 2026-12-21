@@ -55,7 +55,7 @@
 			{
 				"name": "extension-iostools",
 				"link": "https://github.com/MultiSliceCrew/extension-iostools",
-				"branch": "bf211635caabd25aa817baec4ad6d5601b1af97e"
+				"branch": "1407623e2ee58fe8c9512cac8efee766f9d4f1c4"
 			},
 			{
 				"name": "extension-linuxtools",
@@ -284,7 +284,7 @@
 			{
 				"name": "polymod",
 				"link": "https://github.com/MultiSliceCrew/polymod",
-				"branch": "3b83dbe90db060a6283efa74714029e43fdddca7"
+				"branch": "433f33db66684fe9a4cddd6a6f35fd294bbdeedc"
 			},
 			{
 				"name": "thx.core",

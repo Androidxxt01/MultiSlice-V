@@ -132,6 +132,13 @@ class PolymodHandler
     PolymodConfig.lenientVersions = true;
     PolymodConfig.variants = funkin.assets.paths.AssetVariants.polymodVariants();
     PolymodConfig.metadataOptional = true;
+    #if sys
+    if (PolymodConfig.scriptCacheFolder == null)
+    {
+      PolymodConfig.scriptCacheFolder = haxe.io.Path.join([lime.system.System.applicationStorageDirectory, 'script-cache']);
+      polymod.hscript._internal.ModuleParseCache.pruneDisk(30);
+    }
+    #end
   }
 
   public static function readModFile(path:String):Null<String>

@@ -525,8 +525,11 @@ class ScriptEditorState extends UIState
         parser.allowMetadata = true;
         parser.allowJSON = true;
         parser.parseModule(text, fileName);
-        log('No syntax errors found in $fileName.');
-        return true;
+        final issues = polymod.hscript.ScriptLinter.lintModule(text, fileName);
+        for (issue in issues)
+          log('line ${issue.line}: ${issue.severity}: ${issue.message}' + (issue.hint != null ? ' (${issue.hint})' : ''));
+        if (issues.length == 0) log('No problems found in $fileName.');
+        return !Lambda.exists(issues, issue -> issue.severity == ERROR);
       }
       catch (e:polymod.hscript._internal.Expr.Error)
       {
