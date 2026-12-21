@@ -208,7 +208,6 @@ class AntiCrash
     errorTimes.push(now);
 
     final stateName:String = getStateName(FlxG.state);
-    ResumePoint.markCrash();
     if (errorTimes.length > MAX_ERRORS_IN_WINDOW || (stateName == lastBrokenState && isFallbackState(stateName)))
     {
       return enterSafeMode(error, message, stateName);
@@ -246,7 +245,6 @@ class AntiCrash
   {
     if (SafeModeState.isOpen || stateName == 'funkin.util.logging.SafeModeState') return false;
 
-    ResumePoint.markCrash();
     recovering = true;
     try
     {

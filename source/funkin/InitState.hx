@@ -122,7 +122,6 @@ class InitState extends FlxState
       funkin.util.logging.LowMemoryGuard.init();
       funkin.util.logging.FreezeWatchdog.init();
       funkin.util.logging.GpuRecovery.init();
-      funkin.util.logging.ResumePoint.init();
       funkin.graphics.GraphicsQuality.autoApplyOnce();
       funkin.graphics.DynamicResolution.init();
       openfl.display.RenderQuality.mipmaps = Preferences.sharpDownscaling;
