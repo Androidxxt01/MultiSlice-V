@@ -7,7 +7,7 @@ import funkin.graphics.FunkinSprite;
 //
 import funkin.assets.Assets.AssetType;
 import funkin.assets.Paths.AssetPath;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 
 /**
  * The lock icon that takes the place of a locked character in the Character Select screen.

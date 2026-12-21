@@ -19,7 +19,7 @@ import flixel.util.typeLimit.NextState;
 import funkin.graphics.shaders.UniverseWarpShader;
 import openfl.filters.ShaderFilter;
 import funkin.api.newgrounds.Referral;
-import funkin.assets.FunkinAssetCache;
+import funkin.assets.cache.FunkinAssetCache;
 import funkin.audio.FunkinSound;
 import funkin.graphics.FunkinCamera;
 import funkin.touch.ui.FunkinButton;
@@ -60,7 +60,7 @@ import funkin.assets.Assets.AssetType;
 import funkin.assets.Paths.AssetPath;
 import funkin.assets.Paths.AnimateAtlasAssetPathBuilder;
 import funkin.assets.Paths.MusicAssetPathBuilder;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.assets.Paths as NewPaths;
 
 @:nullSafety

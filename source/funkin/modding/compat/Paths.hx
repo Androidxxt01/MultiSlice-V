@@ -3548,7 +3548,7 @@ class Paths
 
     // Filter out stuff like double slashes or backslashes.
     filePath = haxe.io.Path.normalize(filePath);
-    final aliased:Null<String> = funkin.assets.PathRedirects.aliasOf(filePath);
+    final aliased:Null<String> = funkin.assets.paths.PathRedirects.aliasOf(filePath);
     if (aliased != null) filePath = aliased;
     var excludeFilePath:String = filePath.replace('assets/', 'assets/exclude/');
 
@@ -3579,7 +3579,7 @@ class Paths
       return compatPath;
     }
 
-    final engineRedirect:Null<String> = funkin.assets.PathRedirects.engineRedirect(filePath);
+    final engineRedirect:Null<String> = funkin.assets.paths.PathRedirects.engineRedirect(filePath);
     if (engineRedirect != null) return engineRedirect;
 
     // Somehow if the file path starts with `assets/assets/`...

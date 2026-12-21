@@ -235,8 +235,11 @@ class CutscenePlayer implements IEventHandler
    * @param assetPath Path to the video cutscene.
    * @param finishCallback The finish callback that should be fired once this queue ends.
    * @param force If true, it will force stop the current queue if its playing.
+   * @param chain More videos to play right after, in order.
+   * @param skippable Whether holding the accept button skips the videos.
    */
-  public function playVideoCutscene(id:String, assetPath:AssetPath, ?finishCallback:Void->Void, force:Bool = false):Void
+  public function playVideoCutscene(id:String, assetPath:AssetPath, ?finishCallback:Void->Void, force:Bool = false, ?chain:Array<AssetPath>,
+      skippable:Bool = true):Void
   {
     if (currentCutsceneQueue != null && force && playing)
     {
@@ -247,7 +250,9 @@ class CutscenePlayer implements IEventHandler
     var queue:CutsceneQueue = new CutsceneQueue(id);
     queue.parent = this;
     queue.queueCutscene(id, CutsceneType.VIDEO, {
-      videoAsset: assetPath
+      videoAsset: assetPath,
+      videoChain: chain,
+      videoSkippable: skippable
     });
 
     if (finishCallback == null)

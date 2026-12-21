@@ -295,6 +295,51 @@ typedef StageDataProp =
 
   @:optional
   var filters:Null<Int>;
+
+  /**
+   * Settings for video props, made with `"animType": "video"` or a video file as `assetPath`.
+   */
+  @:optional
+  var videoSettings:Null<StageDataVideo>;
+};
+
+typedef StageDataVideo =
+{
+  /**
+   * Start again when the video ends.
+   */
+  @:optional @:default(true)
+  var loop:Null<Bool>;
+
+  /**
+   * No sound.
+   */
+  @:optional @:default(true)
+  var muted:Null<Bool>;
+
+  /**
+   * Volume from `0` to `1` when not muted.
+   */
+  @:optional @:default(1)
+  var volume:Null<Float>;
+
+  /**
+   * Follow the song position instead of playing freely.
+   */
+  @:optional @:default(false)
+  var syncToSong:Null<Bool>;
+
+  /**
+   * Song position in milliseconds where the video starts when it follows the song.
+   */
+  @:optional @:default(0)
+  var songOffset:Null<Float>;
+
+  /**
+   * Color removed with a chroma key, like `#00FF00`.
+   */
+  @:optional
+  var chromaKey:Null<String>;
 };
 
 typedef StageDataModel =

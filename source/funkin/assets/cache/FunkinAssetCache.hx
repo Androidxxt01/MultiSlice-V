@@ -1,11 +1,11 @@
-package funkin.assets;
+package funkin.assets.cache;
 
 import flixel.graphics.FlxGraphic;
 import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.util.FlxDestroyUtil;
 import funkin.assets.Assets.AssetType as FunkinAssetType;
 import funkin.assets.Paths.AssetPath;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.util.SortUtil;
 import funkin.util.assets.AssetsUtil;
 import funkin.util.assets.StagedCache;
@@ -45,7 +45,7 @@ using funkin.graphics.framebuffer.BitmapDataUtil;
  * Call get functions when you want to get the Asset synchronously, this will cause stutters during the game's process.
  */
 @:nullSafety
-@:allow(funkin.assets.FunkinBitmapFrontend, funkin.util.assets.StagedCache)
+@:allow(funkin.assets.cache.FunkinBitmapFrontend, funkin.util.assets.StagedCache)
 class FunkinAssetCache implements OpenFLIAssetCache
 {
   // NOTE FROM MOON: In theory, this async thing could cause issues where we try and fetch assets multiple times between frames causing overhead

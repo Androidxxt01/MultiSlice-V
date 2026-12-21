@@ -5,7 +5,7 @@ import flixel.FlxSprite;
 import flixel.math.FlxMath;
 import flixel.math.FlxRect;
 import flixel.util.FlxColor;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.data.character.CharacterRegistry;
 import funkin.data.song.SongData.SongEventData;
 import funkin.data.song.SongData.SongNoteData;

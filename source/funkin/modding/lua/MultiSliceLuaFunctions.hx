@@ -74,6 +74,48 @@ class MultiSliceLuaFunctions
       funkin.audio.effects.AudioEffects.clear(args[0], manager.sounds);
       return null;
     });
+    script.addCallback('playGameplayVideo', function(args:Array<Dynamic>):Dynamic
+    {
+      final path:String = Std.string(args[1]);
+      final ext:Null<String> = new haxe.io.Path(path).ext;
+      final options:Dynamic = args[2] ?? {};
+      final chroma:Null<Dynamic> = Reflect.field(options, 'chromaKey');
+      final video = funkin.graphics.video.VideoManager.play(Std.string(args[0]),
+        funkin.assets.Paths.video(ext == null ? path : haxe.io.Path.withoutExtension(path), ext ?? Constants.EXT_VIDEO, false), {
+          layer: Reflect.field(options, 'layer') ?? 'stage',
+          x: Reflect.field(options, 'x'),
+          y: Reflect.field(options, 'y'),
+          scale: Reflect.field(options, 'scale'),
+          alpha: Reflect.field(options, 'alpha'),
+          zIndex: Reflect.field(options, 'zIndex'),
+          loop: Reflect.field(options, 'loop') == true,
+          muted: Reflect.field(options, 'muted') == true,
+          syncToSong: Reflect.field(options, 'syncToSong') == true,
+          chromaKey: chroma == null ? null : flixel.util.FlxColor.fromString(Std.string(chroma))
+        });
+      return video != null;
+    });
+    script.addCallback('stopGameplayVideo', function(args:Array<Dynamic>):Dynamic
+    {
+      funkin.graphics.video.VideoManager.stop(Std.string(args[0]));
+      return null;
+    });
+    script.addCallback('gameplayVideoTime', args -> funkin.graphics.video.VideoManager.get(Std.string(args[0]))?.getVideoTime() ?? 0);
+    script.addCallback('videoOnSprite', function(args:Array<Dynamic>):Dynamic
+    {
+      final sprite:Null<flixel.FlxSprite> = @:privateAccess LuaFunctions.getObject(manager, Std.string(args[0]));
+      if (sprite == null) return false;
+      final path:String = Std.string(args[1]);
+      final ext:Null<String> = new haxe.io.Path(path).ext;
+      final options:Dynamic = args[2] ?? {};
+      return funkin.graphics.video.VideoTexture.attach(sprite,
+        funkin.assets.Paths.video(ext == null ? path : haxe.io.Path.withoutExtension(path), ext ?? Constants.EXT_VIDEO, false), {
+          loop: Reflect.field(options, 'loop') != false,
+          muted: Reflect.field(options, 'muted') == true,
+          keepSize: Reflect.field(options, 'keepSize') == true,
+          syncToSong: Reflect.field(options, 'syncToSong') == true
+        }) != null;
+    });
     script.addCallback('audioEffectExists', args -> funkin.audio.effects.AudioEffects.exists(Std.string(args[0])));
     script.addCallback('getAudioEffectTypes', _ -> funkin.audio.effects.AudioEffects.TYPES.copy());
     script.addCallback('getAudioEffectFields', args -> funkin.audio.effects.AudioEffects.fields(Std.string(args[0])));

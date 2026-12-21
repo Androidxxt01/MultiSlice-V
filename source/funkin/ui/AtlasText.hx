@@ -1,6 +1,6 @@
 package funkin.ui;
 
-import funkin.assets.FunkinAssetCache;
+import funkin.assets.cache.FunkinAssetCache;
 import flixel.FlxSprite;
 import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.group.FlxSpriteGroup.FlxTypedSpriteGroup;
@@ -9,7 +9,7 @@ import flixel.util.FlxStringUtil;
 // ~PATHS~
 //
 import funkin.assets.Assets;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 
 /**
  * AtlasText is an improved version of Alphabet and FlxBitmapText.

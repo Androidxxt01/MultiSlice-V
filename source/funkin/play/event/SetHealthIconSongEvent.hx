@@ -11,7 +11,7 @@ import funkin.assets.Assets.AssetType;
 import funkin.assets.Paths.AnimateAtlasAssetPathBuilder;
 import funkin.assets.Paths.AssetPath;
 import funkin.assets.Paths.MusicAssetPathBuilder;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 
 /**
  * This class handles song events which change the player's health icon, or the opponent's health icon.

@@ -33,7 +33,7 @@ import funkin.assets.Assets.AssetType;
 import funkin.assets.Paths.AnimateAtlasAssetPathBuilder;
 import funkin.assets.Paths.AssetPath;
 import funkin.assets.Paths.MusicAssetPathBuilder;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 
 typedef StagePropGroup = FlxTypedSpriteGroup<StageProp>;
 
@@ -320,7 +320,8 @@ class Stage extends FlxSpriteGroup implements IPlayStateScriptedClass implements
 
       var isSolidColor = dataProp.assetPath.startsWith('#');
       var isGif = dataProp.animType == 'gif' || dataProp.assetPath.toLowerCase().endsWith('.gif');
-      var isAnimated = dataProp.animations.length > 0 && !isGif;
+      var isVideo = !isSolidColor && (dataProp.animType == 'video' || isVideoFile(dataProp.assetPath));
+      var isAnimated = dataProp.animations.length > 0 && !isGif && !isVideo;
 
       var propSprite:StageProp;
       if (dataProp.danceEvery != 0 || isAnimated)
@@ -331,7 +332,11 @@ class Stage extends FlxSpriteGroup implements IPlayStateScriptedClass implements
       {
         propSprite = new StageProp();
       }
-      if (isGif)
+      if (isVideo)
+      {
+        propSprite.makeSolidColor(1, 1, FlxColor.TRANSPARENT);
+      }
+      else if (isGif)
       {
         propSprite.loadGif(dataProp.assetPath, 'gameplay/stages/$id');
       }
@@ -466,6 +471,8 @@ class Stage extends FlxSpriteGroup implements IPlayStateScriptedClass implements
         cast(propSprite, Bopper).playAnimation(dataProp.startingAnimation);
       }
 
+      if (isVideo) attachPropVideo(propSprite, dataProp);
+
       if (Stage3D.needsPerspective(dataProp)) perspectiveProps.push({prop: propSprite, data: dataProp});
       dataPropSprites.push(propSprite);
 
@@ -492,6 +499,41 @@ class Stage extends FlxSpriteGroup implements IPlayStateScriptedClass implements
       for (model in models) layer3D.addModel(model);
     }
     #end
+  }
+
+  static function isVideoFile(path:String):Bool
+  {
+    final ext:String = haxe.io.Path.extension(path).toLowerCase();
+    return ext.length > 0 && funkin.graphics.video.Videos.EXTENSIONS.contains(ext);
+  }
+
+  function attachPropVideo(propSprite:StageProp, dataProp:StageDataProp):Void
+  {
+    final settings:Null<funkin.data.stage.StageData.StageDataVideo> = dataProp.videoSettings;
+    final rawPath:String = dataProp.assetPath;
+    final ext:String = haxe.io.Path.extension(rawPath);
+    final videoExt:String = ext.length > 0 ? ext : Constants.EXT_VIDEO;
+    final relative:String = funkin.assets.Paths.formatRelative(ext.length > 0 ? haxe.io.Path.withoutExtension(rawPath) : rawPath, 'gameplay/stages/$id', videoExt);
+    final assetPath = funkin.assets.Paths.video(relative, videoExt, false);
+
+    final texture = funkin.graphics.video.VideoTexture.attach(propSprite, assetPath, {
+      loop: settings?.loop ?? true,
+      muted: settings?.muted ?? true,
+      volume: settings?.volume ?? 1,
+      syncToSong: settings?.syncToSong ?? false,
+      songOffset: settings?.songOffset ?? 0
+    });
+
+    if (texture == null)
+    {
+      log(' WARNING '.warning() + ' Could not play video for prop ${dataProp.name} (${dataProp.assetPath}).');
+      return;
+    }
+
+    final chroma:String = settings?.chromaKey ?? '';
+    if (chroma.length > 0) propSprite.shader = new funkin.graphics.shaders.ChromaKeyShader(FlxColor.fromString(chroma));
+
+    propSprite.active = true;
   }
 
   public function dioramaSprites():Array<FlxSprite>

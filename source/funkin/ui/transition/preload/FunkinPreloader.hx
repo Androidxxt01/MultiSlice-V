@@ -1,6 +1,6 @@
 package funkin.ui.transition.preload;
 
-import funkin.assets.FunkinAssetCache;
+import funkin.assets.cache.FunkinAssetCache;
 import lime.app.Future;
 import funkin.util.mobile.ScreenUtil;
 import funkin.data.BaseRegistry.LoadEntriesResult;
@@ -19,7 +19,7 @@ import openfl.text.TextFormat;
 import openfl.text.TextFormatAlign;
 import funkin.assets.Assets;
 import funkin.assets.Paths.AssetPath;
-import funkin.assets.FunkinAssetCache;
+import funkin.assets.cache.FunkinAssetCache;
 import funkin.data.BaseRegistry.LoadEntriesResult;
 import funkin.data.quickpanel.PanelRegistry;
 import funkin.data.character.CharacterRegistry;

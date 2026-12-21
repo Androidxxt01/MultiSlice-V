@@ -7,7 +7,7 @@ import funkin.util.MathUtil;
 // ~PATHS~
 //
 import funkin.assets.Assets;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 
 /**
  *  Extends the default flixel soundtray, but with some art

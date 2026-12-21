@@ -49,7 +49,7 @@ import haxe.ui.RuntimeComponentBuilder;
 import thx.semver.Version;
 import funkin.assets.Assets.AssetType;
 import funkin.assets.Assets;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.ui.debug.charting.handlers.chart.ChartEditorImportExportHandler;
 
 using Lambda;

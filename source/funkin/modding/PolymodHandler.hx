@@ -118,7 +118,7 @@ class PolymodHandler
       return flixel.graphics.FlxImageDecoder.decodeImage(bytes, path);
     };
     PolymodConfig.lenientVersions = true;
-    PolymodConfig.variants = funkin.assets.AssetVariants.polymodVariants();
+    PolymodConfig.variants = funkin.assets.paths.AssetVariants.polymodVariants();
     PolymodConfig.metadataOptional = true;
   }
 
@@ -333,8 +333,8 @@ class PolymodHandler
   {
     buildImports();
 
-    funkin.assets.AssetVariants.refresh();
-    funkin.assets.MissingAssets.clear();
+    funkin.assets.paths.AssetVariants.refresh();
+    funkin.assets.loading.MissingAssets.clear();
     funkin.play.components.IconPaths.clearCache();
 
     // The scripts that were stopped by an error are gone now, so let the new ones run.
@@ -383,7 +383,7 @@ class PolymodHandler
       if (!modIds.contains(previousModId))
       {
         var previousModAssets = listAllModAssetPaths(previousModId).filter((path) -> isAssetOwnedByMod(previousModId, path));
-        funkin.assets.FunkinAssetCache.instance.forceUnloadModAssets(previousModId, previousModAssets);
+        funkin.assets.cache.FunkinAssetCache.instance.forceUnloadModAssets(previousModId, previousModAssets);
       }
     }
 
@@ -530,7 +530,7 @@ class PolymodHandler
     }
     #end
 
-    funkin.assets.FunkinAssetCache.instance.clearCoreAssetCache();
+    funkin.assets.cache.FunkinAssetCache.instance.clearCoreAssetCache();
 
     if (async)
     {
@@ -621,6 +621,10 @@ class PolymodHandler
       funkin.audio.engine.AudioEngine,
       funkin.audio.effects.AudioEffects,
       funkin.audio.music.MusicPlaylists,
+      funkin.graphics.video.Videos,
+      funkin.graphics.video.VideoManager,
+      funkin.graphics.video.VideoTexture,
+      funkin.graphics.shaders.ChromaKeyShader,
       polymod.mods.ModStorage,
       polymod.mods.ModConflicts,
       polymod.mods.ModDependencyGraph,
@@ -731,6 +735,13 @@ class PolymodHandler
   static function buildCompatAliases():Void
   {
     // Older paths for certain classes.
+    Polymod.addImportAlias('funkin.assets.FunkinAssetCache', funkin.assets.cache.FunkinAssetCache);
+    Polymod.addImportAlias('funkin.assets.FunkinBitmapFrontend', funkin.assets.cache.FunkinBitmapFrontend);
+    Polymod.addImportAlias('funkin.assets.PathRedirects', funkin.assets.paths.PathRedirects);
+    Polymod.addImportAlias('funkin.assets.AssetVariants', funkin.assets.paths.AssetVariants);
+    Polymod.addImportAlias('funkin.assets.ValidatedPaths', funkin.assets.paths.ValidatedPaths);
+    Polymod.addImportAlias('funkin.assets.AssetLoadQueue', funkin.assets.loading.AssetLoadQueue);
+    Polymod.addImportAlias('funkin.assets.MissingAssets', funkin.assets.loading.MissingAssets);
     Polymod.addImportAlias('funkin.audio.AudioEngine', funkin.audio.engine.AudioEngine);
     Polymod.addImportAlias('funkin.audio.AudioMix', funkin.audio.engine.AudioMix);
     Polymod.addImportAlias('funkin.audio.AudioEffects', funkin.audio.effects.AudioEffects);
@@ -1871,7 +1882,7 @@ class PolymodHandler
         ids.push(file);
         if (StringTools.endsWith(file.toLowerCase(), '.png')) flixel.FlxG.bitmap.removeByPath(file);
       }
-      funkin.assets.FunkinAssetCache.instance.forceUnloadModAssets('', ids);
+      funkin.assets.cache.FunkinAssetCache.instance.forceUnloadModAssets('', ids);
       funkin.play.components.IconPaths.clearCache();
       trace('Focused mod ${modId ?? 'none'}, ${changed.length} shared files now come from it');
     }

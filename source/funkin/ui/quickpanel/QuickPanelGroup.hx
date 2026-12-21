@@ -7,7 +7,7 @@ import flixel.text.FlxText;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import funkin.assets.Assets;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.graphics.FunkinSprite;
 import funkin.graphics.shaders.QuickPanelShader;
 import funkin.group.FunkinGroup;

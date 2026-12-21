@@ -6,7 +6,7 @@ import funkin.audio.FunkinSound;
 import funkin.audio.FunkinSoundscape;
 import funkin.assets.Assets.AssetType;
 import funkin.assets.Assets;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 
 /**
  * Handles the mod menu ambience that plays, along with various sound effects that play at random.

@@ -2,7 +2,7 @@ package funkin.ui.debug.charting.handlers.audio;
 
 #if FEATURE_CHART_EDITOR
 import flixel.util.FlxTimer;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.audio.FunkinSound;
 import funkin.audio.VoicesGroup;
 import funkin.data.notestyle.NoteStyleRegistry;

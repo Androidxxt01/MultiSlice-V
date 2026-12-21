@@ -124,7 +124,7 @@ class StickerTransition extends FlxTransition
   {
     for (path in queryAssets(IMAGE, packId))
     {
-      if (!funkin.assets.FunkinBitmapFrontend.instance.stagedFlxGraphic.existsPermanent(path.toString())) return false;
+      if (!funkin.assets.cache.FunkinBitmapFrontend.instance.stagedFlxGraphic.existsPermanent(path.toString())) return false;
     }
     return true;
   }

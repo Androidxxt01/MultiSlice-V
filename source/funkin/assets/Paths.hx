@@ -1,5 +1,7 @@
 package funkin.assets;
 
+import funkin.assets.loading.MissingAssets;
+import funkin.assets.paths.AssetVariants;
 import funkin.assets.Assets.AssetType;
 import funkin.util.macro.ConsoleMacro.ConsoleClass;
 import funkin.util.assets.AssetsUtil;
@@ -416,7 +418,7 @@ class Paths implements ConsoleClass
    * @param id The asset path to convert.
    * @return AssetPath
    */
-  @:allow(funkin.assets.Assets) @:allow(funkin.assets.FunkinBitmapFrontend)
+  @:allow(funkin.assets.Assets) @:allow(funkin.assets.cache.FunkinBitmapFrontend)
   static function raw(id:String, validate:Bool = true, ?library:String):AssetPath
   {
     if (id == null || id == '') return file('', '', validate, library);

@@ -3,7 +3,7 @@ package funkin.play.event;
 import flixel.tweens.FlxEase;
 import openfl.display.BitmapData;
 import flixel.FlxSprite;
-import funkin.assets.FunkinBitmapFrontend;
+import funkin.assets.cache.FunkinBitmapFrontend;
 
 class SongEventHelper
 {

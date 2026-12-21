@@ -10,7 +10,7 @@ import funkin.assets.Paths.AssetPath;
 import openfl.Assets as OpenFLAssets;
 import openfl.media.Sound;
 import funkin.assets.Assets;
-import funkin.assets.FunkinAssetCache;
+import funkin.assets.cache.FunkinAssetCache;
 import lime.app.Future;
 
 /**
@@ -28,8 +28,8 @@ class FunkinMemory
   @:deprecated('FunkinMemory.purgeCache() is deprecated and should not be used.')
   public static inline function purgeCache(callGarbageCollector:Bool = false):Void
   {
-    funkin.assets.FunkinAssetCache.instance.preparePurgeCache();
-    funkin.assets.FunkinAssetCache.instance.purgeCache(callGarbageCollector);
+    funkin.assets.cache.FunkinAssetCache.instance.preparePurgeCache();
+    funkin.assets.cache.FunkinAssetCache.instance.purgeCache(callGarbageCollector);
     trace(' WARNING '.warning() + 'FunkinMemory.purgeCache() is deprecated and should not be used.');
   }
 
@@ -240,7 +240,7 @@ class FunkinMemory
    */
   public static inline function clearFreeplay():Void
   {
-    funkin.assets.FunkinBitmapFrontend.instance.clearOnly(['freeplay/']);
+    funkin.assets.cache.FunkinBitmapFrontend.instance.clearOnly(['freeplay/']);
   }
 
   /**
@@ -248,7 +248,7 @@ class FunkinMemory
    */
   public static inline function clearStickers():Void
   {
-    funkin.assets.FunkinBitmapFrontend.instance.clearOnly(['stickers/']);
+    funkin.assets.cache.FunkinBitmapFrontend.instance.clearOnly(['stickers/']);
   }
 
   /**

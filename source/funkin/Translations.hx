@@ -92,7 +92,7 @@ class Translations
     else
       Language.set(code);
     applyFonts();
-    funkin.assets.AssetVariants.refresh();
+    funkin.assets.paths.AssetVariants.refresh();
   }
 
   public static function cjkFont():Null<String>

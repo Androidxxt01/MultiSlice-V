@@ -2,7 +2,7 @@ package funkin.modding.compat;
 
 import flixel.FlxSprite;
 import flixel.util.FlxSignal;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.play.PlayState;
 import funkin.play.song.Song;
 import funkin.play.cutscene.VideoCutscene as NewVideoCutscene;

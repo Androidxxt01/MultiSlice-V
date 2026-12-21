@@ -31,7 +31,7 @@ import funkin.util.SwipeUtil;
 // ~PATHS~
 //
 import funkin.assets.Assets;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.assets.Paths.AssetPath;
 
 class TitleState extends MusicBeatState

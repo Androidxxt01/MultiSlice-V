@@ -1,7 +1,7 @@
 package funkin.ui.transition.preload.hotreload;
 
 import funkin.assets.Assets;
-import funkin.assets.FunkinAssetCache;
+import funkin.assets.cache.FunkinAssetCache;
 import funkin.assets.Paths.AssetPath;
 import funkin.data.BaseRegistry.LoadEntriesResult;
 import funkin.data.quickpanel.PanelRegistry;

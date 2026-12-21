@@ -15,7 +15,7 @@ import flixel.util.typeLimit.OneOfTwo;
 import funkin.assets.Assets.AssetType;
 import funkin.assets.Assets;
 import funkin.assets.Paths.AssetPath;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.data.song.SongRegistry;
 import funkin.play.PlayState;
 import funkin.ui.quickpanel.QuickPanelState;

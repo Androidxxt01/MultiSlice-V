@@ -1,5 +1,7 @@
 package funkin.assets;
 
+import funkin.assets.cache.FunkinAssetCache;
+import funkin.assets.loading.MissingAssets;
 import animate.FlxAnimateFrames;
 import flixel.graphics.FlxGraphic;
 import flixel.graphics.frames.FlxAtlasFrames;
@@ -35,7 +37,7 @@ import openfl.utils.Assets as OpenFLAssets;
 //
 // ~PATHS~
 //
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 
 using StringTools;
 using funkin.graphics.framebuffer.BitmapDataUtil;
@@ -68,7 +70,7 @@ class Assets implements ConsoleClass
   /**
    * Perform initialization for internal asset management.
    */
-  @:access(funkin.assets.FunkinAssetCache, funkin.assets.FunkinBitmapFrontend)
+  @:access(funkin.assets.cache.FunkinAssetCache, funkin.assets.cache.FunkinBitmapFrontend)
   public static function initialize():Void
   {
     if (initialized) return;
@@ -79,9 +81,9 @@ class Assets implements ConsoleClass
     #end
 
     // Enable our custom asset caches
-    LimeAssets.cache = funkin.assets.FunkinAssetCache.FunkinLimeAssetCache.instance;
-    OpenFLAssets.cache = funkin.assets.FunkinAssetCache.FunkinAssetCache.instance;
-    untyped FlxG.bitmap = funkin.assets.FunkinBitmapFrontend.instance;
+    LimeAssets.cache = funkin.assets.cache.FunkinAssetCache.FunkinLimeAssetCache.instance;
+    OpenFLAssets.cache = funkin.assets.cache.FunkinAssetCache.FunkinAssetCache.instance;
+    untyped FlxG.bitmap = funkin.assets.cache.FunkinBitmapFrontend.instance;
 
     animate.FlxAnimateAssets.getText = (path) -> Assets.getText(Paths.raw(path));
     animate.FlxAnimateAssets.getBytes = (path) -> Assets.getBytes(Paths.raw(path));

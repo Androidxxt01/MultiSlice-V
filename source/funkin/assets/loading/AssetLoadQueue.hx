@@ -1,4 +1,4 @@
-package funkin.assets;
+package funkin.assets.loading;
 
 import flixel.util.FlxSignal;
 import flixel.util.FlxSignal.FlxTypedSignal;

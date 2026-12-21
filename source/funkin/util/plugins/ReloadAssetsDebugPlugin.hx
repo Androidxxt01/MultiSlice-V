@@ -48,7 +48,7 @@ class ReloadAssetsDebugPlugin extends FlxBasic
       if (FlxG.keys.justPressed.F7)
       #end
       {
-        funkin.assets.FunkinAssetCache.instance.debug_listCachedAssets();
+        funkin.assets.cache.FunkinAssetCache.instance.debug_listCachedAssets();
       }
     }
   }

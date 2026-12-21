@@ -270,9 +270,9 @@ class ModMenuItem extends FunkinSpriteGroup
   @:privateAccess
   function loadModIcon(mod:ModMetadata, onIconLoaded:Void->Void):Void
   {
-    if (mod.id != null && funkin.assets.FunkinBitmapFrontend.instance.exists(mod.id))
+    if (mod.id != null && funkin.assets.cache.FunkinBitmapFrontend.instance.exists(mod.id))
     {
-      modIcon.loadGraphic(funkin.assets.FunkinBitmapFrontend.instance.get(mod.id));
+      modIcon.loadGraphic(funkin.assets.cache.FunkinBitmapFrontend.instance.get(mod.id));
       onIconLoaded();
     }
     else if (mod.icon != null)
@@ -295,7 +295,7 @@ class ModMenuItem extends FunkinSpriteGroup
       {
         #if sys
         final iconBitmap:Null<openfl.display.BitmapData> = openfl.display.BitmapData.fromBytes(mod.icon, true);
-        if (iconBitmap != null && mod.id != null) modIcon.loadGraphic(funkin.assets.FunkinAssetCache.instance.permaCacheFlxGraphic(mod.id, iconBitmap));
+        if (iconBitmap != null && mod.id != null) modIcon.loadGraphic(funkin.assets.cache.FunkinAssetCache.instance.permaCacheFlxGraphic(mod.id, iconBitmap));
         else
           modIcon.loadGraphic(iconBitmap);
         onIconLoaded();

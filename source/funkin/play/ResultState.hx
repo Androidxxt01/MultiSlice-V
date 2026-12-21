@@ -1,6 +1,6 @@
 package funkin.play;
 
-import funkin.assets.FunkinAssetCache;
+import funkin.assets.cache.FunkinAssetCache;
 import flixel.math.FlxAngle;
 import flixel.FlxState;
 import funkin.ui.transition.Transition;
@@ -22,7 +22,7 @@ import flixel.util.FlxSignal;
 import flixel.util.FlxTimer;
 import flixel.util.typeLimit.NextState;
 import funkin.assets.Assets.AssetType;
-import funkin.assets.FunkinAssetCache;
+import funkin.assets.cache.FunkinAssetCache;
 import funkin.assets.Paths.AssetPath;
 import funkin.assets.Paths.MusicAssetPathBuilder;
 import funkin.audio.FunkinSound;

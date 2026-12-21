@@ -3,7 +3,7 @@ package funkin.memory;
 import flixel.FlxG;
 import flixel.graphics.FlxGraphic;
 import flixel.util.FlxSignal.FlxTypedSignal;
-import funkin.assets.FunkinBitmapFrontend;
+import funkin.assets.cache.FunkinBitmapFrontend;
 import funkin.util.MemoryUtil;
 
 enum abstract MemoryPressure(Int) from Int to Int

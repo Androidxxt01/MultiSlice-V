@@ -159,7 +159,7 @@ class FunkinSound extends FlxSound implements ICloneable<FunkinSound>
 
     super.destroy();
 
-    funkin.assets.FunkinAssetCache.FunkinAssetCache.instance.releaseSoundIfUnused(sound);
+    funkin.assets.cache.FunkinAssetCache.FunkinAssetCache.instance.releaseSoundIfUnused(sound);
 
     FlxTween.cancelTweensOf(this);
     @:bypassAccessor this.gain = 1.0;
@@ -198,9 +198,9 @@ class FunkinSound extends FlxSound implements ICloneable<FunkinSound>
     // Load the sound.
     // Sets `exists = true` as a side effect.
 
-    if (stream && funkin.assets.FunkinAssetCache.instance.hasSound(assetPath.toString()))
+    if (stream && funkin.assets.cache.FunkinAssetCache.instance.hasSound(assetPath.toString()))
     {
-      funkin.assets.FunkinAssetCache.instance.removeSound(assetPath.toString());
+      funkin.assets.cache.FunkinAssetCache.instance.removeSound(assetPath.toString());
       trace(' WARNING '.warning() + ' Sound asset: "${assetPath.toString()}" is cached and was queued up to streaming! Removing sound.');
     }
 

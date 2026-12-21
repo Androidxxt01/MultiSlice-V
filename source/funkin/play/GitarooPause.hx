@@ -9,7 +9,7 @@ import funkin.ui.MusicBeatState;
 import funkin.ui.mainmenu.MainMenuState;
 import funkin.assets.Assets.AssetType;
 import funkin.assets.Paths.AssetPath;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 #if FEATURE_TOUCH_CONTROLS
 import funkin.util.TouchUtil;
 #end

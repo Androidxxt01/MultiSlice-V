@@ -1,4 +1,4 @@
-package funkin.assets;
+package funkin.assets.paths;
 
 using StringTools;
 

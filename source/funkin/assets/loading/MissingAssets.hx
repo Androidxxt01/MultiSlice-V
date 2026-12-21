@@ -1,4 +1,4 @@
-package funkin.assets;
+package funkin.assets.loading;
 
 import flixel.FlxG;
 import flixel.graphics.FlxGraphic;

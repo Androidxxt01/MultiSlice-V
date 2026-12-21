@@ -4,164 +4,315 @@ import flixel.util.FlxColor;
 import funkin.play.cutscene.type.CutsceneType;
 import funkin.modding.events.ScriptEvent;
 import funkin.graphics.FunkinSprite;
+import funkin.graphics.video.VideoControls;
+import funkin.graphics.video.Videos;
 import funkin.graphics.video.platform.IPlatformVideo;
-#if html5
-import funkin.graphics.video.platform.WebVideo;
-#end
-#if hxvlc
-import funkin.graphics.video.platform.NativeVideo;
-#end
+import funkin.play.components.Subtitles;
 
 /**
- * TODO: Video chains.
- * TODO: Move the fake cutouts into the vid.
- * TODO: Finish this out! too rough! Right now its a bit of a half implementation :( -Moon
+ * A cutscene that plays one video, or several in a row.
+ * It shows subtitles from an `.srt` file with the same name as each video, a progress bar,
+ * and lets the player hold the accept button to skip. When a video cannot be played,
+ * an image with the same name is shown for a moment instead.
  */
 class VideoCutscene extends Cutscene
 {
+  /**
+   * Seconds a fallback image stays on screen when its video cannot be played.
+   */
+  public static var fallbackImageTime:Float = 3;
+
   /**
    * A map of resolved scripted classes by cutscene id.
    */
   public static var resolvedScriptedClasses:Map<String, Null<String>> = [];
 
   /**
-   * The actual video sprite.
+   * The video playing right now.
    */
   public var video:IPlatformVideo;
 
   /**
-   * Asset path of the video.
+   * Asset path of the first video.
    */
   public var assetPath:AssetPath;
 
-  public function new(id:String, assetPath:AssetPath)
+  /**
+   * Every video of this cutscene, in order.
+   */
+  public var entries(default, null):Array<AssetPath> = [];
+
+  /**
+   * Which video is playing, starting at `0`.
+   */
+  public var currentIndex(default, null):Int = 0;
+
+  /**
+   * Whether holding the accept button skips the cutscene.
+   */
+  public var skippable:Bool = true;
+
+  /**
+   * The progress bar and hold-to-skip controls.
+   */
+  public var controls(default, null):Null<VideoControls>;
+
+  /**
+   * The subtitles of the video playing right now.
+   */
+  public var subtitles(default, null):Null<Subtitles>;
+
+  var fallbackSprite:Null<FunkinSprite> = null;
+  var fallbackTimer:Float = -1;
+  var cutscenePaused:Bool = false;
+  var started:Bool = false;
+  var ending:Bool = false;
+
+  public function new(id:String, assetPath:AssetPath, ?chain:Array<AssetPath>, skippable:Bool = true)
   {
     super(id);
 
-    #if NO_FEATURE_VIDEO_PLAYBACK
-    trace(' WARNING '.warning() + ' [CUTSCENE] Video playback is not enabled. Calling end cutscene instead.');
-
-    endCutscene();
-
-    return;
-    #end
+    this.assetPath = assetPath;
+    this.skippable = skippable;
 
     if (assetPath == null)
     {
-      throw 'Input is not a valid AssetPath, did you call Paths.video()?';
-
-      endCutscene();
-
+      FlxG.log.warn('Input is not a valid AssetPath, did you call Paths.video()?');
       return;
     }
 
-    if (!assetPath.exists())
+    entries = [assetPath];
+    if (chain != null)
     {
-      // Display a popup.
+      for (entry in chain)
+        if (entry != null) entries.push(entry);
+    }
+
+    if (Videos.resolve(assetPath) == null && Videos.fallbackImage(assetPath) == null)
+    {
       funkin.util.WindowUtil.showError('Error loading video', 'Video file does not exist: ${assetPath.toString()}');
-      trace('[CUTSCENE] Video file does not exist: ${assetPath.toString()}');
-
-      endCutscene();
     }
-    else
-    {
-      trace('[CUTSCENE] Video file available for playback: ${assetPath.toString()}');
-    }
-
-    this.assetPath = assetPath;
   }
 
   override public function onCreate(event:ScriptEvent):Void
   {
     super.onCreate(event);
 
-    // Display a black screen to hide the game while the video is playing.
     final blackScreen:FunkinSprite = new FunkinSprite(-200, -200).makeSolidColor(FlxG.width * 2, FlxG.height * 2, FlxColor.BLACK);
     blackScreen.scrollFactor.set(0, 0);
     add(blackScreen);
 
-    #if html5
-    final targetVideo = new WebVideo();
-    #end
-    #if hxvlc
-    final targetVideo = new NativeVideo();
-    #end
-    #if !(html5 || hxvlc)
-    endCutscene();
-    return;
-    #else
-
-    video = targetVideo;
-
-    var result:Bool = video.loadAsset(assetPath, endCutscene);
-
-    if (!result)
+    if (entries.length == 0)
     {
-      throw 'Failed loading video cutscene! Ending it instead.';
-
-      endCutscene();
-
+      finishLater();
       return;
     }
 
-    add(targetVideo);
-    #end
+    loadEntry(0);
   }
 
   override public function onCutsceneStart(event:CutsceneScriptEvent):Void
   {
     super.onCutsceneStart(event);
 
-    if (video == null)
+    cutscenePaused = false;
+
+    if (restarting)
     {
-      throw 'Failed to play video custcene';
-
-      endCutscene();
-
+      if (currentIndex != 0) loadEntry(0);
+      else if (video != null) video.restartPlayback();
+      startEntry();
       return;
     }
 
-    // On a restart, the base class calls startCutscene() for us; restart playback instead of starting it a second time.
-    if (restarting)
-    {
-      video.restartPlayback();
-    }
-    else
-    {
-      video.startPlayback();
-    }
+    startEntry();
   }
 
   override public function onCutscenePause(event:CutsceneScriptEvent):Void
   {
     super.onCutscenePause(event);
 
-    if (video == null)
-    {
-      throw 'Failed to pause video custcene';
-
-      endCutscene();
-
-      return;
-    }
-
-    video.pausePlayback();
+    cutscenePaused = true;
+    if (video != null) video.pausePlayback();
+    if (controls != null) controls.paused = true;
   }
 
   override public function onCutsceneResume(event:CutsceneScriptEvent):Void
   {
     super.onCutsceneResume(event);
 
-    if (video == null)
+    cutscenePaused = false;
+    if (video != null) video.resumePlayback();
+    if (controls != null) controls.paused = false;
+  }
+
+  override public function update(elapsed:Float):Void
+  {
+    super.update(elapsed);
+
+    if (!started || cutscenePaused || fallbackTimer < 0) return;
+
+    fallbackTimer -= elapsed;
+    if (fallbackTimer < 0) nextEntry();
+  }
+
+  function loadEntry(index:Int):Void
+  {
+    clearEntry();
+
+    currentIndex = index;
+    final entry:AssetPath = entries[index];
+
+    final loaded:Null<IPlatformVideo> = Videos.load(entry, onEntryFinished, true);
+    if (loaded == null)
     {
-      throw 'Failed to resume video custcene';
-
-      endCutscene();
-
+      showFallback(entry);
       return;
     }
 
-    video.resumePlayback();
+    video = loaded;
+    final sprite = loaded.getVideoSprite();
+    add(sprite);
+
+    if (Preferences.subtitles)
+    {
+      final srt:Null<AssetPath> = Videos.subtitlesFor(entry);
+      if (srt != null)
+      {
+        final text:Subtitles = new Subtitles(0, 40);
+        text.scrollFactor.set(0, 0);
+        if (text.assignSubtitlesToTime(srt, () -> video != null ? video.getVideoTime() : 0))
+        {
+          subtitles = text;
+          add(text);
+        }
+        else
+        {
+          text.destroy();
+        }
+      }
+    }
+
+    if (controls == null)
+    {
+      final created:VideoControls = new VideoControls(loaded, skippable);
+      created.onSkip.add(onHoldSkip);
+      controls = created;
+    }
+    else
+    {
+      remove(controls, true);
+      controls.video = loaded;
+      controls.resetSkip();
+    }
+    add(controls);
+
+    if (index + 1 < entries.length) Videos.preload(entries[index + 1]);
+  }
+
+  function startEntry():Void
+  {
+    started = true;
+
+    if (video != null)
+    {
+      video.startPlayback();
+    }
+    else if (fallbackSprite == null)
+    {
+      finishLater();
+    }
+  }
+
+  function showFallback(entry:AssetPath):Void
+  {
+    final image:Null<AssetPath> = Videos.fallbackImage(entry);
+    if (image == null)
+    {
+      fallbackTimer = 0;
+      return;
+    }
+
+    final sprite:FunkinSprite = new FunkinSprite();
+    sprite.loadTexture(image.toString());
+    final scale:Float = Math.min(FlxG.width / Math.max(1, sprite.frameWidth), FlxG.height / Math.max(1, sprite.frameHeight));
+    sprite.setGraphicSize(sprite.frameWidth * scale, sprite.frameHeight * scale);
+    sprite.updateHitbox();
+    sprite.screenCenter();
+    sprite.scrollFactor.set(0, 0);
+    add(sprite);
+
+    fallbackSprite = sprite;
+    fallbackTimer = fallbackImageTime;
+  }
+
+  function onEntryFinished():Void
+  {
+    FlxG.signals.postUpdate.addOnce(nextEntry);
+  }
+
+  function nextEntry():Void
+  {
+    if (ending) return;
+
+    fallbackTimer = -1;
+
+    if (currentIndex + 1 < entries.length)
+    {
+      loadEntry(currentIndex + 1);
+      if (started) startEntry();
+      return;
+    }
+
+    finishLater();
+  }
+
+  function onHoldSkip():Void
+  {
+    if (!skippable || ending) return;
+    if (video != null) video.pausePlayback();
+    skipCutscene();
+  }
+
+  function finishLater():Void
+  {
+    if (ending) return;
+    ending = true;
+    FlxG.signals.postUpdate.addOnce(endCutscene);
+  }
+
+  function clearEntry():Void
+  {
+    fallbackTimer = -1;
+
+    final previous:Null<IPlatformVideo> = video;
+    video = null;
+    if (previous != null)
+    {
+      final sprite = previous.getVideoSprite();
+      remove(sprite, true);
+      sprite.destroy();
+    }
+
+    if (subtitles != null)
+    {
+      remove(subtitles, true);
+      subtitles.destroy();
+      subtitles = null;
+    }
+
+    if (fallbackSprite != null)
+    {
+      remove(fallbackSprite, true);
+      fallbackSprite.destroy();
+      fallbackSprite = null;
+    }
+  }
+
+  override public function prepareRestart():Void
+  {
+    super.prepareRestart();
+    ending = false;
   }
 
   override public function updateChildren():Void
@@ -177,7 +328,7 @@ class VideoCutscene extends Cutscene
    */
   public function isPlaying():Bool
   {
-    return video != null;
+    return video != null || fallbackSprite != null;
   }
 
   override public function toString():String

@@ -9,7 +9,7 @@ import hx.concurrent.collection.SynchronizedMap;
  * Represents a three-stage asset cache, which is useful for managing and tracking assets that are in use by the game.
  */
 @:nullSafety
-@:allow(funkin.assets.FunkinAssetCache, funkin.assets.FunkinBitmapFrontend)
+@:allow(funkin.assets.cache.FunkinAssetCache, funkin.assets.cache.FunkinBitmapFrontend)
 class StagedCache<T> implements IStagedCache
 {
   /**

@@ -1950,10 +1950,10 @@ class FreeplayState extends MusicBeatSubState
     // Passing the currrent Freeplay character to the CharSelect so we can start it with that character selected
     new FlxTimer(timerManager).start(0.9, _ ->
     {
-      funkin.assets.FunkinAssetCache.instance.preparePurgeCache();
+      funkin.assets.cache.FunkinAssetCache.instance.preparePurgeCache();
       FlxG.signals.preStateSwitch.addOnce(() ->
       {
-        funkin.assets.FunkinAssetCache.instance.purgeCache();
+        funkin.assets.cache.FunkinAssetCache.instance.purgeCache();
       });
       clearPreviews();
       FlxG.sound.music?.stop();

@@ -15,8 +15,8 @@ import funkin.ui.FullScreenScaleMode;
 import funkin.assets.Paths;
 import flixel.text.FlxText;
 import funkin.api.newgrounds.Medals;
-import funkin.assets.FunkinAssetCache;
-import funkin.assets.FunkinBitmapFrontend;
+import funkin.assets.cache.FunkinAssetCache;
+import funkin.assets.cache.FunkinBitmapFrontend;
 
 /**
  * Handles global display of the Newgrounds medal popup.

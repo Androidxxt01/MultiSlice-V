@@ -64,7 +64,7 @@ class GpuRecovery
   {
     var count:Int = 0;
     @:privateAccess
-    final staged = funkin.assets.FunkinBitmapFrontend.instance.stagedFlxGraphic;
+    final staged = funkin.assets.cache.FunkinBitmapFrontend.instance.stagedFlxGraphic;
     for (key in staged.keys())
     {
       final graphic:Null<FlxGraphic> = staged.get(key, false);

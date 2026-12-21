@@ -10,7 +10,7 @@ import funkin.data.character.CharacterRegistry;
 // ~PATHS~
 //
 import funkin.assets.Assets;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.assets.Paths.AssetPath;
 import funkin.assets.Assets.AssetType;
 

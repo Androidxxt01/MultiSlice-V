@@ -2,7 +2,7 @@ package funkin.ui.charSelect;
 
 import flixel.util.typeLimit.NextState;
 import funkin.ui.transition.NextSubState;
-import funkin.assets.FunkinAssetCache;
+import funkin.assets.cache.FunkinAssetCache;
 import flixel.FlxSprite;
 import flixel.FlxState;
 import flixel.group.FlxSpriteGroup;
@@ -29,7 +29,7 @@ import funkin.assets.Assets.AssetType;
 import funkin.assets.Paths.AnimateAtlasAssetPathBuilder;
 import funkin.assets.Paths.AssetPath;
 import funkin.assets.Paths.MusicAssetPathBuilder;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 
 using flixel.util.FlxSpriteUtil;
 

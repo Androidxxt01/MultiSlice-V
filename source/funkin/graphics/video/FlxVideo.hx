@@ -32,6 +32,23 @@ class FlxVideo extends FunkinSprite
    */
   public var finishCallback:Null<Void->Void> = null;
 
+  /**
+   * Whether the video is stretched over the whole screen once it is ready.
+   */
+  public var fitToScreen:Bool = true;
+
+  /**
+   * Volume of this video, multiplied by the game volume.
+   */
+  public var videoVolume(default, set):Float = 1;
+
+  var syncSource:Null<Void->Float> = null;
+  var syncOffset:Float = 0;
+  var syncLastSource:Float = Math.NaN;
+  var syncStillTime:Float = 0;
+  var syncHeld:Bool = false;
+  var finished:Bool = false;
+
   @:nullSafety(Off)
   public function new(?videoPath:String)
   {
@@ -145,6 +162,124 @@ class FlxVideo extends FunkinSprite
     }
 
     if (videoAvailable) frameTimer += elapsed;
+
+    updateSync(elapsed);
+  }
+
+  /**
+   * Keeps the video in step with a clock in milliseconds.
+   * @param source Returns the clock time. `null` stops following.
+   * @param offset Clock time where the video starts.
+   */
+  public function syncTo(source:Null<Void->Float>, offset:Float = 0):Void
+  {
+    syncSource = source;
+    syncOffset = offset;
+    syncLastSource = Math.NaN;
+    syncStillTime = 0;
+    syncHeld = false;
+  }
+
+  function updateSync(elapsed:Float):Void
+  {
+    final element = netStream?.__video;
+    final source:Null<Void->Float> = syncSource;
+    if (element == null || source == null) return;
+
+    final target:Float = source() - syncOffset;
+    if (!Math.isFinite(target)) return;
+
+    if (target == syncLastSource)
+    {
+      syncStillTime += elapsed;
+    }
+    else
+    {
+      syncStillTime = 0;
+      syncLastSource = target;
+    }
+
+    if (syncStillTime > 0.15)
+    {
+      if (!element.paused)
+      {
+        element.pause();
+        syncHeld = true;
+      }
+      return;
+    }
+
+    if (syncHeld && element.paused)
+    {
+      syncHeld = false;
+      element.play();
+    }
+
+    if (target < 0) return;
+
+    final current:Float = element.currentTime * 1000;
+    if (Math.abs(current - target) > 250) element.currentTime = target / 1000;
+  }
+
+  /**
+   * @return Current position in milliseconds.
+   */
+  public function getTime():Float
+  {
+    final element = netStream?.__video;
+    return element == null ? 0 : element.currentTime * 1000;
+  }
+
+  /**
+   * @return Length in milliseconds, or `0` before it is known.
+   */
+  public function getLength():Float
+  {
+    final element = netStream?.__video;
+    if (element == null || !Math.isFinite(element.duration)) return 0;
+    return element.duration * 1000;
+  }
+
+  /**
+   * Moves to a position in milliseconds.
+   */
+  public function seekTo(milliseconds:Float):Void
+  {
+    final element = netStream?.__video;
+    if (element != null) element.currentTime = Math.max(0, milliseconds) / 1000;
+  }
+
+  /**
+   * Makes the video start again when it ends.
+   */
+  public function setLoop(loop:Bool):Void
+  {
+    final element = netStream?.__video;
+    if (element != null) element.loop = loop;
+  }
+
+  /**
+   * @return Whether the video is playing.
+   */
+  public function playing():Bool
+  {
+    final element = netStream?.__video;
+    return element != null && !element.paused && !element.ended;
+  }
+
+  /**
+   * @return The picture of the video, or `null` before it is ready.
+   */
+  public function videoBitmap():Null<openfl.display.BitmapData>
+  {
+    return videoAvailable ? pixels : null;
+  }
+
+  function set_videoVolume(value:Float):Float
+  {
+    videoVolume = Math.max(0, Math.min(1, value));
+    if (netStream != null && netStream.__video != null) onVolumeChanged(FlxG.sound.muted ? 0 : FlxG.sound.volume);
+    return videoVolume;
   }
 
   /**
@@ -163,6 +298,9 @@ class FlxVideo extends FunkinSprite
    */
   public function finishVideo():Void
   {
+    if (finished) return;
+    finished = true;
+
     removeCallbacks();
 
     netStream.dispose();
@@ -212,8 +350,11 @@ class FlxVideo extends FunkinSprite
     video.smoothing = true;
 
     makeGraphic(videoWidth, videoHeight, FlxColor.TRANSPARENT);
-    setGraphicSize(FlxG.width, FlxG.height);
-    updateHitbox();
+    if (fitToScreen)
+    {
+      setGraphicSize(FlxG.width, FlxG.height);
+      updateHitbox();
+    }
 
     videoAvailable = true;
 
@@ -238,7 +379,7 @@ class FlxVideo extends FunkinSprite
   {
     if (!netStream.__video.muted)
     {
-      netStream.soundTransform = new SoundTransform(volume);
+      netStream.soundTransform = new SoundTransform(volume * videoVolume);
     }
   }
 

@@ -1,7 +1,7 @@
 package funkin.ui.transition.preload.hotreload;
 
 import flixel.util.typeLimit.NextState;
-import funkin.assets.FunkinAssetCache;
+import funkin.assets.cache.FunkinAssetCache;
 import funkin.ui.title.TitleState;
 import funkin.ui.transition.preload.hotreload.HotReloadTracker.HotReloadChangeSet;
 import funkin.ui.transition.progress.FunkinProgressBar;
@@ -173,7 +173,7 @@ class HotReloadState extends MusicBeatState
     var scriptChanged:Bool = changedIds.exists(HotReloadTracker.isScript);
     var needsScripts:Bool = scriptChanged || changes.modsChanged || changes.added.length > 0 || changes.removed.length > 0;
 
-    var evicted:funkin.assets.FunkinAssetCache.EvictedAssets = {
+    var evicted:funkin.assets.cache.FunkinAssetCache.EvictedAssets = {
       permanent: [],
       imageCount: 0
     };

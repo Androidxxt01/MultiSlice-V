@@ -146,7 +146,7 @@ class ModLiveReload
         updated = -1;
         continue;
       }
-      funkin.assets.FunkinAssetCache.instance.removeBitmapData(graphic.key);
+      funkin.assets.cache.FunkinAssetCache.instance.removeBitmapData(graphic.key);
       graphic.bitmap = bitmap;
       if (updated >= 0) updated++;
       imagesReloaded++;

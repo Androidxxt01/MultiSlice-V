@@ -1,7 +1,7 @@
 package funkin.graphics.video;
 
 #if hxvlc
-import funkin.assets.FunkinAssetCache;
+import funkin.assets.cache.FunkinAssetCache;
 import funkin.play.PlayState;
 import hxvlc.flixel.FlxVideoSprite;
 

@@ -59,7 +59,7 @@ class LowMemoryGuard
     try
     {
       funkin.assets.Paths.clearCache();
-      final cache = funkin.assets.FunkinAssetCache.instance;
+      final cache = funkin.assets.cache.FunkinAssetCache.instance;
       final current:Float = cache.imageMemoryMB();
       if (current > 0) cache.enforceMemoryBudget(current * (aggressive ? 0.5 : 0.75));
     }

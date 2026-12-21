@@ -1,6 +1,6 @@
 package funkin.ui.transition.progress;
 
-import funkin.assets.FunkinAssetCache;
+import funkin.assets.cache.FunkinAssetCache;
 import funkin.assets.Paths;
 import funkin.data.loading.LoadingCharacterData;
 import funkin.graphics.FunkinSprite;

@@ -10,7 +10,7 @@ import funkin.util.SRTUtil.SRTParser;
 //
 // ~PATHS~
 //
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.assets.Paths.AssetPath;
 import funkin.assets.Assets.AssetType;
 
@@ -23,6 +23,12 @@ class Subtitles extends FlxSpriteGroup
   var background:FlxSprite;
   var subtitlesData:Array<SubtitleEntry>;
   var assignedSound:FlxSound;
+  var timeSource:Null<Void->Float> = null;
+
+  /**
+   * Milliseconds added to the time before looking up the lines, to move every line earlier or later.
+   */
+  public var timeOffset:Float = 0;
 
   public var offsets(default, set):Array<Float> = [0, 0];
   public var alignment(default, set):SubtitlesAlignment = SubtitlesAlignment.SUBTITLES_BOTTOM;
@@ -50,13 +56,16 @@ class Subtitles extends FlxSpriteGroup
   {
     super.update(elapsed);
 
-    if (assignedSound == null || subtitlesData == null) return;
+    if (subtitlesData == null) return;
+    if (assignedSound == null && timeSource == null) return;
+
+    final currentTime:Float = (timeSource != null ? timeSource() : assignedSound.time) + timeOffset;
 
     var currentLines:Array<String> = [];
     var hasRefreshedText:Bool = false;
     for (data in subtitlesData)
     {
-      if (assignedSound.time >= data.start && assignedSound.time <= data.end)
+      if (currentTime >= data.start && currentTime <= data.end)
       {
         currentLines.unshift(data.text);
 
@@ -92,6 +101,38 @@ class Subtitles extends FlxSpriteGroup
     if (subtitlesData == null) return;
 
     assignedSound = sound;
+    timeSource = null;
+  }
+
+  /**
+   * Loads subtitles that follow any clock, like the time of a video.
+   * @param assetPath The `.srt` file.
+   * @param source Returns the current time in milliseconds.
+   * @return Whether the subtitles were loaded.
+   */
+  public function assignSubtitlesToTime(assetPath:Null<AssetPath>, source:Void->Float):Bool
+  {
+    setText([], true);
+
+    if (assetPath == null || !assetPath.exists() || source == null) return false;
+
+    subtitlesData = SRTParser.parseFromAsset(assetPath);
+    if (subtitlesData == null || subtitlesData.length == 0) return false;
+
+    assignedSound = null;
+    timeSource = source;
+    return true;
+  }
+
+  /**
+   * Stops showing subtitles.
+   */
+  public function clearSubtitles():Void
+  {
+    subtitlesData = null;
+    assignedSound = null;
+    timeSource = null;
+    setText([], true);
   }
 
   function setText(lines:Array<String>, hide:Bool = false):Void

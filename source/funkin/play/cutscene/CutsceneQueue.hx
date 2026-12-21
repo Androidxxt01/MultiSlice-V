@@ -30,6 +30,20 @@ typedef QueueCutsceneParams =
    */
   @:optional
   public var videoAsset:AssetPath;
+
+  /**
+   * More videos played right after `videoAsset`, in order.
+   * Only for cutscenes with a `VIDEO` type.
+   */
+  @:optional
+  public var videoChain:Array<AssetPath>;
+
+  /**
+   * Whether holding the accept button skips the video. Defaults to `true`.
+   * Only for cutscenes with a `VIDEO` type.
+   */
+  @:optional
+  public var videoSkippable:Bool;
 }
 
 @:nullSafety
@@ -164,7 +178,7 @@ class CutsceneQueue implements ICutsceneQueueScriptedClass implements IEventHand
           throw 'Cutscene Queue: Video asset is null.';
         }
 
-        cutscene = new VideoCutscene(id, videoAsset);
+        cutscene = new VideoCutscene(id, videoAsset, params?.videoChain, params?.videoSkippable ?? true);
       case CutsceneType.CONVERSATION:
         cutscene = ConversationRegistry.instance.fetchEntry(id);
     }

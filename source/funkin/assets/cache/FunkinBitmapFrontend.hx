@@ -1,4 +1,4 @@
-package funkin.assets;
+package funkin.assets.cache;
 
 import animate.FlxAnimateFrames;
 import flixel.FlxBasic;
@@ -34,7 +34,7 @@ import flixel.graphics.frames.FlxFrame;
  * to provide additional logging and stricter asset caching.
  */
 @:nullSafety
-@:access(funkin.assets.FunkinAssetCache, funkin.util.assets.StagedCache)
+@:access(funkin.assets.cache.FunkinAssetCache, funkin.util.assets.StagedCache)
 class FunkinBitmapFrontend extends flixel.system.frontEnds.BitmapFrontEnd
 {
   /**

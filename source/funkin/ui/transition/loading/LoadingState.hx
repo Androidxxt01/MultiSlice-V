@@ -2,7 +2,7 @@ package funkin.ui.transition.loading;
 
 import flixel.graphics.FlxGraphic;
 import flixel.util.FlxColor;
-import funkin.assets.FunkinAssetCache;
+import funkin.assets.cache.FunkinAssetCache;
 import lime.app.Future;
 import openfl.media.Sound;
 import funkin.ui.transition.Transition.TransitionTarget;
@@ -16,7 +16,7 @@ import funkin.assets.Assets.AssetType;
 import funkin.assets.Paths.AnimateAtlasAssetPathBuilder;
 import funkin.assets.Paths.AssetPath;
 import funkin.assets.Paths.MusicAssetPathBuilder;
-import funkin.assets.ValidatedPaths as Paths;
+import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.ui.transition.Transition.TransitionParams;
 import funkin.ui.transition.Transition.TransitionTarget;
 import funkin.util.MemoryUtil;

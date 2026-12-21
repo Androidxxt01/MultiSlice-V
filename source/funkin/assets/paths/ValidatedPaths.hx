@@ -1,4 +1,4 @@
-package funkin.assets;
+package funkin.assets.paths;
 
 // NOTE: This module is compiled with macro context.
 // If you try to import anything it will almost certainly throw a bunch of errors.

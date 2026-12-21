@@ -163,7 +163,7 @@ class CharacterRegistry extends BaseRegistry<BaseCharacter, CharacterData, Chara
     if (pixelIconCache.exists(char))
     {
       var cached:Null<FlxFrame> = pixelIconCache.get(char);
-      if (cached == null || (cached.parent != null && funkin.assets.FunkinBitmapFrontend.instance.isValid(cached.parent))) return cached;
+      if (cached == null || (cached.parent != null && funkin.assets.cache.FunkinBitmapFrontend.instance.isValid(cached.parent))) return cached;
     }
     var frame:Null<FlxFrame> = findCharPixelIconAsset(char);
     pixelIconCache.set(char, frame);

@@ -9,7 +9,7 @@ using StringTools;
 /**
  * Utility functions for working with assets and graphics.
  */
-@:allow(funkin.assets.FunkinAssetCache)
+@:allow(funkin.assets.cache.FunkinAssetCache)
 class AssetsUtil
 {
   static final EXTENSIONS:Map<String, FunkinAssetType> = [

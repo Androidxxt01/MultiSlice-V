@@ -266,17 +266,17 @@ class Paths implements ConsoleClass
 
   public static function alias(from:String, to:String):Void
   {
-    funkin.assets.PathRedirects.alias(from, to);
+    funkin.assets.paths.PathRedirects.alias(from, to);
   }
 
   public static function aliasFolder(from:String, to:String):Void
   {
-    funkin.assets.PathRedirects.aliasFolder(from, to);
+    funkin.assets.paths.PathRedirects.aliasFolder(from, to);
   }
 
   public static function missingReport():String
   {
-    return funkin.assets.MissingAssets.report();
+    return funkin.assets.loading.MissingAssets.report();
   }
 
   public static function formatToSongPath(name:String):String
