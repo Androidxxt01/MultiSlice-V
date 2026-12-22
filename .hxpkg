@@ -50,7 +50,7 @@
 			{
 				"name": "extension-macro",
 				"link": "https://github.com/MultiSliceCrew/extension-macro",
-				"branch": "ea717e153f18768b3d1f831f1030658d99be395e"
+				"branch": "88f1a6675f188c70fc1eaeff3ce38000274c8bf0"
 			},
 			{
 				"name": "extension-iostools",
@@ -170,7 +170,7 @@
 			{
 				"name": "hxcpp",
 				"link": "https://github.com/MultiSliceCrew/hxcpp",
-				"branch": "e8966d31274bb115d8ff51d22164f308af0b7639"
+				"branch": "1520679091354f56d323237304491d2fa1a1448e"
 			},
 			{
 				"name": "hxcpp-debug-server",

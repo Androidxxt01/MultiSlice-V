@@ -44,6 +44,13 @@ class TextureBudget
     FlxG.signals.postUpdate.add(() -> polymod.mods.ModTextures.update());
     #end
     RenderStats.onUploadFailed.add(onUploadFailed);
+    #if macos
+    MemoryMonitor.moderateRatio = 0;
+    MemoryMonitor.highRatio = 0;
+    MemoryMonitor.criticalRatio = 0;
+    hxcpp.Memory.onPressure(level -> onPressure(systemPressure(level)));
+    MemoryMonitor.onSample.add((_, _) -> hxcpp.Memory.poll());
+    #end
     MemoryMonitor.onPressureChange.add(onPressure);
     MemoryMonitor.start();
   }
@@ -55,7 +62,11 @@ class TextureBudget
 
   public static function hasRoom(share:Float = PRELOAD_SHARE):Bool
   {
+    #if macos
+    if (systemPressure(hxcpp.Memory.pressure) >= MemoryPressure.HIGH) return false;
+    #else
     if (MemoryMonitor.running && MemoryMonitor.pressure >= MemoryPressure.HIGH) return false;
+    #end
     final budget:Float = TextureFit.memoryBudget;
     return budget <= 0 || used() < budget * share;
   }
@@ -127,6 +138,18 @@ class TextureBudget
     setLimit(current > 0 ? Std.int(current / 2) : 4096);
     FlxG.log.warn('Out of texture memory, big images now load at up to ${TextureFit.limit()}px');
   }
+
+  #if macos
+  static function systemPressure(level:hxcpp.Memory.MemoryPressure):MemoryPressure
+  {
+    return switch (level)
+    {
+      case Critical: MemoryPressure.CRITICAL;
+      case Moderate: MemoryPressure.HIGH;
+      default: MemoryPressure.NORMAL;
+    };
+  }
+  #end
 
   static function onPressure(pressure:MemoryPressure):Void
   {

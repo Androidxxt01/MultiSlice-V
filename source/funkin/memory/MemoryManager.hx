@@ -160,7 +160,8 @@ class MemoryManager
     catch (e:Dynamic) {}
     return 1536 * 1024 * 1024;
     #elseif ios
-    return 1536 * 1024 * 1024;
+    final limit:Float = hxcpp.Memory.processLimit;
+    return limit > 0 ? Math.max(768.0 * 1024 * 1024, limit * 0.8) : 1536.0 * 1024 * 1024;
     #elseif web
     return 1024 * 1024 * 1024;
     #else

@@ -307,6 +307,8 @@ class DeviceSupport
     #if android
     if (!lime.system.PerformanceHint.supported) return;
     lime.system.PerformanceHint.start(targetFps > 0 ? targetFps : lime.system.MobilePerformance.refreshRate);
+    #elseif (ios || macos)
+    extension.macro.apple.Power.setPerformance(true, 'Playing a song');
     #end
   }
 
@@ -314,6 +316,8 @@ class DeviceSupport
   {
     #if android
     lime.system.PerformanceHint.stop();
+    #elseif (ios || macos)
+    extension.macro.apple.Power.setPerformance(false);
     #end
   }
 
