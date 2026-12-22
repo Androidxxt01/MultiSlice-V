@@ -1,5 +1,6 @@
 package funkin.util.tools;
 
+import funkin.util.file.SerializerUtil;
 import haxe.Utf8;
 
 /**

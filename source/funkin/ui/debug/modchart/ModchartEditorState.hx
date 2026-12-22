@@ -22,7 +22,7 @@ import funkin.play.notes.notestyle.NoteStyle;
 import funkin.play.song.Song;
 import funkin.play.song.Song.SongDifficulty;
 import funkin.ui.transition.Transition;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import haxe.ui.backend.flixel.UIState;
 import haxe.ui.components.Button;
 import haxe.ui.components.DropDown;
@@ -1109,7 +1109,7 @@ class ModchartEditorState extends UIState
 
   function onTestClosed(closed:flixel.FlxSubState):Void
   {
-    if (closed != null && (funkin.util.FlxStateUtil.isTransition(closed) || funkin.util.FlxStateUtil.isLoadingState(closed))) return;
+    if (closed != null && (funkin.util.state.FlxStateUtil.isTransition(closed) || funkin.util.state.FlxStateUtil.isLoadingState(closed))) return;
     subStateClosed.remove(onTestClosed);
     testing = false;
     ModchartData.playtestData = null;
@@ -1351,7 +1351,7 @@ class ModchartEditorState extends UIState
     for (note in strumline.notes.members)
     {
       if (note == null || !note.alive || note.hasBeenHit) continue;
-      funkin.util.GRhythmUtil.processWindow(note, true, conductor);
+      funkin.util.math.GRhythmUtil.processWindow(note, true, conductor);
       if (note.hasMissed && !note.handledMiss)
       {
         note.handledMiss = true;
@@ -1418,7 +1418,7 @@ class ModchartEditorState extends UIState
   {
     if (playMode) return;
     if (handleTimelinePinch()) return;
-    final pointer = funkin.util.TouchUtil.touch;
+    final pointer = funkin.util.input.TouchUtil.touch;
     if (pointer == null) return;
     final position:FlxPoint = pointer.getViewPosition(camUI);
     final px:Float = position.x;
@@ -1436,7 +1436,7 @@ class ModchartEditorState extends UIState
 
     final additive:Bool = multiSelectMode || FlxG.keys.pressed.SHIFT || FlxG.keys.pressed.CONTROL;
 
-    if (funkin.util.TouchUtil.justPressed && timelineView.containsPoint(px, py))
+    if (funkin.util.input.TouchUtil.justPressed && timelineView.containsPoint(px, py))
     {
       final hit:Null<ModchartEventData> = timelineView.eventAt(px, py, data.events);
       if (hit != null)
@@ -1484,7 +1484,7 @@ class ModchartEditorState extends UIState
       return;
     }
 
-    if (funkin.util.TouchUtil.pressed)
+    if (funkin.util.input.TouchUtil.pressed)
     {
       final dragging:Null<ModchartEventData> = draggingEvent;
       final resizing:Null<ModchartEventData> = resizingEvent;
@@ -1532,7 +1532,7 @@ class ModchartEditorState extends UIState
       }
     }
 
-    if (funkin.util.TouchUtil.justReleased)
+    if (funkin.util.input.TouchUtil.justReleased)
     {
       final dragging:Null<ModchartEventData> = draggingEvent;
       final resizing:Null<ModchartEventData> = resizingEvent;
@@ -2164,7 +2164,7 @@ class ModchartEditorState extends UIState
 
   function openModchart():Void
   {
-    FileUtil.browseForFile('Open Modchart', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.FileUtil.SelectedFileData):Void
+    FileUtil.browseForFile('Open Modchart', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.file.FileUtil.SelectedFileData):Void
     {
       final loaded:Null<ModchartFileData> = ModchartData.parse(file?.bytes?.toString());
       if (loaded == null)

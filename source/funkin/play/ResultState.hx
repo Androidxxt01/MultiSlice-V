@@ -38,7 +38,7 @@ import funkin.play.components.TallyCounter;
 import funkin.play.scoring.Scoring;
 import funkin.play.song.Song;
 import funkin.save.Save.SaveScoreData;
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.scaling.FullScreenScaleMode;
 import funkin.ui.MusicBeatSubState;
 import funkin.ui.debug.charting.ChartEditorState;
 import funkin.ui.freeplay.FreeplayState;
@@ -46,13 +46,13 @@ import funkin.ui.freeplay.charselect.PlayableCharacter;
 import funkin.ui.story.StoryMenuState;
 import funkin.ui.transition.Transition.TransitionType;
 import funkin.ui.transition.Transition;
-import funkin.util.DeviceUtil;
-import funkin.util.HapticUtil;
+import funkin.util.system.DeviceUtil;
+import funkin.util.system.HapticUtil;
 #if FEATURE_NEWGROUNDS
 import funkin.api.newgrounds.Medals;
 #end
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 #if FEATURE_MOBILE_ADVERTISEMENTS
 import funkin.util.mobile.AdMobUtil;
 #end
@@ -60,7 +60,7 @@ import funkin.util.mobile.AdMobUtil;
 import funkin.util.mobile.InAppReviewUtil;
 #end
 #end
-import funkin.util.DeviceUtil;
+import funkin.util.system.DeviceUtil;
 import funkin.assets.Paths;
 import funkin.assets.Assets;
 
@@ -470,7 +470,7 @@ class ResultState extends MusicBeatSubState
 
     add(songName);
 
-    blackTopBar.loadGraphic(funkin.util.BitmapUtil.createResultsBar());
+    blackTopBar.loadGraphic(funkin.util.image.BitmapUtil.createResultsBar());
     blackTopBar.y = -blackTopBar.height;
     FlxTween.tween(blackTopBar, {
       y: 0

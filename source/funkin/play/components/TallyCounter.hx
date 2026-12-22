@@ -3,7 +3,7 @@ package funkin.play.components;
 import flixel.FlxSprite;
 import flixel.group.FlxSpriteGroup.FlxTypedSpriteGroup;
 import flixel.text.FlxText.FlxTextAlign;
-import funkin.util.MathUtil;
+import funkin.util.math.MathUtil;
 
 /**
  * Numerical counters used next to each judgement in the Results screen.

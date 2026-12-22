@@ -15,7 +15,7 @@ import funkin.graphics.scene3d.Scene3DInstance;
 import funkin.graphics.scene3d.Scene3DOrbit;
 import funkin.input.Cursor;
 import funkin.ui.debug.EditorUI;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import haxe.ui.backend.flixel.UIState;
 import haxe.ui.components.DropDown;
 import haxe.ui.components.Label;
@@ -986,11 +986,11 @@ class Scene3DEditorState extends UIState
   #if mobile
   function handleTouch():Void
   {
-    if (!funkin.util.TouchGestureUtil.update()) return;
-    if (funkin.util.TouchGestureUtil.centerX < PANEL_WIDTH) return;
-    final ratio:Float = funkin.util.TouchGestureUtil.zoomRatio;
+    if (!funkin.util.input.TouchGestureUtil.update()) return;
+    if (funkin.util.input.TouchGestureUtil.centerX < PANEL_WIDTH) return;
+    final ratio:Float = funkin.util.input.TouchGestureUtil.zoomRatio;
     if (ratio != 1 && ratio > 0) orbit.zoom(1 / ratio);
-    orbit.pan(funkin.util.TouchGestureUtil.panX, funkin.util.TouchGestureUtil.panY, viewHeight, camera3D.fov);
+    orbit.pan(funkin.util.input.TouchGestureUtil.panX, funkin.util.input.TouchGestureUtil.panY, viewHeight, camera3D.fov);
   }
   #end
 
@@ -1354,7 +1354,7 @@ class Scene3DEditorState extends UIState
 
   function openFile():Void
   {
-    FileUtil.browseForFile('Open 3D Scene', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.FileUtil.SelectedFileData):Void {
+    FileUtil.browseForFile('Open 3D Scene', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.file.FileUtil.SelectedFileData):Void {
       final parsed:Null<Dynamic> = Scene3DData.parse(file?.bytes?.toString() ?? '');
       if (parsed == null)
       {

@@ -16,8 +16,8 @@ import funkin.touch.ui.FunkinHitbox.FunkinHitboxControlSchemes;
 import funkin.touch.ui.HitboxLayout;
 import funkin.touch.ui.HitboxLayout.HitboxHintLayout;
 import funkin.ui.MusicBeatSubState;
-import funkin.util.HapticUtil;
-import funkin.util.TouchUtil;
+import funkin.util.system.HapticUtil;
+import funkin.util.input.TouchUtil;
 
 typedef EditorButton =
 {

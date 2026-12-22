@@ -10,8 +10,8 @@ import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
-import funkin.ui.AtlasText;
-import funkin.util.TouchUtil;
+import funkin.ui.text.AtlasText;
+import funkin.util.input.TouchUtil;
 import lime.ui.KeyCode;
 import lime.ui.KeyModifier;
 

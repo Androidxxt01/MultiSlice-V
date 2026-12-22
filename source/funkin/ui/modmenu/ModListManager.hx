@@ -5,12 +5,12 @@ import flixel.tweens.FlxEase;
 import funkin.InitState;
 import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
-import funkin.group.FunkinGroup.FunkinSpriteGroup;
+import funkin.graphics.FunkinGroup.FunkinSpriteGroup;
 import funkin.modding.PolymodHandler;
 import funkin.save.Save;
 import funkin.ui.modmenu.ModMenuState.ModMenuSelection;
 import funkin.ui.transition.preload.hotreload.ModReloader;
-import funkin.util.WindowUtil;
+import funkin.util.system.WindowUtil;
 import polymod.Polymod.ModDependencies;
 import polymod.Polymod.ModMetadata;
 

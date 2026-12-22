@@ -1,5 +1,6 @@
 package funkin.util;
 
+import funkin.util.file.SerializerUtil;
 import thx.semver.Version.Identifier.StringId;
 
 /**

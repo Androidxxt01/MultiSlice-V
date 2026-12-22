@@ -379,8 +379,8 @@ class MenuLuaFunctions
     script.addCallback('mousePressed', _ -> FlxG.mouse.pressed);
     script.addCallback('getMouseX', _ -> FlxG.mouse.screenX);
     script.addCallback('getMouseY', _ -> FlxG.mouse.screenY);
-    script.addCallback('touchJustPressed', _ -> funkin.util.TouchUtil.justPressed);
-    script.addCallback('touchPressed', _ -> funkin.util.TouchUtil.pressed);
+    script.addCallback('touchJustPressed', _ -> funkin.util.input.TouchUtil.justPressed);
+    script.addCallback('touchPressed', _ -> funkin.util.input.TouchUtil.pressed);
 
     script.addCallback('switchState', function(args:Array<Dynamic>):Dynamic
     {

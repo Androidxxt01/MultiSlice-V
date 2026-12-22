@@ -4,7 +4,7 @@ import flixel.util.FlxSort;
 import funkin.data.song.SongData.SongEventData;
 import funkin.data.song.SongData.SongNoteData;
 import funkin.data.song.SongData.SongTimeChange;
-import funkin.util.ClipboardUtil;
+import funkin.util.system.ClipboardUtil;
 
 using Lambda;
 

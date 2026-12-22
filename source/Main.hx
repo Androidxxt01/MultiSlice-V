@@ -4,14 +4,14 @@ import flixel.FlxG;
 import flixel.FlxGame;
 import flixel.FlxState;
 import funkin.PlayerSettings;
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.scaling.FullScreenScaleMode;
 import funkin.Preferences;
 import funkin.ui.debug.FunkinDebugDisplay;
 import openfl.Lib;
 import openfl.display.Sprite;
 import openfl.events.Event;
 
-using funkin.util.AnsiUtil;
+using funkin.util.logging.AnsiUtil;
 
 /**
  * The main class which initializes HaxeFlixel and starts the game in its initial state.
@@ -28,7 +28,7 @@ class Main extends Sprite
     super();
 
     #if android
-    funkin.util.CLIUtil.resetWorkingDir();
+    funkin.util.system.CLIUtil.resetWorkingDir();
     #end
 
     #if ios
@@ -140,7 +140,7 @@ class Main extends Sprite
     #end
 
     #if FEATURE_DEBUG_FUNCTIONS
-    #if !FLX_NO_DEBUG game.debugger.interaction.addTool(new funkin.util.TrackerToolButtonUtil()); #end
+    #if !FLX_NO_DEBUG game.debugger.interaction.addTool(new funkin.util.debug.TrackerToolButtonUtil()); #end
     funkin.util.macro.ConsoleMacro.init();
     #end
 

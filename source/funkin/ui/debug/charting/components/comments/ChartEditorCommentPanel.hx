@@ -11,7 +11,7 @@ import haxe.ui.events.FocusEvent;
 import haxe.ui.events.MouseEvent;
 import haxe.ui.events.UIEvent;
 import haxe.ui.util.Color;
-import funkin.util.ColorUtil;
+import funkin.util.image.ColorUtil;
 
 // nullSafety breaks on HaxeUI components *sob*
 

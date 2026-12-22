@@ -302,13 +302,13 @@ class LuaFunctions
       final object:Null<flixel.FlxObject> = Std.downcast(getPath(manager, Std.string(args[0])), flixel.FlxObject);
       final sprite:Null<animate.FlxAnimate> = Std.downcast(getPath(manager, Std.string(args[1])), animate.FlxAnimate);
       if (object == null || sprite == null) return false;
-      funkin.graphics.AtlasAttachments.attach(object, sprite, Std.string(args[2]), toFloat(args[3], 0), toFloat(args[4], 0), args[5] == true);
+      funkin.graphics.animation.AtlasAttachments.attach(object, sprite, Std.string(args[2]), toFloat(args[3], 0), toFloat(args[4], 0), args[5] == true);
       return true;
     });
     script.addCallback('detachFromAtlasSymbol', function(args:Array<Dynamic>):Dynamic
     {
       final object:Null<flixel.FlxObject> = Std.downcast(getPath(manager, Std.string(args[0])), flixel.FlxObject);
-      return object != null && funkin.graphics.AtlasAttachments.detach(object);
+      return object != null && funkin.graphics.animation.AtlasAttachments.detach(object);
     });
     script.addCallback('clearAtlasSymbolChanges', function(args:Array<Dynamic>):Dynamic
     {
@@ -616,7 +616,7 @@ class LuaFunctions
         return true;
       }
       var value:Dynamic = args[1];
-      if (Std.isOfType(value, String)) value = funkin.util.JsonUtil.parse(value) ?? value;
+      if (Std.isOfType(value, String)) value = funkin.util.file.JsonUtil.parse(value) ?? value;
       final data:funkin.data.song.SongData.SongEventData = new funkin.data.song.SongData.SongEventData(Conductor.instance.songPosition, Std.string(args[0]),
         value);
       funkin.data.event.SongEventRegistry.handleEvent(data);
@@ -633,9 +633,9 @@ class LuaFunctions
     script.addCallback('keyboardJustPressed', args -> checkKey(Std.string(args[0]), JUST_PRESSED));
     script.addCallback('keyboardPressed', args -> checkKey(Std.string(args[0]), PRESSED));
     script.addCallback('keyboardReleased', args -> checkKey(Std.string(args[0]), JUST_RELEASED));
-    script.addCallback('touchJustPressed', _ -> funkin.util.TouchUtil.justPressed);
-    script.addCallback('touchPressed', _ -> funkin.util.TouchUtil.pressed);
-    script.addCallback('touchJustReleased', _ -> funkin.util.TouchUtil.justReleased);
+    script.addCallback('touchJustPressed', _ -> funkin.util.input.TouchUtil.justPressed);
+    script.addCallback('touchPressed', _ -> funkin.util.input.TouchUtil.pressed);
+    script.addCallback('touchJustReleased', _ -> funkin.util.input.TouchUtil.justReleased);
 
     script.addCallback('setGlobal', function(args:Array<Dynamic>):Dynamic
     {
@@ -1297,7 +1297,7 @@ class LuaFunctions
 
   static function resolveClass(rawName:String):Null<Class<Dynamic>>
   {
-    final name:String = PsychLuaFunctions.CLASS_ALIASES.get(rawName) ?? rawName;
+    final name:String = polymod.Polymod.resolveModulePath(PsychLuaFunctions.CLASS_ALIASES.get(rawName) ?? rawName);
     for (prefix in BLOCKED_CLASS_PREFIXES)
     {
       if (name == prefix || name.startsWith(prefix)) return null;

@@ -1,5 +1,6 @@
 package funkin.util.logging;
 
+import funkin.util.file.FileUtil;
 import flixel.FlxState;
 import flixel.system.FlxSafety;
 import openfl.Lib;

@@ -1,7 +1,7 @@
 package funkin.modding.codename;
 
 import flixel.math.FlxPoint;
-import funkin.ui.AtlasText;
+import funkin.ui.text.AtlasText;
 
 class CodenameAlphabet extends AtlasText
 {

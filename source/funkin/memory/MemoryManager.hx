@@ -4,7 +4,7 @@ import flixel.FlxG;
 import flixel.graphics.FlxGraphic;
 import flixel.util.FlxSignal.FlxTypedSignal;
 import funkin.assets.cache.FunkinBitmapFrontend;
-import funkin.util.MemoryUtil;
+import funkin.util.system.MemoryUtil;
 
 enum abstract MemoryPressure(Int) from Int to Int
 {
@@ -386,7 +386,7 @@ class MemoryManager
     try
     {
       final dir:String = funkin.util.logging.CrashHandler.LOG_FOLDER;
-      funkin.util.FileUtil.createDirIfNotExists(dir);
+      funkin.util.file.FileUtil.createDirIfNotExists(dir);
       final path:String = '$dir/memory-${funkin.util.DateUtil.generateTimestamp()}.txt';
       sys.io.File.saveContent(path, report());
       return path;

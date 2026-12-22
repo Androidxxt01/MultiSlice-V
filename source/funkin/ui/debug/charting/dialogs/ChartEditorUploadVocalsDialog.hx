@@ -4,7 +4,7 @@ package funkin.ui.debug.charting.dialogs;
 import funkin.input.Cursor;
 import funkin.ui.debug.charting.dialogs.ChartEditorBaseDialog.DialogDropTarget;
 import funkin.ui.debug.charting.dialogs.ChartEditorBaseDialog.DialogParams;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import funkin.data.character.CharacterData;
 import funkin.data.character.CharacterRegistry;
 import haxe.io.Path;

@@ -157,9 +157,9 @@ class FreezeWatchdog
       lines.push('State: ${stateName()}');
       if (activity.length > 0) lines.push('Last activity: $activity');
       lines.push('Script loops asked to stop: $aborted');
-      lines.push('Memory: ${Math.round(funkin.util.MemoryUtil.getGCMemory() / (1024 * 1024))} MB');
+      lines.push('Memory: ${Math.round(funkin.util.system.MemoryUtil.getGCMemory() / (1024 * 1024))} MB');
       lines.push('Recent states: ${AntiCrash.getStateHistory()}');
-      funkin.util.FileUtil.createDirIfNotExists(CrashHandler.LOG_FOLDER);
+      funkin.util.file.FileUtil.createDirIfNotExists(CrashHandler.LOG_FOLDER);
       sys.io.File.saveContent('${CrashHandler.LOG_FOLDER}/freeze-${funkin.util.DateUtil.generateTimestamp()}.log', lines.join('\n'));
     }
     catch (_) {}

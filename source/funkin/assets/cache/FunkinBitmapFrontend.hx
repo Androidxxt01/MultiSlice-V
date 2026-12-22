@@ -496,7 +496,7 @@ class FunkinBitmapFrontend extends flixel.system.frontEnds.BitmapFrontEnd
   {
     #if VERBOSE_ASSET_CACHE
     trace('[BITMAPFRONTEND] Purging FlxGraphic: ${assetPath}');
-    // funkin.util.DebugUtil.printCallStack();
+    // funkin.util.debug.DebugUtil.printCallStack();
     #end
   }
 }

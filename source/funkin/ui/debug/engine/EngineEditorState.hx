@@ -10,7 +10,7 @@ import funkin.engine.EngineField;
 import funkin.graphics.FunkinCamera;
 import funkin.input.Cursor;
 import funkin.ui.debug.EditorUI;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import haxe.ui.backend.flixel.UIState;
 import haxe.ui.components.CheckBox;
 import haxe.ui.components.DropDown;
@@ -585,7 +585,7 @@ class EngineEditorState extends UIState
 
   function openFile():Void
   {
-    FileUtil.browseForFile('Open Engine Settings', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.FileUtil.SelectedFileData):Void {
+    FileUtil.browseForFile('Open Engine Settings', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.file.FileUtil.SelectedFileData):Void {
       final parsed:Null<Dynamic> = EngineConfig.parse(file?.bytes?.toString());
       if (parsed == null)
       {

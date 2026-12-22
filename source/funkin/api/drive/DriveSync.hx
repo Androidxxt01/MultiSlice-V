@@ -92,7 +92,7 @@ class DriveSync
     final id:String = clientId();
     if (id.length == 0) return false;
     auth = new OAuth(id, clientSecret(), [OAuth.SCOPE_APPDATA, OAuth.SCOPE_FILE], new FileTokenStore(storagePath('google-drive-token.json')));
-    auth.openUrl = url -> funkin.util.WindowUtil.openURL(url);
+    auth.openUrl = url -> funkin.util.system.WindowUtil.openURL(url);
     drive = new Drive(auth);
     return true;
   }

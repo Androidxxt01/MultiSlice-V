@@ -2,7 +2,7 @@ package funkin.util.macro;
 
 import haxe.rtti.Meta;
 
-using funkin.util.AnsiUtil;
+using funkin.util.logging.AnsiUtil;
 
 /**
  * A complement to `ClassMacro`. See `ClassMacro` for more information.

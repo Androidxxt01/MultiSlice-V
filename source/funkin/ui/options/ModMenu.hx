@@ -5,7 +5,7 @@ import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import polymod.Polymod.ModMetadata;
-import funkin.ui.Page;
+import funkin.ui.menu.Page;
 
 class ModMenu extends Page<OptionsState.OptionsMenuPageName>
 {

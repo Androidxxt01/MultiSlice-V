@@ -19,7 +19,7 @@ import funkin.assets.Paths.MusicAssetPathBuilder;
 import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.ui.transition.Transition.TransitionParams;
 import funkin.ui.transition.Transition.TransitionTarget;
-import funkin.util.MemoryUtil;
+import funkin.util.system.MemoryUtil;
 import lime.app.Future;
 import lime.app.Promises;
 import openfl.media.Sound;
@@ -73,7 +73,7 @@ class LoadingState extends MusicBeatSubState
   override public function create():Void
   {
     funkin.util.mobile.DeviceSupport.setLoading(true);
-    funkin.util.WindowProgress.start();
+    funkin.util.system.WindowProgress.start();
     previousPersistentUpdate = FlxG.state.persistentUpdate;
     previousPersistentDraw = FlxG.state.persistentDraw;
 
@@ -155,7 +155,7 @@ class LoadingState extends MusicBeatSubState
   {
     releaseThreadBoost();
     funkin.util.mobile.DeviceSupport.setLoading(false);
-    funkin.util.WindowProgress.finish(false);
+    funkin.util.system.WindowProgress.finish(false);
     if (!completionStarted && !transitionCancelled)
     {
       transitionCancelled = true;
@@ -372,7 +372,7 @@ class LoadingState extends MusicBeatSubState
     if (total <= 0) return;
     this.currentProgress = (loadingStagesDone / numberOfStages) + ((loaded / total) / numberOfStages);
     this.currentProgress = this.currentProgress.clamp(0.0, 1.0);
-    funkin.util.WindowProgress.set(this.currentProgress);
+    funkin.util.system.WindowProgress.set(this.currentProgress);
 
   }
 
@@ -421,7 +421,7 @@ class LoadingState extends MusicBeatSubState
     }
     completionStarted = true;
     releaseThreadBoost();
-    funkin.util.WindowProgress.finish(true);
+    funkin.util.system.WindowProgress.finish(true);
 
     trace('[LOADING] Loading process complete, preparing state transition.');
 

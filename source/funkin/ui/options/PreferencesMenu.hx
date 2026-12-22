@@ -1,5 +1,6 @@
 package funkin.ui.options;
 
+import funkin.ui.menu.TextMenuList;
 import flixel.FlxCamera;
 import flixel.FlxObject;
 import flixel.FlxSprite;
@@ -8,11 +9,11 @@ import flixel.util.FlxColor;
 import flixel.FlxG;
 import flixel.group.FlxSpriteGroup.FlxTypedSpriteGroup;
 import flixel.math.FlxPoint;
-import funkin.ui.AtlasText.AtlasFont;
-import funkin.ui.Page;
+import funkin.ui.text.AtlasText.AtlasFont;
+import funkin.ui.menu.Page;
 import funkin.graphics.FunkinCamera;
 import funkin.graphics.FunkinSprite;
-import funkin.ui.TextMenuList.TextMenuItem;
+import funkin.ui.menu.TextMenuList.TextMenuItem;
 import funkin.ui.options.items.CheckboxPreferenceItem;
 import funkin.ui.options.items.NumberPreferenceItem;
 import funkin.ui.options.items.EnumPreferenceItem;
@@ -21,13 +22,13 @@ import funkin.ui.debug.FunkinDebugDisplay.DebugDisplayMode;
 import funkin.touch.ui.FunkinBackButton;
 import funkin.touch.input.ControlsHandler;
 import funkin.touch.ui.FunkinHitbox.FunkinHitboxControlSchemes;
-import funkin.util.TouchUtil;
-import funkin.util.SwipeUtil;
+import funkin.util.input.TouchUtil;
+import funkin.util.input.SwipeUtil;
 #end
-import funkin.util.HapticUtil;
+import funkin.util.system.HapticUtil;
 import lime.ui.WindowVSyncMode;
-import funkin.util.WindowUtil;
-import funkin.util.WindowUtil.NVIDIAReflex;
+import funkin.util.system.WindowUtil;
+import funkin.util.system.WindowUtil.NVIDIAReflex;
 
 class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
 {
@@ -339,7 +340,7 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     createPrefItemCheckbox('Bluetooth Controllers', 'When enabled, a popup lets you connect Bluetooth controllers found nearby.', function(value:Bool):Void
     {
       Preferences.bluetoothControllers = value;
-      funkin.util.BluetoothControllers.setEnabled(value);
+      funkin.input.gamepad.BluetoothControllers.setEnabled(value);
     }, Preferences.bluetoothControllers);
     #end
     #if mobile
@@ -465,7 +466,7 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
         thyOffset += 120;
       }
 
-      daItem.x = thyOffset + funkin.ui.FullScreenScaleMode.gameNotchSize.x;
+      daItem.x = thyOffset + funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x;
     });
   }
 
@@ -481,7 +482,7 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
   {
     if (funkin.engine.EngineConfig.isOptionHidden(prefName)) return;
     var checkbox:CheckboxPreferenceItem = new CheckboxPreferenceItem(
-      funkin.ui.FullScreenScaleMode.gameNotchSize.x,
+      funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x,
       120 * (items.length - 1 + 1),
       defaultValue,
       available
@@ -529,7 +530,7 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
   {
     if (funkin.engine.EngineConfig.isOptionHidden(prefName)) return;
     var item = new NumberPreferenceItem(
-      funkin.ui.FullScreenScaleMode.gameNotchSize.x,
+      funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x,
       (120 * items.length) + 30,
       prefName,
       defaultValue,
@@ -565,7 +566,7 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
       return '${value}%';
     };
     var item = new NumberPreferenceItem(
-      funkin.ui.FullScreenScaleMode.gameNotchSize.x,
+      funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x,
       (120 * items.length) + 30,
       prefName,
       defaultValue,
@@ -590,7 +591,7 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
    */
   function createPrefItemEnum<T>(prefName:String, prefDesc:String, values:Map<String, T>, onChange:String->T->Void, defaultKey:String):EnumPreferenceItem<T>
   {
-    var item = new EnumPreferenceItem<T>(funkin.ui.FullScreenScaleMode.gameNotchSize.x, (120 * items.length) + 30, prefName, values, defaultKey, onChange);
+    var item = new EnumPreferenceItem<T>(funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x, (120 * items.length) + 30, prefName, values, defaultKey, onChange);
     item.keyFormatter = Translations.prefValue;
     if (funkin.engine.EngineConfig.isOptionHidden(prefName)) return item;
     items.addItem(prefName, item);

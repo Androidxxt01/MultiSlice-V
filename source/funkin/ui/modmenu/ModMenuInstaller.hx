@@ -7,8 +7,8 @@ import flixel.tweens.FlxEase;
 import flixel.util.FlxColor;
 import funkin.graphics.FunkinSprite;
 import funkin.modding.PolymodHandler;
-import funkin.util.FileUtil;
-import funkin.util.WindowUtil;
+import funkin.util.file.FileUtil;
+import funkin.util.system.WindowUtil;
 import haxe.io.Path;
 import polymod.PolymodConfig;
 #if FEATURE_ONE_CLICK_INSTALL

@@ -46,13 +46,13 @@ class PolymodErrorHandler
         // A mod directory was included in the list of mods to load, but it isn't installed.
         trace(' WARNING '.warning() + 'Tried to load a mod that was not installed: ${error.message}');
         // Notify the user via popup.
-        funkin.util.WindowUtil.showError('Mod Load Error', error.message);
+        funkin.util.system.WindowUtil.showError('Mod Load Error', error.message);
 
       case MOD_MISSING_ID:
         // A mod ID was included in the list of mods to load, but it isn't installed.
         trace(' WARNING '.warning() + ' Tried to load a mod that was not installed: ${error.message}');
         // Notify the user via popup.
-        funkin.util.WindowUtil.showError('Mod Load Error', error.message);
+        funkin.util.system.WindowUtil.showError('Mod Load Error', error.message);
 
       case MOD_MISSING_METADATA:
         // A mod ID was included in the list of mods to load, but the mod folder doesn't have metadata.
@@ -62,19 +62,19 @@ class PolymodErrorHandler
         // Polymod tries to load the mod's metadata, but it could not be parsed.
         trace(' ERROR '.error() + ' Failed to parse mod metadata: ${error.message}');
         // Notify the user via popup.
-        funkin.util.WindowUtil.showError('Mod Metadata Parse Error', error.message);
+        funkin.util.system.WindowUtil.showError('Mod Metadata Parse Error', error.message);
 
       case MOD_VERSION_PARSE_FAILED:
         // Polymod tries to load the mod's version, but it could not be parsed.
         trace(' ERROR '.error() + ' Failed to parse mod version: ${error.message}');
         // Notify the user via popup.
-        funkin.util.WindowUtil.showError('Mod Version Parse Error', error.message);
+        funkin.util.system.WindowUtil.showError('Mod Version Parse Error', error.message);
 
       case MOD_API_VERSION_PARSE_FAILED:
         // Polymod tries to load the mod's API version, but it could not be parsed.
         trace(' ERROR '.error() + ' Failed to parse mod API version: ${error.message}');
         // Notify the user via popup.
-        funkin.util.WindowUtil.showError('Mod API Version Parse Error', error.message);
+        funkin.util.system.WindowUtil.showError('Mod API Version Parse Error', error.message);
 
       case MOD_MISSING_ICON:
         // A mod is missing an icon.
@@ -82,7 +82,7 @@ class PolymodErrorHandler
 
       case MOD_ARCHIVE_READ_FAILED:
         // Notify the user via popup.
-        // funkin.util.WindowUtil.showError('Mod Archive Read Error', error.message);
+        // funkin.util.system.WindowUtil.showError('Mod Archive Read Error', error.message);
         // Polymod tries to load data from a mod ZIP, but
         trace(' ERROR '.error() + ' Mod archive read failed: ${error.message}');
 
@@ -111,12 +111,12 @@ class PolymodErrorHandler
               'Installed mod "$modId" was built for modding version "v$modVersion". It is not compatible with game version ${Constants.GENERATED_BY}, and must be skipped.'
               + '\n\nPlease inform the mod developer that "$modId" must be updated for compatibility.';
 
-            funkin.util.WindowUtil.showError('Mod Outdated', message);
+            funkin.util.system.WindowUtil.showError('Mod Outdated', message);
           }
           else
           {
             // Notify the user via standard popup.
-            funkin.util.WindowUtil.showError('Mod Outdated', error.message);
+            funkin.util.system.WindowUtil.showError('Mod Outdated', error.message);
           }
         }
         else
@@ -147,13 +147,13 @@ class PolymodErrorHandler
             // This is an important warning that should be shown to the user.
             trace(' WARNING '.warning() + ' Installed mod is missing a dependency: ${error.message}');
             // Notify the user via popup.
-            funkin.util.WindowUtil.showError('Mod Dependency Error', error.message);
+            funkin.util.system.WindowUtil.showError('Mod Dependency Error', error.message);
           default:
             // Polymod tried to load a mod, but failed because it has a dependency that wasn't met.
             // This is a major error that should be shown to the user.
             trace(' ERROR '.error() + ' Failed to load mod due to missing dependency: ${error.message}');
             // Notify the user via popup.
-            funkin.util.WindowUtil.showError('Mod Dependency Error', error.message);
+            funkin.util.system.WindowUtil.showError('Mod Dependency Error', error.message);
         }
 
       case MOD_DEPENDENCY_VERSION_MISMATCH:
@@ -165,13 +165,13 @@ class PolymodErrorHandler
             // This is an important warning that should be shown to the user.
             trace(' WARNING '.warning() + ' Installed mod has a mismatched dependency: ${error.message}');
             // Notify the user via popup.
-            funkin.util.WindowUtil.showError('Mod Dependency Error', error.message);
+            funkin.util.system.WindowUtil.showError('Mod Dependency Error', error.message);
           default:
             // Polymod tried to load a mod, but failed because one of its dependencies was the wrong version.
             // This is a major error that should be shown to the user.
             trace(' ERROR '.error() + ' Failed to load mod due to mismatched dependency: ${error.message}');
             // Notify the user via popup.
-            funkin.util.WindowUtil.showError('Mod Dependency Error', error.message);
+            funkin.util.system.WindowUtil.showError('Mod Dependency Error', error.message);
         }
 
       case MOD_DEPENDENCY_CYCLICAL:
@@ -179,7 +179,7 @@ class PolymodErrorHandler
         // This is a major error that should be shown to the user.
         trace(' ERROR '.error() + ' Failed to load mod due to cyclical dependency: ${error.message}');
         // Notify the user via popup.
-        funkin.util.WindowUtil.showError('Mod Dependency Error', error.message);
+        funkin.util.system.WindowUtil.showError('Mod Dependency Error', error.message);
 
       //
       // Script Parsing Errors
@@ -190,7 +190,7 @@ class PolymodErrorHandler
         trace(' ERROR '.error() + ' ' + error.message);
         if (isLooseScript(error.message)) return;
         // Notify the user via popup.
-        funkin.util.WindowUtil.showError('Script Parsing Error', error.message);
+        funkin.util.system.WindowUtil.showError('Script Parsing Error', error.message);
 
       case SCRIPT_RUNTIME_EXCEPTION:
         // A runtime error when running a script.
@@ -210,19 +210,19 @@ class PolymodErrorHandler
         }
         #end
         // Notify the user via popup.
-        funkin.util.WindowUtil.showError('Script Exception', error.message);
+        funkin.util.system.WindowUtil.showError('Script Exception', error.message);
 
       case SCRIPTED_CLASS_NOT_REGISTERED:
         // Polymod attempted to initialize a scripted class, but it wasn't registered.
         trace(' ERROR '.error() + ' ' + error.message);
         // Notify the user via popup.
-        funkin.util.WindowUtil.showError('Script Parsing Error', error.message);
+        funkin.util.system.WindowUtil.showError('Script Parsing Error', error.message);
 
       case SCRIPTED_CLASS_ALREADY_REGISTERED:
         // Polymod attempted to register a scripted class, but one with the same name and package already exists.
         trace(' ERROR '.error() + ' ' + error.message);
         // Notify the user via popup.
-        funkin.util.WindowUtil.showError('Script Parsing Error', error.message);
+        funkin.util.system.WindowUtil.showError('Script Parsing Error', error.message);
 
       case SCRIPTED_CLASS_REDUNDANT_IMPORT:
         // A scripted class imported a module that's already imported.
@@ -232,19 +232,19 @@ class PolymodErrorHandler
         // A scripted class tried to import a module that doesn't exist.
         trace(' ERROR '.error() + ' ' + error.message);
         // Notify the user via popup.
-        funkin.util.WindowUtil.showError('Script Import Error', error.message);
+        funkin.util.system.WindowUtil.showError('Script Import Error', error.message);
 
       case SCRIPTED_CLASS_BLACKLISTED_MODULE:
         // A scripted class tried to import a module that's blacklisted.
         trace(' ERROR '.error() + ' ' + error.message);
         // Notify the user via popup.
-        funkin.util.WindowUtil.showError('Script Blacklist Violation', error.message);
+        funkin.util.system.WindowUtil.showError('Script Blacklist Violation', error.message);
 
       case SCRIPTED_CLASS_BLACKLISTED_FIELD:
         // A scripted class tried to access a field that's blacklisted.
         trace(' ERROR '.error() + ' ' + error.message);
         // Notify the user via popup.
-        funkin.util.WindowUtil.showError('Script Blacklist Violation', error.message);
+        funkin.util.system.WindowUtil.showError('Script Blacklist Violation', error.message);
 
       case SCRIPT_PATCH:
         // A mod's patch couldn't be applied, or it threw and got disabled.
@@ -252,7 +252,7 @@ class PolymodErrorHandler
         {
           case ERROR:
             trace(' ERROR '.error() + ' ' + error.message);
-            funkin.util.WindowUtil.showError('Mod Patch Error', error.message);
+            funkin.util.system.WindowUtil.showError('Mod Patch Error', error.message);
           default:
             trace(' WARNING '.warning() + ' ' + error.message);
         }

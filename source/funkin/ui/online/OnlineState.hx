@@ -26,7 +26,7 @@ import funkin.ui.online.OnlineClient.OnlinePlayer;
 import funkin.ui.online.OnlineClient.OnlineRoomSummary;
 import funkin.ui.online.OnlineClient.OnlineUser;
 import funkin.ui.transition.Transition;
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 
 using StringTools;
 
@@ -1706,27 +1706,27 @@ class OnlineState extends MusicBeatState
     {
       final row:OnlineRow = rows.members[i];
       final offset:Int = i - selected;
-      row.x = funkin.util.MathUtil.smoothLerpPrecision(row.x, MARGIN + (offset == 0 ? 12 : 0), elapsed, 0.08);
-      row.y = funkin.util.MathUtil.smoothLerpPrecision(row.y, rowY(offset), elapsed, 0.08);
+      row.x = funkin.util.math.MathUtil.smoothLerpPrecision(row.x, MARGIN + (offset == 0 ? 12 : 0), elapsed, 0.08);
+      row.y = funkin.util.math.MathUtil.smoothLerpPrecision(row.y, rowY(offset), elapsed, 0.08);
       if (!FlxFlicker.isFlickering(row))
       {
         final y:Float = rowY(offset);
         final inside:Bool = y >= listTop() - 4 && y + ROW_HEIGHT <= FlxG.height - BOTTOM_HEIGHT - 8;
         final target:Float = !inside ? 0 : (offset == 0 ? 1 : 0.6);
-        row.alpha = funkin.util.MathUtil.smoothLerpPrecision(row.alpha, entries[i].disabled == true ? target * 0.45 : target, elapsed, 0.06);
+        row.alpha = funkin.util.math.MathUtil.smoothLerpPrecision(row.alpha, entries[i].disabled == true ? target * 0.45 : target, elapsed, 0.06);
       }
     }
 
     final current:Null<OnlineRow> = selected < rows.length ? rows.members[selected] : null;
     if (current != null)
     {
-      highlight.x = funkin.util.MathUtil.smoothLerpPrecision(highlight.x, current.x - 10, elapsed, 0.05);
-      highlight.y = funkin.util.MathUtil.smoothLerpPrecision(highlight.y, current.y, elapsed, 0.05);
+      highlight.x = funkin.util.math.MathUtil.smoothLerpPrecision(highlight.x, current.x - 10, elapsed, 0.05);
+      highlight.y = funkin.util.math.MathUtil.smoothLerpPrecision(highlight.y, current.y, elapsed, 0.05);
       highlight.color = current.accentColor;
-      highlight.alpha = funkin.util.MathUtil.smoothLerpPrecision(highlight.alpha, entries[selected].disabled == true ? 0.12 : 0.26, elapsed, 0.08);
+      highlight.alpha = funkin.util.math.MathUtil.smoothLerpPrecision(highlight.alpha, entries[selected].disabled == true ? 0.12 : 0.26, elapsed, 0.08);
     }
     else
-      highlight.alpha = funkin.util.MathUtil.smoothLerpPrecision(highlight.alpha, 0, elapsed, 0.08);
+      highlight.alpha = funkin.util.math.MathUtil.smoothLerpPrecision(highlight.alpha, 0, elapsed, 0.08);
 
     if (inputCooldown > 0)
     {

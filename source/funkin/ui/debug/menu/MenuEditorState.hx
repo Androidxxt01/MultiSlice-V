@@ -13,7 +13,7 @@ import funkin.graphics.FunkinCamera;
 import funkin.graphics.FunkinSprite;
 import funkin.input.Cursor;
 import funkin.ui.debug.EditorUI;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import haxe.Json;
 import haxe.ui.backend.flixel.UIState;
 import haxe.ui.components.CheckBox;
@@ -896,7 +896,7 @@ class MenuEditorState extends UIState
 
   function openFile():Void
   {
-    FileUtil.browseForFile('Open Menu', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.FileUtil.SelectedFileData):Void {
+    FileUtil.browseForFile('Open Menu', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.file.FileUtil.SelectedFileData):Void {
       var parsed:Null<Dynamic> = null;
       try
       {

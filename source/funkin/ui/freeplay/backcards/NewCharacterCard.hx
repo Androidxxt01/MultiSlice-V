@@ -8,7 +8,7 @@ import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import funkin.modding.events.ScriptEvent;
 import openfl.display.BlendMode;
-import funkin.util.BitmapUtil;
+import funkin.util.image.BitmapUtil;
 import funkin.assets.Paths;
 import funkin.assets.Assets;
 

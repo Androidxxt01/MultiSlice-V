@@ -5,8 +5,8 @@ import funkin.ui.debug.stats.FunkinStatsGraph;
 #if FEATURE_MINIAUDIO
 import funkin.ui.debug.stats.FunkinAudioGraph;
 #end
-import funkin.util.MemoryUtil;
-import funkin.util.SystemStats;
+import funkin.util.system.MemoryUtil;
+import funkin.util.system.SystemStats;
 import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.text.TextField;

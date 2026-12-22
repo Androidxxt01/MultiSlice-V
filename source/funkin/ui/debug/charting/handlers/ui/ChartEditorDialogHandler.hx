@@ -26,7 +26,7 @@ import funkin.ui.debug.charting.dialogs.ChartEditorWelcomeDialog;
 import funkin.ui.debug.charting.dialogs.ChartEditorUploadVocalsDialog;
 import funkin.ui.debug.charting.util.ChartEditorDropdowns;
 import funkin.util.Constants;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import funkin.util.VersionUtil;
 import haxe.io.Path;
 import haxe.ui.components.Button;

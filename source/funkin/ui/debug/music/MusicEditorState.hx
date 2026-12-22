@@ -16,8 +16,8 @@ import funkin.play.song.Song;
 import funkin.play.song.Song.SongDifficulty;
 import funkin.ui.debug.EditorUI;
 import funkin.ui.transition.Transition;
-import funkin.util.FileUtil;
-import funkin.util.TouchUtil;
+import funkin.util.file.FileUtil;
+import funkin.util.input.TouchUtil;
 import haxe.ui.backend.flixel.UIState;
 import haxe.ui.components.Button;
 import haxe.ui.components.CheckBox;
@@ -1504,7 +1504,7 @@ class MusicEditorState extends UIState
 
   function openMetadata():Void
   {
-    FileUtil.browseForFile('Open Song Metadata', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.FileUtil.SelectedFileData):Void
+    FileUtil.browseForFile('Open Song Metadata', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.file.FileUtil.SelectedFileData):Void
     {
       final text:Null<String> = file?.bytes?.toString();
       if (text == null)

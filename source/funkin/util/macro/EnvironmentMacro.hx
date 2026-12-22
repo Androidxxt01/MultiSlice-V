@@ -6,11 +6,11 @@ import haxe.macro.Expr;
 import sys.FileSystem;
 import sys.io.File;
 import funkin.util.macro.MacroUtil;
-import funkin.util.AnsiUtil;
+import funkin.util.logging.AnsiUtil;
 #end
 
 using StringTools;
-using funkin.util.AnsiUtil;
+using funkin.util.logging.AnsiUtil;
 
 /**
  * A macro class that loads environment variables from a .env file for compile-time injection.

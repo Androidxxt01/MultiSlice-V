@@ -14,7 +14,7 @@ import funkin.data.notestyle.NoteStyleRegistry;
 import funkin.play.notes.notestyle.NoteStyle;
 import funkin.play.notes.NoteDirection;
 import haxe.ui.tooltips.ToolTipRegionOptions;
-import funkin.util.HaxeUIUtil;
+import funkin.util.haxeui.HaxeUIUtil;
 
 /**
  * A sprite that can be used to display a note in a chart.

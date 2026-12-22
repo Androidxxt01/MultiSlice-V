@@ -1,5 +1,6 @@
 package funkin.ui.gamebanana;
 
+import funkin.ui.menu.Page;
 import haxe.Json;
 import openfl.events.Event;
 import openfl.events.IOErrorEvent;

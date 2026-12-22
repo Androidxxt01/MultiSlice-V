@@ -6,7 +6,7 @@ import funkin.modding.events.ScriptEvent;
 import funkin.modding.events.ScriptEventDispatcher;
 import funkin.modding.module.Module;
 import funkin.util.SortUtil;
-import funkin.util.StateUtil;
+import funkin.util.state.StateUtil;
 import funkin.util.tasks.TaskHandler;
 import lime.app.Future;
 import lime.app.Promise;

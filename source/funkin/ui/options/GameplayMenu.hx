@@ -1,8 +1,11 @@
 package funkin.ui.options;
 
+import funkin.ui.menu.Page;
+import funkin.ui.menu.Prompt;
+import funkin.ui.menu.TextMenuList;
 import funkin.save.cloud.DiscordCloudSave;
-import funkin.ui.Prompt.ButtonStyle;
-import funkin.ui.TextMenuList.TextMenuItem;
+import funkin.ui.menu.Prompt.ButtonStyle;
+import funkin.ui.menu.TextMenuList.TextMenuItem;
 
 class GameplayMenu extends Page<OptionsState.OptionsMenuPageName>
 {

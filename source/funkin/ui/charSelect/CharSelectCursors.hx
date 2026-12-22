@@ -2,9 +2,9 @@ package funkin.ui.charSelect;
 
 import flixel.math.FlxPoint;
 import funkin.graphics.FunkinSprite;
-import funkin.group.FunkinGroup;
+import funkin.graphics.FunkinGroup;
 import flixel.math.FlxMath;
-import funkin.util.MathUtil;
+import funkin.util.math.MathUtil;
 import openfl.display.BlendMode;
 import flixel.tweens.FlxTween;
 

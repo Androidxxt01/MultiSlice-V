@@ -4,7 +4,7 @@ package funkin.ui.debug.cameraeditor.handlers;
 import haxe.io.Bytes;
 import haxe.io.Path;
 import funkin.util.DateUtil;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import funkin.util.file.FNFCUtil;
 import funkin.util.file.FNFCUtil.FNFCData;
 

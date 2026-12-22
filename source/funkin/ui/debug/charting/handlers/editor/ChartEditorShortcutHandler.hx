@@ -1,7 +1,7 @@
 package funkin.ui.debug.charting.handlers.editor;
 
 #if FEATURE_CHART_EDITOR
-import funkin.util.PlatformUtil;
+import funkin.util.system.PlatformUtil;
 
 /**
  * Handles modifying the shortcut text of menu items based on the current platform.

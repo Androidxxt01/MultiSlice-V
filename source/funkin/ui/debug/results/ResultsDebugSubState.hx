@@ -1,8 +1,8 @@
 package funkin.ui.debug.results;
 
 import funkin.play.ResultState;
-import funkin.ui.MenuList.MenuTypedList;
-import funkin.ui.MenuList.MenuTypedItem;
+import funkin.ui.menu.MenuList.MenuTypedList;
+import funkin.ui.menu.MenuList.MenuTypedItem;
 import flixel.text.FlxText;
 import funkin.data.freeplay.player.PlayerRegistry;
 import funkin.ui.freeplay.charselect.PlayableCharacter;

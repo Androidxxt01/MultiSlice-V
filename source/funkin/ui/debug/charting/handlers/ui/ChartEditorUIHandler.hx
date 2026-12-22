@@ -30,7 +30,7 @@ import funkin.ui.debug.charting.selection.ChartEditorSelectableItems;
 import funkin.ui.debug.charting.toolboxes.ChartEditorDifficultyToolbox;
 import funkin.ui.haxeui.components.CharacterPlayer;
 import funkin.util.Constants;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import funkin.util.SortUtil;
 import haxe.ui.components.Button;
 import haxe.ui.components.Range;
@@ -1431,7 +1431,7 @@ class ChartEditorUIHandler
     {
       state.clipboardDirty = false;
 
-      if (funkin.util.ClipboardUtil.getClipboard() == null || !state.clipboardValid)
+      if (funkin.util.system.ClipboardUtil.getClipboard() == null || !state.clipboardValid)
       {
         state.menubarItemPaste.disabled = true;
         state.menubarItemPasteUnsnapped.disabled = true;

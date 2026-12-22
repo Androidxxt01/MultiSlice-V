@@ -2,7 +2,7 @@ package funkin.modding.core;
 
 import funkin.modding.PolymodHandler;
 import funkin.save.Save;
-import funkin.util.JsonUtil;
+import funkin.util.file.JsonUtil;
 
 typedef ModOptionDefinition =
 {

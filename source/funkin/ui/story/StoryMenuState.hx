@@ -23,9 +23,9 @@ import funkin.save.Save.SaveScoreData;
 import funkin.ui.mainmenu.MainMenuState;
 import funkin.ui.MusicBeatState;
 import funkin.ui.transition.Transition;
-import funkin.util.SwipeUtil;
-import funkin.util.TouchUtil;
-import funkin.ui.FullScreenScaleMode;
+import funkin.util.input.SwipeUtil;
+import funkin.util.input.TouchUtil;
+import funkin.ui.scaling.FullScreenScaleMode;
 import flixel.math.FlxPoint;
 import flixel.util.FlxSpriteUtil;
 import flixel.addons.display.FlxBackdrop;
@@ -772,7 +772,7 @@ class StoryMenuState extends MusicBeatState
           changeDifficulty(0);
         }
 
-        var wheelAmount:Int = funkin.util.MouseUtil.wheelSteps();
+        var wheelAmount:Int = funkin.util.input.MouseUtil.wheelSteps();
 
         if (wheelAmount != 0)
         {

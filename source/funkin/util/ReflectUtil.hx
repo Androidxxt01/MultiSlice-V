@@ -481,16 +481,18 @@ class ReflectUtil
   static function getClassOrEnumFromName(path:String):Any
   {
     if (pathResolveCache.exists(path)) return pathResolveCache.get(path);
+    final requested:String = path;
+    path = PolymodScriptClass.redirectPath(path);
     var resultCls:Class<Dynamic> = Type.resolveClass(path);
     if (resultCls != null)
     {
-      pathResolveCache.set(path, resultCls);
+      pathResolveCache.set(requested, resultCls);
       return resultCls;
     }
     else
     {
       var resultEnm:Enum<Dynamic> = Type.resolveEnum(path);
-      if (resultEnm != null) pathResolveCache.set(path, resultEnm);
+      if (resultEnm != null) pathResolveCache.set(requested, resultEnm);
       return resultEnm;
     }
   }
@@ -500,7 +502,7 @@ class ReflectUtil
   {
     var clsName = getClassNameOf(obj);
     if (clsName == 'Unknown') clsName = null;
-    var objName = obj is String ? obj : (clsName ?? obj);
+    var objName = obj is String ? PolymodScriptClass.redirectPath(obj) : (clsName ?? obj);
     return PolymodScriptClass.importOverrides.exists(objName) ? PolymodScriptClass.importOverrides.get(objName) : obj;
   }
 

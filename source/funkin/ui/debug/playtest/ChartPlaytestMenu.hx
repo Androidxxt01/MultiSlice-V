@@ -95,7 +95,7 @@ class ChartPlaytestMenu extends MusicBeatState
       }
       catch (e)
       {
-        funkin.util.WindowUtil.showError('Could Not Playtest Chart', '$e');
+        funkin.util.system.WindowUtil.showError('Could Not Playtest Chart', '$e');
       }
     });
     playtestButton.screenCenter(X);

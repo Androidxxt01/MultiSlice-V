@@ -14,10 +14,10 @@ import funkin.ui.debug.charting.ChartEditorState.ChartEditorLiveInputStyle;
 import funkin.ui.debug.charting.ChartEditorState.ChartEditorWaveformFilter;
 import funkin.ui.debug.charting.ChartEditorState.ChartEditorWaveformPos;
 import funkin.ui.debug.charting.ChartEditorState.ChartEditorTheme;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import funkin.util.macro.ConsoleMacro;
 import funkin.util.macro.SaveMacro;
-import funkin.util.SerializerUtil;
+import funkin.util.file.SerializerUtil;
 import funkin.touch.ui.FunkinHitbox;
 import thx.semver.Version;
 import flixel.util.FlxSave.SaveFailureType;
@@ -1166,7 +1166,7 @@ class Save implements ConsoleClass implements ISerializable
     final restored:Null<Save> = funkin.save.backup.AutoSave.recoverSlot(slot);
     if (restored != null)
     {
-      funkin.util.WindowUtil.showError('Save Data Restored',
+      funkin.util.system.WindowUtil.showError('Save Data Restored',
         'Your save data in slot ${slot} could not be read, so it was restored from the newest backup.\n\nReason: $message');
       return restored;
     }
@@ -1175,7 +1175,7 @@ class Save implements ConsoleClass implements ISerializable
     msg += '\nPlease report this issue to the developers.';
     msg += '\n\nReason: $message';
 
-    funkin.util.WindowUtil.showError('Save Data Failure', msg);
+    funkin.util.system.WindowUtil.showError('Save Data Failure', msg);
 
     var nextSlot:Int = slot + 1;
 
@@ -1420,7 +1420,7 @@ class Save implements ConsoleClass implements ISerializable
         var msg = 'There was an error loading your save data from Newgrounds.';
         msg += '\n${errorMsg}';
         msg += '\nAre you sure you are connected to the internet?';
-        funkin.util.WindowUtil.showError("Newgrounds Save Slot Failure", msg);
+        funkin.util.system.WindowUtil.showError("Newgrounds Save Slot Failure", msg);
       });
   }
   #end

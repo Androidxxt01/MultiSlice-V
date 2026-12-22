@@ -1,6 +1,6 @@
 package funkin.util.macro;
 
-using funkin.util.AnsiUtil;
+using funkin.util.logging.AnsiUtil;
 
 @:nullSafety
 class GitCommit

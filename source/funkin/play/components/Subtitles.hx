@@ -5,8 +5,8 @@ import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import flixel.sound.FlxSound;
 import flixel.FlxSprite;
-import funkin.util.SRTUtil.SubtitleEntry;
-import funkin.util.SRTUtil.SRTParser;
+import funkin.util.file.SRTUtil.SubtitleEntry;
+import funkin.util.file.SRTUtil.SRTParser;
 //
 // ~PATHS~
 //

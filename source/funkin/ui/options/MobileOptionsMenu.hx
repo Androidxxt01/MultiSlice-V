@@ -2,8 +2,8 @@ package funkin.ui.options;
 
 #if mobile
 import funkin.touch.ui.FunkinHitbox.FunkinHitboxControlSchemes;
-import funkin.util.HapticUtil;
-import funkin.util.HapticUtil.HapticsMode;
+import funkin.util.system.HapticUtil;
+import funkin.util.system.HapticUtil.HapticsMode;
 #if android
 import funkin.util.mobile.StorageUtil;
 import funkin.util.mobile.StorageUtil.StorageType;

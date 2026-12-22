@@ -98,7 +98,7 @@ class VolumePlugin extends FlxBasic
 
     if (ignoreWithControl && (FlxG.keys.pressed.CONTROL || FlxG.keys.pressed.WINDOWS)) return;
 
-    var isHaxeUIFocused:Bool = funkin.util.HaxeUIFocusUtil.isFocused();
+    var isHaxeUIFocused:Bool = funkin.util.haxeui.HaxeUIFocusUtil.isFocused();
 
     if (!isHaxeUIFocused)
     {

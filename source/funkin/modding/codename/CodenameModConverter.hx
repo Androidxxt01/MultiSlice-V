@@ -8,7 +8,7 @@ import funkin.modding.codename.CodenameChartConverter.CodenameChartFile;
 import funkin.modding.psych.ModIdClaims;
 import funkin.modding.psych.ModIdClaims.ModIdRenames;
 import funkin.modding.psych.PsychDataConverter;
-import funkin.util.JsonUtil;
+import funkin.util.file.JsonUtil;
 import haxe.Json;
 import haxe.io.Path;
 import sys.FileSystem;

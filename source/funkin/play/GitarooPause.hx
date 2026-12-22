@@ -11,7 +11,7 @@ import funkin.assets.Assets.AssetType;
 import funkin.assets.Paths.AssetPath;
 import funkin.assets.paths.ValidatedPaths as Paths;
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 #end
 
 class GitarooPause extends MusicBeatState
@@ -143,7 +143,7 @@ class GitarooPause extends MusicBeatState
 
     if (replaySelect)
     {
-      if (funkin.ui.FullScreenScaleMode.instance != null) funkin.ui.FullScreenScaleMode.instance.onMeasurePostAwait();
+      if (funkin.ui.scaling.FullScreenScaleMode.instance != null) funkin.ui.scaling.FullScreenScaleMode.instance.onMeasurePostAwait();
 
       funkin.ui.transition.Transition.openPlayState(previousParams, {
         transition: None

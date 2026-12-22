@@ -1,5 +1,6 @@
 package funkin.ui.haxeui.components;
 
+import funkin.ui.menu.Page;
 import funkin.assets.Assets;
 import funkin.assets.Paths;
 import funkin.assets.Paths.AssetPath;
@@ -7,7 +8,7 @@ import funkin.ui.haxeui.markdown.MarkdownCodeLabel;
 import funkin.ui.haxeui.markdown.MarkdownItalicLabel;
 import funkin.ui.haxeui.markdown.MarkdownParser;
 import funkin.ui.haxeui.markdown.MarkdownRichLabel;
-import funkin.util.WindowUtil;
+import funkin.util.system.WindowUtil;
 import haxe.io.Path;
 import haxe.ui.Toolkit;
 import haxe.ui.behaviours.DataBehaviour;

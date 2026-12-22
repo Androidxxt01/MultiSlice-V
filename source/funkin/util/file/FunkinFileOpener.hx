@@ -51,7 +51,7 @@ class FunkinFileOpener
   static function openChart(path:String):Void
   {
     #if FEATURE_CHART_EDITOR
-    if (!funkin.util.DevMode.enabled)
+    if (!funkin.util.debug.DevMode.enabled)
     {
       #if sys
       Transition.switchState(() -> new funkin.ui.debug.playtest.ChartPlaytestMenu(path), {
@@ -78,7 +78,7 @@ class FunkinFileOpener
 
   static function openStage(path:String):Void
   {
-    if (!funkin.util.DevMode.check()) return;
+    if (!funkin.util.debug.DevMode.check()) return;
     #if FEATURE_ASSET_EDITOR
     openInAssetEditor(path);
     #elseif FEATURE_STAGE_EDITOR
@@ -91,7 +91,7 @@ class FunkinFileOpener
 
   static function openCharacter(path:String):Void
   {
-    if (!funkin.util.DevMode.check()) return;
+    if (!funkin.util.debug.DevMode.check()) return;
     #if FEATURE_ASSET_EDITOR
     openInAssetEditor(path);
     #end

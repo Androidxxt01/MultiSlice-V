@@ -1,7 +1,7 @@
 package funkin.save.io;
 
 import funkin.save.Save;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 
 /**
  * Reads and writes `multislice.save` files: the save data serialized, encoded in base64 and wrapped
@@ -101,7 +101,7 @@ class SaveFile
 
   public static function loadFromFile(onLoad:Void->Void, onError:String->Void, ?onCancel:Void->Void):Void
   {
-    FileUtil.browseForFile('Load Game', [FileUtil.FILE_FILTER_MULTISLICE_SAVE], function(file:funkin.util.FileUtil.SelectedFileData):Void
+    FileUtil.browseForFile('Load Game', [FileUtil.FILE_FILTER_MULTISLICE_SAVE], function(file:funkin.util.file.FileUtil.SelectedFileData):Void
     {
       final content:Null<String> = file?.bytes?.toString();
       final data:Null<Dynamic> = parse(content);

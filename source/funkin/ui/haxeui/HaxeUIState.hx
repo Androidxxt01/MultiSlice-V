@@ -39,7 +39,7 @@ class HaxeUIState extends MusicBeatState
     }
     catch (e)
     {
-      funkin.util.WindowUtil.showError('HaxeUI Parsing Error', 'Error building component "$assetPath": $e');
+      funkin.util.system.WindowUtil.showError('HaxeUI Parsing Error', 'Error building component "$assetPath": $e');
 
       return null;
     }

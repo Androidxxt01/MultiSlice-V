@@ -1,5 +1,7 @@
 package funkin.util.logging;
 
+import funkin.util.file.FileUtil;
+import funkin.util.system.MemoryUtil;
 import openfl.Lib;
 import openfl.events.UncaughtErrorEvent;
 import flixel.util.FlxSignal.FlxTypedSignal;
@@ -218,7 +220,7 @@ class CrashHandler
 
   static function displayErrorMessage(message:String):Void
   {
-    funkin.util.WindowUtil.showError("Fatal Uncaught Exception", message);
+    funkin.util.system.WindowUtil.showError("Fatal Uncaught Exception", message);
   }
 
   #if sys

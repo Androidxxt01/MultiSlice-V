@@ -20,7 +20,7 @@ class ApplicationMain
     #if (sys && !mobile)
     // The shell launches us with its own working directory when a file is dropped on the exe or a
     // `funkin:` link is opened, which would put the mods folder somewhere random.
-    funkin.util.CLIUtil.resetWorkingDir();
+    funkin.util.system.CLIUtil.resetWorkingDir();
     #end
 
     funkin.util.logging.CrashHandler.installNativeHandler();
@@ -97,7 +97,7 @@ class ApplicationMain
 
     // Setup shader cache folder.
     #if lime_bgfx
-    funkin.graphics.ShaderPrecompiler.initShaderCache();
+    funkin.graphics.quality.ShaderPrecompiler.initShaderCache();
     #end
 
     // Creates primary OpenFL application window.
@@ -111,7 +111,7 @@ class ApplicationMain
 
     // Setup BGFX's cache folder.
     #if lime_bgfx
-    funkin.graphics.ShaderPrecompiler.initBGFXCache();
+    funkin.graphics.quality.ShaderPrecompiler.initBGFXCache();
     #end
 
     #if (FEATURE_ONE_CLICK_INSTALL && macos && cpp)
@@ -120,7 +120,7 @@ class ApplicationMain
     #end
 
     // Set the window's vsync.
-    funkin.util.WindowUtil.setVSyncMode(funkin.Preferences.vsyncMode);
+    funkin.util.system.WindowUtil.setVSyncMode(funkin.Preferences.vsyncMode);
 
     // Initialize the crash handler.
     funkin.util.logging.CrashHandler.initialize();
@@ -211,7 +211,7 @@ class ApplicationMain
       desc += 'Make sure your device supports $requiredVersion.';
       #end
 
-      funkin.util.WindowUtil.showError('Failed to initialize $tech', desc);
+      funkin.util.system.WindowUtil.showError('Failed to initialize $tech', desc);
 
       lime.system.System.exit(1);
     }

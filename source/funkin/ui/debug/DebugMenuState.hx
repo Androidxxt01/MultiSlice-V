@@ -8,8 +8,8 @@ import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
 import funkin.graphics.shaders.HSVShader;
 import funkin.ui.MusicBeatState;
-import funkin.ui.TextMenuList;
-import funkin.ui.TextMenuList.TextMenuItem;
+import funkin.ui.menu.TextMenuList;
+import funkin.ui.menu.TextMenuList.TextMenuItem;
 import funkin.ui.mainmenu.MainMenuState;
 import funkin.ui.transition.Transition;
 

@@ -83,7 +83,7 @@ class NightmareVisionMod
     if (content == null) return [];
     try
     {
-      final list:Dynamic = Reflect.field(funkin.util.JsonUtil.parseLenient(content), 'difficulties');
+      final list:Dynamic = Reflect.field(funkin.util.file.JsonUtil.parseLenient(content), 'difficulties');
       if (!Std.isOfType(list, Array)) return [];
       return [for (entry in (list : Array<Dynamic>)) Std.string(entry).trim().toLowerCase()];
     }
@@ -302,7 +302,7 @@ class NightmareVisionStorage implements ModStorage
   {
     try
     {
-      final data:Dynamic = funkin.util.JsonUtil.parseLenient(meta);
+      final data:Dynamic = funkin.util.file.JsonUtil.parseLenient(meta);
       return haxe.Json.stringify({
         name: Reflect.field(data, 'name') ?? 'NightmareVision mod',
         description: Reflect.field(data, 'description') ?? 'NightmareVision mod',

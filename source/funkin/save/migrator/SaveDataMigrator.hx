@@ -44,7 +44,7 @@ class SaveDataMigrator
           + '\nError migrating save data, expected ${Save.SAVE_DATA_VERSION}.'
           + '\nInvalid data has been moved to save slot ${slot}.';
 
-        funkin.util.WindowUtil.showError("Save Data Failure", message);
+        funkin.util.system.WindowUtil.showError("Save Data Failure", message);
         return new Save(Save.getDefaultData());
       }
     }

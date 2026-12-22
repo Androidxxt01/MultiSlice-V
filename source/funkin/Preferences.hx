@@ -7,8 +7,8 @@ import funkin.touch.ui.FunkinHitbox;
 import funkin.util.mobile.InAppPurchasesUtil;
 #end
 import funkin.save.Save;
-import funkin.util.WindowUtil;
-import funkin.util.WindowUtil.NVIDIAReflex;
+import funkin.util.system.WindowUtil;
+import funkin.util.system.WindowUtil.NVIDIAReflex;
 #if lime_bgfx
 import lime.graphics.bgfx.BGFXRendererType;
 #end
@@ -17,7 +17,7 @@ import androidmanager.os.Build;
 import androidmanager.os.Build.VERSION;
 import androidmanager.os.Build.VERSION_CODES;
 #end
-import funkin.util.HapticUtil.HapticsMode;
+import funkin.util.system.HapticUtil.HapticsMode;
 import funkin.ui.debug.FunkinDebugDisplay.DebugDisplayMode;
 #if FEATURE_DISCORD_RPC
 import funkin.api.discord.DiscordClient;
@@ -1159,14 +1159,14 @@ class Preferences
 
   static function get_useLowQuality():Bool
   {
-    return lowQuality || fpsBoost || funkin.graphics.GraphicsQuality.emergency;
+    return lowQuality || fpsBoost || funkin.graphics.quality.GraphicsQuality.emergency;
   }
 
   public static var useShaders(get, never):Bool;
 
   static function get_useShaders():Bool
   {
-    return shaders && !fpsBoost && !funkin.graphics.GraphicsQuality.emergency;
+    return shaders && !fpsBoost && !funkin.graphics.quality.GraphicsQuality.emergency;
   }
 
   public static var useAntialiasing(get, never):Bool;
@@ -1248,7 +1248,7 @@ class Preferences
     var save:Save = Save.instance;
     save.options.dynamicResolution = value;
     Save.system.flush();
-    funkin.graphics.DynamicResolution.enabled = value;
+    funkin.graphics.quality.DynamicResolution.enabled = value;
     return value;
   }
 
@@ -1521,7 +1521,7 @@ class Preferences
     var save:Save = Save.instance;
     save.options.stickDeadZone = Std.int(Math.max(5, Math.min(60, value)));
     Save.system.flush();
-    funkin.input.GamepadAnalog.applySettings();
+    funkin.input.gamepad.GamepadAnalog.applySettings();
     return value;
   }
 
@@ -1742,7 +1742,7 @@ class Preferences
     var save:Save = Save.instance;
     save.mobileOptions.screenStyle = value;
     Save.system.flush();
-    funkin.ui.FullScreenScaleMode.enabled = value == 'Full';
+    funkin.ui.scaling.FullScreenScaleMode.enabled = value == 'Full';
     return value;
   }
 
@@ -1758,7 +1758,7 @@ class Preferences
     var save:Save = Save.instance;
     save.mobileOptions.tabletMode = value;
     Save.system.flush();
-    funkin.util.DeviceUtil.applyTabletMode(value);
+    funkin.util.system.DeviceUtil.applyTabletMode(value);
     return value;
   }
 

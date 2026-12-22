@@ -24,7 +24,7 @@ import funkin.ui.freeplay.dj.PackerFreeplayDJ;
 import funkin.data.freeplay.style.FreeplayStyleRegistry;
 import funkin.data.song.SongRegistry;
 import funkin.data.story.level.LevelRegistry;
-import funkin.effects.IntervalShake;
+import funkin.graphics.effects.IntervalShake;
 import funkin.graphics.FunkinCamera;
 import funkin.graphics.FunkinSprite;
 import funkin.graphics.shaders.AngleMask;
@@ -42,16 +42,16 @@ import funkin.play.song.Song;
 import funkin.save.Save;
 import funkin.save.Save.SaveScoreData;
 import funkin.ui.UIStateMachine;
-import funkin.ui.AtlasText;
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.text.AtlasText;
+import funkin.ui.scaling.FullScreenScaleMode;
 import funkin.ui.MusicBeatSubState;
 import funkin.ui.freeplay.backcards.*;
 import funkin.ui.freeplay.components.DifficultySprite;
 import funkin.ui.freeplay.charselect.PlayableCharacter;
 import funkin.ui.mainmenu.MainMenuState;
 import funkin.ui.story.Level;
-import funkin.util.HapticUtil;
-import funkin.util.MathUtil;
+import funkin.util.system.HapticUtil;
+import funkin.util.math.MathUtil;
 import funkin.util.SortUtil;
 import openfl.display.BlendMode;
 import funkin.ui.freeplay.DifficultyDot;
@@ -65,8 +65,8 @@ import funkin.ui.debug.cameraeditor.CameraEditorState;
 import funkin.api.discord.DiscordClient;
 #end
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.TouchUtil;
-import funkin.util.SwipeUtil;
+import funkin.util.input.TouchUtil;
+import funkin.util.input.SwipeUtil;
 import funkin.touch.input.ControlsHandler;
 #end
 import funkin.assets.Paths;
@@ -2192,7 +2192,7 @@ class FreeplayState extends MusicBeatSubState
 
     handleDirectionalInput(elapsed);
 
-    final wheelAmount:Int = funkin.util.MouseUtil.wheelSteps();
+    final wheelAmount:Int = funkin.util.input.MouseUtil.wheelSteps();
 
     if (wheelAmount != 0)
     {
@@ -2303,7 +2303,7 @@ class FreeplayState extends MusicBeatSubState
     if (!uiStateMachine.canInteract()) return;
 
     #if FEATURE_CHART_EDITOR
-    if (controls.DEBUG_CHART && funkin.util.DevMode.check())
+    if (controls.DEBUG_CHART && funkin.util.debug.DevMode.check())
     {
       uiStateMachine.transition(Exiting);
 
@@ -2356,7 +2356,7 @@ class FreeplayState extends MusicBeatSubState
     #end
 
     #if FEATURE_CAMERA_EDITOR
-    if (controls.DEBUG_CAMERA && funkin.util.DevMode.check())
+    if (controls.DEBUG_CAMERA && funkin.util.debug.DevMode.check())
     {
       uiStateMachine.transition(Exiting);
 

@@ -1,9 +1,9 @@
 package funkin.ui.online;
 
 import flixel.util.FlxColor;
-import funkin.ui.AtlasText;
-import funkin.ui.AtlasText.AtlasChar;
-import funkin.ui.AtlasText.AtlasFont;
+import funkin.ui.text.AtlasText;
+import funkin.ui.text.AtlasText.AtlasChar;
+import funkin.ui.text.AtlasText.AtlasFont;
 
 using StringTools;
 

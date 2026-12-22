@@ -47,7 +47,7 @@ class ChartEditorKeybindHandler
     #if mobile
     if (FlxG.mouse.justReleased)
     {
-      if (!ChartEditorCursorHandler.touchScrolling && !state.isCursorOverHaxeUI && !funkin.util.TouchUtil.multiTouchSincePress())
+      if (!ChartEditorCursorHandler.touchScrolling && !state.isCursorOverHaxeUI && !funkin.util.input.TouchUtil.multiTouchSincePress())
         ChartEditorCursorHandler.placeTouchPending(state);
       ChartEditorCursorHandler.touchPending = null;
       ChartEditorCursorHandler.touchScrolling = false;
@@ -96,7 +96,7 @@ class ChartEditorKeybindHandler
     }
 
     #if mobile
-    final activeTouches:Int = funkin.util.TouchUtil.touchCount;
+    final activeTouches:Int = funkin.util.input.TouchUtil.touchCount;
     if (activeTouches >= 2)
     {
       touchPinchLocked = true;
@@ -104,7 +104,7 @@ class ChartEditorKeybindHandler
       ChartEditorCursorHandler.touchPending = null;
       ChartEditorCursorHandler.touchScrolling = true;
 
-      final distance:Float = funkin.util.TouchUtil.pinchDistance();
+      final distance:Float = funkin.util.input.TouchUtil.pinchDistance();
       if (distance >= 0)
       {
         if (touchPinchDistance < 0 || activeTouches != touchPinchCount)
@@ -125,7 +125,7 @@ class ChartEditorKeybindHandler
       touchPinchCount = 0;
       if (activeTouches == 0) touchPinchLocked = false;
 
-      final touch = activeTouches == 1 ? funkin.util.TouchUtil.touch : null;
+      final touch = activeTouches == 1 ? funkin.util.input.TouchUtil.touch : null;
       final canScroll:Bool = touch != null
         && touch.pressed
         && !touch.justPressed
@@ -138,7 +138,7 @@ class ChartEditorKeybindHandler
         && !state.gridPlayheadScrollAreaPressed
         && state.notePreviewScrollAreaStartPos == null;
 
-      if (canScroll && (ChartEditorCursorHandler.touchScrolling || funkin.util.TouchUtil.isVerticalGesture()))
+      if (canScroll && (ChartEditorCursorHandler.touchScrolling || funkin.util.input.TouchUtil.isVerticalGesture()))
       {
         ChartEditorCursorHandler.touchScrolling = true;
         ChartEditorCursorHandler.touchPending = null;
@@ -706,18 +706,18 @@ class ChartEditorKeybindHandler
    */
   public static function handleUndoRedoKeybinds(state:ChartEditorState):Void
   {
-    funkin.util.HaxeUITextHistory.update();
+    funkin.util.haxeui.HaxeUITextHistory.update();
 
     // CTRL + Z = Undo
     if (state.undoKeyHandler.activated)
     {
-      if (!funkin.util.HaxeUITextHistory.undo()) state.undoLastCommand();
+      if (!funkin.util.haxeui.HaxeUITextHistory.undo()) state.undoLastCommand();
     }
 
     // CTRL + Y = Redo
     if (state.redoKeyHandler.activated)
     {
-      if (!funkin.util.HaxeUITextHistory.redo()) state.redoLastCommand();
+      if (!funkin.util.haxeui.HaxeUITextHistory.redo()) state.redoLastCommand();
     }
   }
 

@@ -1,7 +1,7 @@
 package funkin.input;
 
 import flixel.input.actions.FlxAction.FlxActionDigital;
-import funkin.util.InputUtil;
+import funkin.util.input.InputUtil;
 import flixel.input.FlxInput.FlxInputState;
 import flixel.input.actions.FlxActionInput;
 import flixel.input.actions.FlxActionSet;

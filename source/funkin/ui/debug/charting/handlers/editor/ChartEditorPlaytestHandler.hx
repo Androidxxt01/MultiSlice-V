@@ -13,7 +13,7 @@ import funkin.save.Save;
 import funkin.ui.debug.cameraeditor.CameraEditorState;
 #end
 import funkin.ui.debug.charting.util.ChartEditorScaleMode;
-import funkin.util.FlxStateUtil;
+import funkin.util.state.FlxStateUtil;
 import haxe.io.Path;
 import haxe.ui.components.DropDown;
 import haxe.ui.containers.menus.Menu;

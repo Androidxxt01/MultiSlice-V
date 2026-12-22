@@ -1,5 +1,6 @@
 package funkin.input;
 
+import funkin.input.gamepad.AnalogStick;
 import flixel.FlxG;
 import flixel.input.FlxInput;
 import flixel.input.FlxInput.FlxInputState;
@@ -11,7 +12,7 @@ import flixel.input.keyboard.FlxKeyboard.FlxKeyInput;
 import flixel.input.keyboard.FlxKeyList;
 import flixel.util.FlxSignal.FlxTypedSignal;
 import funkin.play.notes.NoteDirection;
-import funkin.util.FlxGamepadUtil;
+import funkin.util.input.FlxGamepadUtil;
 import haxe.Int64;
 import lime.ui.GamepadButton as LimeGamepadButton;
 import lime.ui.GamepadAxis as LimeGamepadAxis;

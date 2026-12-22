@@ -16,12 +16,12 @@ import funkin.audio.FunkinSound;
 import funkin.input.Cursor;
 import funkin.modding.install.ModInstallQueue;
 import funkin.modding.install.ModInstaller.OneClickRequest;
-import funkin.ui.AtlasText;
+import funkin.ui.text.AtlasText;
 import funkin.ui.MusicBeatState;
 import funkin.ui.gamebanana.GameBananaAPI;
 import funkin.ui.online.OnlineTextInput;
 import funkin.ui.transition.Transition;
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 import funkin.util.mobile.DeviceSupport;
 import openfl.display.BitmapData;
 
@@ -1519,9 +1519,9 @@ class GameBananaState extends MusicBeatState
         closeDetails();
         runSearch(author);
       case 'website':
-        funkin.util.WindowUtil.openURL(mod.url);
+        funkin.util.system.WindowUtil.openURL(mod.url);
       case 'mirror':
-        if (details != null && details.alternateSources.length > 0) funkin.util.WindowUtil.openURL(details.alternateSources[0]);
+        if (details != null && details.alternateSources.length > 0) funkin.util.system.WindowUtil.openURL(details.alternateSources[0]);
       default:
     }
   }
@@ -1623,7 +1623,7 @@ class GameBananaState extends MusicBeatState
     final embedded:Array<String> = details != null ? details.videos : [];
     if (embedded.length == 0 && !YouTubeAPI.hasKey)
     {
-      funkin.util.WindowUtil.openURL(YouTubeAPI.searchPageUrl(YouTubeAPI.modQuery(mod.name)));
+      funkin.util.system.WindowUtil.openURL(YouTubeAPI.searchPageUrl(YouTubeAPI.modQuery(mod.name)));
       return;
     }
     setStatus('Looking for videos...');
@@ -1634,7 +1634,7 @@ class GameBananaState extends MusicBeatState
       if (videos.length == 0)
       {
         setStatus('No videos found, opening YouTube.');
-        funkin.util.WindowUtil.openURL(YouTubeAPI.searchPageUrl(YouTubeAPI.modQuery(mod.name)));
+        funkin.util.system.WindowUtil.openURL(YouTubeAPI.searchPageUrl(YouTubeAPI.modQuery(mod.name)));
         return;
       }
       setStatus('${videos.length} video${videos.length == 1 ? '' : 's'} found');
@@ -1708,7 +1708,7 @@ class GameBananaState extends MusicBeatState
     final image:Null<FlxSprite> = galleryImage;
     if (item != null && item.url != null && image != null && inside(image, x, y))
     {
-      funkin.util.WindowUtil.openURL(item.url);
+      funkin.util.system.WindowUtil.openURL(item.url);
       return;
     }
     closeGallery();
@@ -1927,7 +1927,7 @@ class GameBananaState extends MusicBeatState
     {
       if (controls.UI_RIGHT_P) swipe(1);
       if (controls.UI_LEFT_P) swipe(-1);
-      if (controls.ACCEPT_P && galleryItems[galleryIndex]?.url != null) funkin.util.WindowUtil.openURL(galleryItems[galleryIndex].url);
+      if (controls.ACCEPT_P && galleryItems[galleryIndex]?.url != null) funkin.util.system.WindowUtil.openURL(galleryItems[galleryIndex].url);
       else if (controls.BACK_P || controls.ACCEPT_P) closeGallery();
       return;
     }

@@ -6,7 +6,7 @@ import funkin.data.character.CharacterData;
 import funkin.data.character.CharacterRegistry;
 import funkin.ui.debug.asseteditor.AssetEditorCharacterTexture;
 import funkin.ui.debug.asseteditor.handlers.AssetEditorCharacterDataHandler;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import haxe.ui.components.Button;
 import haxe.ui.components.CheckBox;
 import haxe.ui.components.Label;

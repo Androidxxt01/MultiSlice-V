@@ -58,16 +58,16 @@ import funkin.play.scoring.Scoring;
 import funkin.play.song.Song;
 import funkin.play.stage.Stage;
 import funkin.save.Save;
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.scaling.FullScreenScaleMode;
 import funkin.ui.MusicBeatSubState;
 import funkin.ui.mainmenu.MainMenuState;
 import funkin.ui.transition.Transition;
 import funkin.ui.transition.Transition.FlxTransition;
 import funkin.ui.transition.preload.hotreload.HotReloadState.HotReloadStateParams;
-import funkin.util.GRhythmUtil;
-import funkin.util.HapticUtil;
-import funkin.util.SerializerUtil;
-import funkin.gamepad.GamepadLEDHandler;
+import funkin.util.math.GRhythmUtil;
+import funkin.util.system.HapticUtil;
+import funkin.util.file.SerializerUtil;
+import funkin.input.gamepad.GamepadLEDHandler;
 import haxe.Int64;
 #if FEATURE_CHART_EDITOR
 import funkin.ui.debug.charting.ChartEditorState;
@@ -76,7 +76,7 @@ import funkin.ui.debug.charting.ChartEditorState;
 import funkin.ui.debug.cameraeditor.CameraEditorState;
 #end
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 import funkin.touch.input.ControlsHandler;
 import funkin.touch.ui.FunkinHitbox;
 import funkin.touch.ui.FunkinHitbox.FunkinHitboxControlSchemes;
@@ -1437,7 +1437,7 @@ class PlayState extends MusicBeatSubState
       }
 
       // Display a popup. This blocks the application until the user clicks OK.
-      funkin.util.WindowUtil.showError('Error loading PlayState', message);
+      funkin.util.system.WindowUtil.showError('Error loading PlayState', message);
 
       // Force the user back to the main menu.
       if (isSubState)
@@ -2660,7 +2660,7 @@ class PlayState extends MusicBeatSubState
     else
     {
       // lolol
-      funkin.util.WindowUtil.showError('Stage Error', 'Unable to load stage $id, is its data corrupted?.');
+      funkin.util.system.WindowUtil.showError('Stage Error', 'Unable to load stage $id, is its data corrupted?.');
     }
   }
 
@@ -3617,7 +3617,7 @@ class PlayState extends MusicBeatSubState
         // Command the opponent to hit the note on time.
         // NOTE: This is what handles the strumline and cleaning up the note itself!
         opponentStrumline.hitNote(note);
-        if (Preferences.hapticsOpponent) funkin.util.HapticUtil.gameplay(0.01, 0.25, 0.8);
+        if (Preferences.hapticsOpponent) funkin.util.system.HapticUtil.gameplay(0.01, 0.25, 0.8);
 
         if (note.holdNoteSprite != null)
         {
@@ -4090,7 +4090,7 @@ class PlayState extends MusicBeatSubState
     }
 
     applyScore(Scoring.getMissScore(), 'miss', healthChange, true);
-    if (Preferences.hapticsOnMiss) funkin.util.HapticUtil.gameplay(0.06, 0.6, 0.3);
+    if (Preferences.hapticsOnMiss) funkin.util.system.HapticUtil.gameplay(0.06, 0.6, 0.3);
 
     if (playSound)
     {
@@ -4159,7 +4159,7 @@ class PlayState extends MusicBeatSubState
   {
     #if FEATURE_CHART_EDITOR
     // Redirect to the chart editor playing the current song.
-    if (controls.DEBUG_CHART && (isChartingMode || funkin.util.DevMode.check()))
+    if (controls.DEBUG_CHART && (isChartingMode || funkin.util.debug.DevMode.check()))
     {
       disableKeys = true;
       persistentUpdate = false;
@@ -4178,7 +4178,7 @@ class PlayState extends MusicBeatSubState
 
     #if FEATURE_CAMERA_EDITOR
     // Redirect to the camera editor playing the current song.
-    if (controls.DEBUG_CAMERA && funkin.util.DevMode.check())
+    if (controls.DEBUG_CAMERA && funkin.util.debug.DevMode.check())
     {
       disableKeys = true;
       persistentUpdate = false;

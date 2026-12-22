@@ -21,7 +21,7 @@ import funkin.ui.debug.charting.components.grid.ChartEditorMeasureTicks;
 import funkin.ui.debug.charting.components.grid.ChartEditorDifficultyHeatmap;
 import funkin.ui.debug.charting.components.playbar.ChartEditorNotePreview;
 import funkin.ui.debug.charting.components.notes.ChartEditorNoteSprite;
-import funkin.util.MathUtil;
+import funkin.util.math.MathUtil;
 import haxe.ui.containers.dialogs.Dialog;
 import haxe.ui.core.Screen;
 
@@ -614,7 +614,7 @@ class ChartEditorLayoutHandler
         state.difficultyHeatmap.setChart(
           state.currentSongChartNoteData,
           state.currentSongChartScrollSpeed,
-          funkin.util.DiffCalcUtil.opponentShownFor(state.currentSongId)
+          funkin.util.math.DiffCalcUtil.opponentShownFor(state.currentSongId)
         );
       }
       state.difficultyHeatmap.refreshMap(state.gridTiledSprite.x, ChartEditorState.MENU_BAR_HEIGHT, FlxG.height - ChartEditorState.PLAYBAR_HEIGHT);

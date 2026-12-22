@@ -3,7 +3,7 @@ package funkin.play.components;
 import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.tweens.FlxTween;
 import funkin.graphics.FunkinSprite;
-import funkin.util.EaseUtil;
+import funkin.util.animation.EaseUtil;
 import funkin.play.notes.notestyle.NoteStyle;
 import funkin.play.PlayState;
 

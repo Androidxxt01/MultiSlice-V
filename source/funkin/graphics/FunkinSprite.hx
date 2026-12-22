@@ -1,5 +1,6 @@
 package funkin.graphics;
 
+import funkin.graphics.animation.FunkinAnimationController;
 import animate.FlxAnimate;
 import animate.FlxAnimateFrames;
 import animate.internal.AnimateDrawCommand;
@@ -20,7 +21,7 @@ import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import funkin.assets.Assets;
 import funkin.assets.Paths;
-import funkin.graphics.AtlasLoader.AtlasFormat;
+import funkin.graphics.animation.AtlasLoader.AtlasFormat;
 import funkin.graphics.effects.FunkinEffect;
 import funkin.graphics.framebuffer.FunkinFilterRenderer;
 import haxe.io.Path;
@@ -924,7 +925,7 @@ class FunkinSprite extends FlxAnimate
 
   public function loadAnyAtlas(key:String, ?settings:AtlasSpriteSettings, modId:String = ''):FunkinSprite
   {
-    final format:funkin.graphics.AtlasLoader.AtlasFormat = funkin.graphics.AtlasLoader.detect(key);
+    final format:funkin.graphics.animation.AtlasLoader.AtlasFormat = funkin.graphics.animation.AtlasLoader.detect(key);
 
     if (format == AtlasFormat.ANIMATE) return loadTextureAtlas(key, null, settings, modId);
 
@@ -933,7 +934,7 @@ class FunkinSprite extends FlxAnimate
       return format == AtlasFormat.PACKER ? loadPacker(key, modId) : loadSparrow(key, modId);
     }
 
-    final loaded:Null<flixel.graphics.frames.FlxFramesCollection> = funkin.graphics.AtlasLoader.load(key, format);
+    final loaded:Null<flixel.graphics.frames.FlxFramesCollection> = funkin.graphics.animation.AtlasLoader.load(key, format);
     if (loaded == null) throw 'Could not load an atlas from "$key"';
     this.frames = loaded;
     return this;
@@ -1333,7 +1334,7 @@ class FunkinSprite extends FlxAnimate
     return {
       swfMode: false,
       cacheOnLoad: false,
-      filterQuality: funkin.graphics.AtlasLoader.AtlasQuality.animateFilterQuality,
+      filterQuality: funkin.graphics.animation.AtlasLoader.AtlasQuality.animateFilterQuality,
       spritemaps: null,
       metadataJson: null,
       cacheKey: null,
@@ -1562,7 +1563,7 @@ class FunkinSprite extends FlxAnimate
     // frames = null;
     // ^ Might be useful but its like a micro enhancement in terms of optimization. Keeping it regardless -Moon
 
-    funkin.util.FlxTweenUtil.cancelPointTweens(this);
+    funkin.util.animation.FlxTweenUtil.cancelPointTweens(this);
 
     super.destroy();
 

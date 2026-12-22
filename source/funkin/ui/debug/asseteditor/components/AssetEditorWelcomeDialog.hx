@@ -5,7 +5,7 @@ import flixel.util.FlxTimer;
 import funkin.data.stage.StageRegistry;
 import funkin.input.Cursor;
 import funkin.play.stage.Stage;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import haxe.ui.containers.Box;
 import haxe.ui.components.Label;
 import haxe.ui.components.Link;

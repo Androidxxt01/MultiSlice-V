@@ -1,6 +1,6 @@
 package funkin.play.cutscene.custom;
 
-import funkin.util.JsonUtil;
+import funkin.util.file.JsonUtil;
 
 typedef CutsceneEventData =
 {

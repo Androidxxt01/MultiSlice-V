@@ -242,7 +242,7 @@ class CameraEditor3DHandler
     if (touch == null) return false;
     if (touch.justPressed)
     {
-      dragMode = insideViewport(state, touch.gameX, touch.gameY) && !funkin.util.TouchUtil.isOverUI(touch.gameX, touch.gameY) ? 1 : 0;
+      dragMode = insideViewport(state, touch.gameX, touch.gameY) && !funkin.util.input.TouchUtil.isOverUI(touch.gameX, touch.gameY) ? 1 : 0;
       lastX = touch.gameX;
       lastY = touch.gameY;
       return false;

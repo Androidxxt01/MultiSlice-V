@@ -1,6 +1,6 @@
 package funkin.ui.freeplay;
 
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.scaling.FullScreenScaleMode;
 import funkin.ui.freeplay.FreeplayState.FreeplaySongData;
 import funkin.data.story.level.LevelRegistry;
 import funkin.graphics.shaders.HSVShader;
@@ -12,7 +12,7 @@ import flixel.group.FlxSpriteGroup;
 import flixel.math.FlxPoint;
 import flixel.math.FlxMath;
 import flixel.util.FlxTimer;
-import funkin.util.MathUtil;
+import funkin.util.math.MathUtil;
 import funkin.graphics.shaders.Grayscale;
 import openfl.display.BlendMode;
 import flixel.FlxObject;
@@ -24,8 +24,8 @@ import funkin.play.scoring.Scoring.ScoringRank;
 import flixel.util.FlxColor;
 import funkin.ui.story.Level;
 import funkin.ui.PixelatedIcon;
-import funkin.util.TouchUtil;
-import funkin.util.SwipeUtil;
+import funkin.util.input.TouchUtil;
+import funkin.util.input.SwipeUtil;
 import funkin.assets.Paths;
 import funkin.assets.Assets;
 

@@ -4,7 +4,7 @@ package funkin.ui.debug.charting.handlers.editor;
 import flixel.util.FlxTimer;
 import funkin.save.Save;
 import funkin.util.Constants;
-import funkin.util.WindowUtil;
+import funkin.util.system.WindowUtil;
 import funkin.util.logging.CrashHandler;
 import haxe.io.Path;
 import funkin.ui.debug.charting.handlers.chart.ChartEditorImportExportHandler;

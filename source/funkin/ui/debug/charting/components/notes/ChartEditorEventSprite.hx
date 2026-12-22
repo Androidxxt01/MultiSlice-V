@@ -11,7 +11,7 @@ import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import funkin.data.song.SongData.SongEventData;
 import haxe.ui.tooltips.ToolTipRegionOptions;
-import funkin.util.HaxeUIUtil;
+import funkin.util.haxeui.HaxeUIUtil;
 
 /**
  * A sprite that can be used to display a song event in a chart.

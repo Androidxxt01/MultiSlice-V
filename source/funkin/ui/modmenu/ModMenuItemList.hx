@@ -1,6 +1,6 @@
 package funkin.ui.modmenu;
 
-import funkin.group.FunkinGroup.FunkinSpriteGroup;
+import funkin.graphics.FunkinGroup.FunkinSpriteGroup;
 import funkin.graphics.FunkinSprite;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
@@ -10,7 +10,7 @@ import flixel.util.FlxDirection;
 import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
 import funkin.graphics.FunkinSprite;
-import funkin.group.FunkinGroup.FunkinSpriteGroup;
+import funkin.graphics.FunkinGroup.FunkinSpriteGroup;
 
 /**
  * The item list class for the two lists in mod menu.

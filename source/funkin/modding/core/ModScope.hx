@@ -139,7 +139,7 @@ class ModScope
         if (!library.fileSystem.exists(path)) continue;
         final text:Null<String> = library.fileSystem.getFileContent(path);
         if (text == null) continue;
-        final data:Dynamic = Json.parse(funkin.util.JsonUtil.clean(text));
+        final data:Dynamic = Json.parse(funkin.util.file.JsonUtil.clean(text));
         if (data == null) continue;
         if (Reflect.field(data, 'isGlobal') == true) return true;
       }

@@ -6,7 +6,7 @@ import funkin.data.character.CharacterRegistry;
 import funkin.play.character.BaseCharacter;
 import funkin.ui.debug.asseteditor.AssetEditorObject;
 import funkin.ui.debug.asseteditor.commands.PlaceObjectCommand;
-import funkin.util.InputUtil;
+import funkin.util.input.InputUtil;
 import haxe.ui.core.Screen;
 
 /**

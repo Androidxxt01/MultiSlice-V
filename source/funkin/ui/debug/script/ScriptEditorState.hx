@@ -8,7 +8,7 @@ import funkin.input.Cursor;
 import funkin.ui.debug.EditorUI;
 import funkin.ui.debug.script.ScriptTemplates.ScriptLanguage;
 import funkin.ui.transition.Transition;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import haxe.ui.backend.flixel.UIState;
 import haxe.ui.components.DropDown;
 import haxe.ui.components.Label;
@@ -325,7 +325,7 @@ class ScriptEditorState extends UIState
   function openFromDisk():Void
   {
     if (!confirmDiscard()) return;
-    FileUtil.browseForFile('Open Script', [FILE_FILTER_SCRIPTS], function(file:funkin.util.FileUtil.SelectedFileData):Void
+    FileUtil.browseForFile('Open Script', [FILE_FILTER_SCRIPTS], function(file:funkin.util.file.FileUtil.SelectedFileData):Void
     {
       final text:Null<String> = file?.bytes?.toString();
       if (text == null)

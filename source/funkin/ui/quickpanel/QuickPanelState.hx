@@ -1,5 +1,6 @@
 package funkin.ui.quickpanel;
 
+import funkin.ui.menu.Page;
 import flixel.FlxBasic;
 import flixel.FlxG;
 import flixel.FlxSprite;
@@ -27,12 +28,12 @@ import funkin.data.quickpanel.PanelRegistry;
 import funkin.data.quickpanel.PanelData.PanelButtonAnim;
 import funkin.ui.quickpanel.QuickPanelTypes;
 import funkin.ui.transition.Transition;
-import funkin.util.DeviceUtil;
-import funkin.util.MathUtil;
-import funkin.util.PropertyAnimator;
-import funkin.util.StateUtil;
+import funkin.util.system.DeviceUtil;
+import funkin.util.math.MathUtil;
+import funkin.util.animation.PropertyAnimator;
+import funkin.util.state.StateUtil;
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 #end
 import lime.app.Application;
 import lime.system.Orientation;
@@ -851,7 +852,7 @@ class QuickPanelState extends FlxTypedContainer<FlxBasic>
   public function canOpen():Bool
   {
     if (!allowOpen) return false;
-    if (!funkin.util.DevMode.enabled) return false;
+    if (!funkin.util.debug.DevMode.enabled) return false;
     if (isHostTransitioning()) return false;
     if (FlxG.state != null && FlxG.state.subState != null) return false;
     return true;

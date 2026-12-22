@@ -13,7 +13,7 @@ import flixel.util.FlxSpriteUtil;
 import funkin.audio.FunkinSound;
 import funkin.input.Controls;
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 #end
 
 typedef ModMenuSheetOption =

@@ -1,6 +1,10 @@
 package funkin.util;
 
 #if FEATURE_HAXEUI
+import funkin.util.haxeui.HaxeUIUtil;
+#end
+
+#if FEATURE_HAXEUI
 import haxe.ui.util.Color as HaxeUIColor;
 
 /**
@@ -200,12 +204,12 @@ class SearchUtil
     if (target.length == 0 || input.matches.length == 0) return target;
     trace('highlightFuzzyText($target, $input)');
 
-    var result:Array<funkin.util.HaxeUIUtil.TextComponent> = [];
+    var result:Array<funkin.util.haxeui.HaxeUIUtil.TextComponent> = [];
 
     final YELLOW:HaxeUIColor = 0xD9D900;
     final NO_COLOR:HaxeUIColor = 0xF9F9F9;
 
-    var currentComponent:funkin.util.HaxeUIUtil.TextComponent = {
+    var currentComponent:funkin.util.haxeui.HaxeUIUtil.TextComponent = {
       text: '',
       color: NO_COLOR,
     };

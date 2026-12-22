@@ -92,7 +92,7 @@ class VideoCutscene extends Cutscene
 
     if (Videos.resolve(assetPath) == null && Videos.fallbackImage(assetPath) == null)
     {
-      funkin.util.WindowUtil.showError('Error loading video', 'Video file does not exist: ${assetPath.toString()}');
+      funkin.util.system.WindowUtil.showError('Error loading video', 'Video file does not exist: ${assetPath.toString()}');
     }
   }
 

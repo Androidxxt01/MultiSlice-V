@@ -20,10 +20,10 @@ import funkin.modding.events.ScriptEventDispatcher;
 import funkin.data.character.CharacterData;
 import funkin.data.character.CharacterRegistry;
 import funkin.ui.mainmenu.MainMenuState;
-import funkin.util.MouseUtil;
-import funkin.util.SerializerUtil;
+import funkin.util.input.MouseUtil;
+import funkin.util.file.SerializerUtil;
 import funkin.util.SortUtil;
-import funkin.util.WindowUtil;
+import funkin.util.system.WindowUtil;
 import funkin.audio.FunkinSound;
 import haxe.ui.components.DropDown;
 import haxe.ui.containers.dialogs.CollapsibleDialog;
@@ -600,7 +600,7 @@ class DebugBoundingState extends FlxState
     final now:Float = haxe.Timer.stamp();
     final touches = [for (touch in FlxG.touches.list) if (touch.pressed) touch];
     if (FlxG.touches.list.length > 0) lastTouchTime = now;
-    final pinching:Bool = funkin.util.TouchGestureUtil.update();
+    final pinching:Bool = funkin.util.input.TouchGestureUtil.update();
 
     if (touches.length >= 2)
     {
@@ -614,11 +614,11 @@ class DebugBoundingState extends FlxState
       }
       if (pinching)
       {
-        final panX:Float = funkin.util.TouchGestureUtil.panX;
-        final panY:Float = funkin.util.TouchGestureUtil.panY;
-        final ratio:Float = funkin.util.TouchGestureUtil.zoomRatio;
+        final panX:Float = funkin.util.input.TouchGestureUtil.panX;
+        final panY:Float = funkin.util.input.TouchGestureUtil.panY;
+        final ratio:Float = funkin.util.input.TouchGestureUtil.zoomRatio;
         twoFingerTravel += Math.abs(panX) + Math.abs(panY) + Math.abs(ratio - 1) * 400;
-        zoomCameraAt(funkin.util.TouchGestureUtil.centerX, funkin.util.TouchGestureUtil.centerY, ratio);
+        zoomCameraAt(funkin.util.input.TouchGestureUtil.centerX, funkin.util.input.TouchGestureUtil.centerY, ratio);
         FlxG.camera.scroll.x -= panX / FlxG.camera.zoom;
         FlxG.camera.scroll.y -= panY / FlxG.camera.zoom;
       }
@@ -860,7 +860,7 @@ class DebugBoundingState extends FlxState
 
   function importSpritesheet():Void
   {
-    funkin.util.FileUtil.browseForFile('Import Spritesheet', [funkin.util.FileUtil.FILE_FILTER_PNG], function(file:funkin.util.FileUtil.SelectedFileData):Void
+    funkin.util.file.FileUtil.browseForFile('Import Spritesheet', [funkin.util.file.FileUtil.FILE_FILTER_PNG], function(file:funkin.util.file.FileUtil.SelectedFileData):Void
     {
       if (file == null || file.bytes == null) return;
       final bitmap:Null<openfl.display.BitmapData> = openfl.display.BitmapData.fromBytes(file.bytes);
@@ -888,9 +888,9 @@ class DebugBoundingState extends FlxState
 
       if (xml == null)
       {
-        final rects = funkin.util.SpritesheetSlicer.detectFrames(bitmap);
+        final rects = funkin.util.image.SpritesheetSlicer.detectFrames(bitmap);
         if (rects.length == 0) rects.push(new openfl.geom.Rectangle(0, 0, bitmap.width, bitmap.height));
-        xml = funkin.util.SpritesheetSlicer.buildSparrowXml('$baseName.png', '$baseName ', rects);
+        xml = funkin.util.image.SpritesheetSlicer.buildSparrowXml('$baseName.png', '$baseName ', rects);
         generated = true;
       }
 
@@ -942,7 +942,7 @@ class DebugBoundingState extends FlxState
   function saveGeneratedXml():Void
   {
     if (generatedXml == null) return;
-    funkin.util.FileUtil.saveFile('Save Spritesheet XML', haxe.io.Bytes.ofString(generatedXml), [funkin.util.FileUtil.FILE_FILTER_XML], null, null,
+    funkin.util.file.FileUtil.saveFile('Save Spritesheet XML', haxe.io.Bytes.ofString(generatedXml), [funkin.util.file.FileUtil.FILE_FILTER_XML], null, null,
       generatedXmlName);
   }
 

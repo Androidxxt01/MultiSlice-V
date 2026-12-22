@@ -1,6 +1,6 @@
 package funkin.modding.core;
 
-import funkin.util.JsonUtil;
+import funkin.util.file.JsonUtil;
 import haxe.Json;
 import polymod.format.BaseParseFormat;
 import polymod.format.ParseRules.TextFileFormat;

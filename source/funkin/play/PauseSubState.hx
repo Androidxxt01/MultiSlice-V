@@ -18,13 +18,13 @@ import flixel.util.typeLimit.NextState;
 import funkin.ui.freeplay.FreeplayState;
 import funkin.graphics.FunkinSprite;
 import funkin.play.cutscene.VideoCutscene;
-import funkin.ui.AtlasText;
+import funkin.ui.text.AtlasText;
 import flixel.util.FlxTimer;
 import funkin.ui.MusicBeatSubState;
-import funkin.util.HapticUtil;
-import funkin.ui.FullScreenScaleMode;
-import funkin.util.SwipeUtil;
-import funkin.util.TouchUtil;
+import funkin.util.system.HapticUtil;
+import funkin.ui.scaling.FullScreenScaleMode;
+import funkin.util.input.SwipeUtil;
+import funkin.util.input.TouchUtil;
 #if FEATURE_MOBILE_ADVERTISEMENTS
 import funkin.util.mobile.AdMobUtil;
 #end
@@ -475,7 +475,7 @@ class PauseSubState extends MusicBeatSubState
     pauseButton.scale.set(0.8, 0.8);
     pauseButton.updateHitbox();
     pauseButton.animation.play('confirm');
-    pauseButton.setPosition((FlxG.width - pauseButton.width) - 35, 35 - funkin.ui.FullScreenScaleMode.tallOverscan);
+    pauseButton.setPosition((FlxG.width - pauseButton.width) - 35, 35 - funkin.ui.scaling.FullScreenScaleMode.tallOverscan);
 
     pauseCircle = FunkinSprite.create(0, 0, 'ui/pause-circle');
     pauseCircle.scale.set(0.84, 0.8);
@@ -501,7 +501,7 @@ class PauseSubState extends MusicBeatSubState
     var metadataSong:FlxText = new FlxText(
       20,
       #if FEATURE_TOUCH_CONTROLS (PlayState.instance?.isPracticeMode ?? false) ? camera.height - 185 : camera.height - 155 #else 15 #end,
-      camera.width - Math.max(40, funkin.ui.FullScreenScaleMode.gameNotchSize.x),
+      camera.width - Math.max(40, funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x),
       'Song Name'
     );
     metadataSong.setFormat(funkin.assets.Paths.font('ui/fonts/VCR OSD Mono'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
@@ -515,7 +515,7 @@ class PauseSubState extends MusicBeatSubState
     metadataArtist = new FlxText(
       20,
       metadataSong.y + 32,
-      camera.width - Math.max(40, funkin.ui.FullScreenScaleMode.gameNotchSize.x),
+      camera.width - Math.max(40, funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x),
       'Artist: ${Constants.DEFAULT_ARTIST}'
     );
     metadataArtist.setFormat(funkin.assets.Paths.font('ui/fonts/VCR OSD Mono'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
@@ -529,7 +529,7 @@ class PauseSubState extends MusicBeatSubState
     var metadataDifficulty:FlxText = new FlxText(
       20,
       metadataArtist.y + 32,
-      camera.width - Math.max(40, funkin.ui.FullScreenScaleMode.gameNotchSize.x),
+      camera.width - Math.max(40, funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x),
       'Difficulty: '
     );
     metadataDifficulty.setFormat(funkin.assets.Paths.font('ui/fonts/VCR OSD Mono'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
@@ -543,14 +543,14 @@ class PauseSubState extends MusicBeatSubState
     metadataDeaths = new FlxText(
       20,
       metadataDifficulty.y + 32,
-      camera.width - Math.max(40, funkin.ui.FullScreenScaleMode.gameNotchSize.x),
+      camera.width - Math.max(40, funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x),
       '${PlayState.instance?.deathCounter} Blue Balls'
     );
     metadataDeaths.setFormat(funkin.assets.Paths.font('ui/fonts/VCR OSD Mono'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
     metadataDeaths.scrollFactor.set(0, 0);
     metadata.add(metadataDeaths);
 
-    metadataPractice = new FlxText(20, metadataDeaths.y + 32, camera.width - Math.max(40, funkin.ui.FullScreenScaleMode.gameNotchSize.x), 'PRACTICE MODE');
+    metadataPractice = new FlxText(20, metadataDeaths.y + 32, camera.width - Math.max(40, funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x), 'PRACTICE MODE');
     metadataPractice.setFormat(funkin.assets.Paths.font('ui/fonts/VCR OSD Mono'), 32, FlxColor.WHITE, FlxTextAlign.RIGHT);
     metadataPractice.visible = PlayState.instance?.isPracticeMode ?? false;
     metadataPractice.scrollFactor.set(0, 0);
@@ -560,7 +560,7 @@ class PauseSubState extends MusicBeatSubState
     offsetText = new FlxText(
       20,
       metadataSong.y - 12,
-      (camera.width + 10) - Math.max(40, funkin.ui.FullScreenScaleMode.gameNotchSize.x),
+      (camera.width + 10) - Math.max(40, funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x),
       'Global Offset: ${Preferences.globalOffset ?? 0}ms'
     );
     offsetText.setFormat(funkin.assets.Paths.font('ui/fonts/VCR OSD Mono'), 16, FlxColor.WHITE, FlxTextAlign.RIGHT);
@@ -569,7 +569,7 @@ class PauseSubState extends MusicBeatSubState
     offsetTextInfo = new FlxText(
       20,
       offsetText.y + 16,
-      (camera.width + 10) - Math.max(40, funkin.ui.FullScreenScaleMode.gameNotchSize.x),
+      (camera.width + 10) - Math.max(40, funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x),
       'Hold SHIFT-UP/DOWN,\nto change the offset.'
     );
     offsetTextInfo.setFormat(funkin.assets.Paths.font('ui/fonts/VCR OSD Mono'), 16, FlxColor.WHITE, FlxTextAlign.RIGHT);
@@ -916,7 +916,7 @@ class PauseSubState extends MusicBeatSubState
         });
       }
       #else
-      var targetX = FlxMath.remapToRange((entryIndex - currentEntry), 0, 1, 0, 1.3) * 20 + Math.max(90, funkin.ui.FullScreenScaleMode.gameNotchSize.x);
+      var targetX = FlxMath.remapToRange((entryIndex - currentEntry), 0, 1, 0, 1.3) * 20 + Math.max(90, funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x);
       var targetY = FlxMath.remapToRange((entryIndex - currentEntry), 0, 1, 0, 1.3) * 120 + (camera.height * 0.48);
       FlxTween.globalManager.cancelTweensOf(text);
       FlxTween.tween(text, {

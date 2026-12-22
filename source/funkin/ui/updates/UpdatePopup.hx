@@ -12,7 +12,7 @@ import flixel.util.FlxSpriteUtil;
 import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
 import funkin.ui.MusicBeatSubState;
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 import funkin.util.updates.UpdateManager;
 
 /**

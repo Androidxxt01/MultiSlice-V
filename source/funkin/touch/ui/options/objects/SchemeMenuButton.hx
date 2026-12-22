@@ -5,11 +5,11 @@ import flixel.effects.FlxFlicker;
 import flixel.group.FlxSpriteGroup;
 import flixel.util.FlxSignal;
 import flixel.util.FlxColor;
-import funkin.util.TouchUtil;
-import funkin.util.SwipeUtil;
+import funkin.util.input.TouchUtil;
+import funkin.util.input.SwipeUtil;
 import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
-import funkin.ui.AtlasText;
+import funkin.ui.text.AtlasText;
 
 /**
  * Represents a button in the scheme menu, specifically designed for mobile touch input.

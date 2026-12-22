@@ -5,9 +5,9 @@ import flixel.group.FlxSpriteGroup;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import flixel.FlxG;
-import funkin.util.MathUtil;
+import funkin.util.math.MathUtil;
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 #end
 
 class ChartPlaytestMenuButtonBase extends FlxText

@@ -156,7 +156,7 @@ class AssetEditorToolsHandler
   {
     #if FEATURE_TOUCH_CONTROLS
     AssetEditorTouchToolbar.hideToolbar();
-    funkin.util.TouchUtil.release(TOUCH_OWNER);
+    funkin.util.input.TouchUtil.release(TOUCH_OWNER);
     #end
     set3DPanelShown(state, false);
     if (state.camBackground != null && FlxG.cameras.list.contains(state.camBackground)) FlxG.cameras.remove(state.camBackground);
@@ -176,7 +176,7 @@ class AssetEditorToolsHandler
   {
     if (state.isTextInputFocused || state.isModalDialogOpen) return;
     var keys = FlxG.keys;
-    var ctrl:Bool = funkin.util.InputUtil.pressedControlOrCommand();
+    var ctrl:Bool = funkin.util.input.InputUtil.pressedControlOrCommand();
     if (ctrl && keys.justPressed.D) duplicateSelectedProp(state);
     else if (!ctrl && keys.justPressed.QUOTE) setSnapToGrid(state, !state.snapToGrid);
     else if (ctrl && keys.justPressed.QUOTE) setShowGrid(state, !state.showGrid);
@@ -517,20 +517,20 @@ class AssetEditorToolsHandler
   #if FEATURE_TOUCH_CONTROLS
   static function updateTouchGestures(state:AssetEditorState):Void
   {
-    if (funkin.util.TouchGestureUtil.update())
+    if (funkin.util.input.TouchGestureUtil.update())
     {
-      if (state.isModalDialogOpen || funkin.util.TouchGestureUtil.startedOverUI) return;
-      if (!funkin.util.TouchUtil.claim(TOUCH_OWNER) && !funkin.util.TouchUtil.ownedBy(TOUCH_OWNER)) return;
-      state.mainView?.handleTouchGesture(funkin.util.TouchGestureUtil.panX, funkin.util.TouchGestureUtil.panY, funkin.util.TouchGestureUtil.zoomRatio,
-        funkin.util.TouchGestureUtil.centerX, funkin.util.TouchGestureUtil.centerY);
+      if (state.isModalDialogOpen || funkin.util.input.TouchGestureUtil.startedOverUI) return;
+      if (!funkin.util.input.TouchUtil.claim(TOUCH_OWNER) && !funkin.util.input.TouchUtil.ownedBy(TOUCH_OWNER)) return;
+      state.mainView?.handleTouchGesture(funkin.util.input.TouchGestureUtil.panX, funkin.util.input.TouchGestureUtil.panY, funkin.util.input.TouchGestureUtil.zoomRatio,
+        funkin.util.input.TouchGestureUtil.centerX, funkin.util.input.TouchGestureUtil.centerY);
       return;
     }
 
-    if (funkin.util.TouchUtil.ownedBy(TOUCH_OWNER) && funkin.util.TouchUtil.touchCount == 0) funkin.util.TouchUtil.release(TOUCH_OWNER);
+    if (funkin.util.input.TouchUtil.ownedBy(TOUCH_OWNER) && funkin.util.input.TouchUtil.touchCount == 0) funkin.util.input.TouchUtil.release(TOUCH_OWNER);
 
-    if (!state.isModalDialogOpen && funkin.util.TouchUtil.justDoubleTapped && !funkin.util.TouchUtil.startedOverUI && state.mainView != null
-      && state.mainView.isFreeGamePoint(funkin.util.TouchUtil.startGameX, funkin.util.TouchUtil.startGameY)
-      && state.getObjectAtPoint(funkin.util.TouchUtil.startGameX, funkin.util.TouchUtil.startGameY) == null)
+    if (!state.isModalDialogOpen && funkin.util.input.TouchUtil.justDoubleTapped && !funkin.util.input.TouchUtil.startedOverUI && state.mainView != null
+      && state.mainView.isFreeGamePoint(funkin.util.input.TouchUtil.startGameX, funkin.util.input.TouchUtil.startGameY)
+      && state.getObjectAtPoint(funkin.util.input.TouchUtil.startGameX, funkin.util.input.TouchUtil.startGameY) == null)
     {
       state.onResetCameraZoom(null);
       state.onResetCameraScroll(null);

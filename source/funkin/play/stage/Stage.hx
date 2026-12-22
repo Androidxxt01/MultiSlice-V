@@ -24,7 +24,7 @@ import funkin.data.stage.StageRegistry;
 import funkin.util.SortUtil;
 import funkin.util.assets.FlxAnimationUtil;
 import funkin.graphics.FunkinSprite;
-import funkin.group.FunkinGroup;
+import funkin.graphics.FunkinGroup;
 //
 // ~PATHS~
 //

@@ -1135,7 +1135,7 @@ class CharacterRegistry extends BaseRegistry<BaseCharacter, CharacterData, Chara
         fileName: fileName,
         contents: contents
       }:
-        parser.fromJson(funkin.util.SerializerUtil.sanitizeJSON(contents), fileName);
+        parser.fromJson(funkin.util.file.SerializerUtil.sanitizeJSON(contents), fileName);
       default:
         return null;
     }

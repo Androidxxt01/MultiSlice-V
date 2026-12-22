@@ -7,7 +7,7 @@ import funkin.data.stage.StageData;
 import funkin.ui.debug.asseteditor.AssetEditorCharacterTexture;
 import funkin.ui.debug.asseteditor.handlers.AssetEditorCharacterDataHandler;
 import funkin.ui.debug.asseteditor.handlers.AssetEditorStageHandler;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import haxe.io.Path;
 import haxe.ui.components.Button;
 import haxe.ui.components.DropDown;

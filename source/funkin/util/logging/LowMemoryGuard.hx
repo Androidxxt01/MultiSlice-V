@@ -42,9 +42,9 @@ class LowMemoryGuard
   {
     if (!enabled) return;
     if ((pressure : Int) >= (HIGH : Int)) relieve((pressure : Int) >= (CRITICAL : Int));
-    if ((pressure : Int) >= (CRITICAL : Int) && !funkin.graphics.GraphicsQuality.emergency)
+    if ((pressure : Int) >= (CRITICAL : Int) && !funkin.graphics.quality.GraphicsQuality.emergency)
     {
-      funkin.graphics.GraphicsQuality.setEmergency(true);
+      funkin.graphics.quality.GraphicsQuality.setEmergency(true);
       AntiCrash.notify('Memory is almost full, effects were turned down to keep the game running');
     }
   }
@@ -71,14 +71,14 @@ class LowMemoryGuard
 
   static function update():Void
   {
-    if (!funkin.graphics.GraphicsQuality.emergency) return;
+    if (!funkin.graphics.quality.GraphicsQuality.emergency) return;
     if (MemoryManager.pressure == NORMAL)
     {
       normalTime += FlxG.elapsed;
       if (normalTime >= recoverAfter)
       {
         normalTime = 0;
-        funkin.graphics.GraphicsQuality.setEmergency(false);
+        funkin.graphics.quality.GraphicsQuality.setEmergency(false);
         AntiCrash.notify('Memory recovered, effects are back');
       }
     }

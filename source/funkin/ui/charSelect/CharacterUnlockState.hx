@@ -18,8 +18,8 @@ import funkin.data.freeplay.player.PlayerRegistry;
 import funkin.ui.mainmenu.MainMenuState;
 import funkin.ui.transition.Transition;
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.TouchUtil;
-import funkin.util.DeviceUtil;
+import funkin.util.input.TouchUtil;
+import funkin.util.system.DeviceUtil;
 #end
 //
 // ~PATHS~

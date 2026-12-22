@@ -7,7 +7,7 @@ import funkin.data.song.SongData.SongMetadata;
 import funkin.data.song.SongData.SongNoteData;
 import funkin.ui.debug.charting.handlers.chart.ChartEditorDifficultyHandler;
 import funkin.ui.debug.charting.handlers.chart.ChartEditorSubBeatHandler;
-import funkin.util.DiffCalcUtil;
+import funkin.util.math.DiffCalcUtil;
 import haxe.ui.components.Button;
 import haxe.ui.components.DropDown;
 import haxe.ui.components.Label;

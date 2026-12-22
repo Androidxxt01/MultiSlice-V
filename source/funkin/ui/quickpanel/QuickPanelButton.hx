@@ -6,13 +6,13 @@ import flixel.util.FlxColor;
 import funkin.ui.quickpanel.QuickPanelState;
 import funkin.graphics.FunkinSprite;
 import funkin.graphics.shaders.BoilShader;
-import funkin.group.FunkinGroup;
+import funkin.graphics.FunkinGroup;
 import funkin.ui.quickpanel.QuickPanelGroup;
 import funkin.ui.quickpanel.QuickPanelState;
 import funkin.ui.quickpanel.QuickPanelTypes;
-import funkin.util.PropertyAnimator;
+import funkin.util.animation.PropertyAnimator;
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 #end
 import funkin.data.quickpanel.PanelData.PanelButtonAnim;
 import funkin.util.assets.FlxAnimationUtil;

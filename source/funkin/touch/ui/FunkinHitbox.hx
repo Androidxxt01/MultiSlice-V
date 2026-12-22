@@ -25,7 +25,7 @@ import funkin.data.notestyle.NoteStyleRegistry;
 import funkin.play.notes.notestyle.NoteStyle;
 import funkin.data.animation.AnimationData;
 import funkin.util.assets.FlxAnimationUtil;
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.scaling.FullScreenScaleMode;
 
 enum FunkinHintAlphaStyle
 {
@@ -321,7 +321,7 @@ class FunkinHitbox extends FlxTypedSpriteGroup<FunkinHint>
    */
   public static function tabletScale(designSize:Float, targetMm:Float):Float
   {
-    if (!funkin.util.DeviceUtil.isTablet || designSize <= 0) return 1;
+    if (!funkin.util.system.DeviceUtil.isTablet || designSize <= 0) return 1;
     final wanted:Float = FlxG.screen.mmToGame(targetMm) / designSize;
     return Math.max(0.6, Math.min(1, wanted));
   }

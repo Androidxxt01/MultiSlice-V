@@ -1,6 +1,7 @@
 package funkin.util.protocol;
 
-import funkin.util.FileUtil.FileWriteMode;
+import funkin.util.file.FileUtil;
+import funkin.util.file.FileUtil.FileWriteMode;
 import funkin.util.file.FunkinFileType;
 import haxe.io.Path;
 

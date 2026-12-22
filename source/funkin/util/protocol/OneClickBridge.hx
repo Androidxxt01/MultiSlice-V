@@ -1,5 +1,6 @@
 package funkin.util.protocol;
 
+import funkin.util.file.FileUtil;
 import haxe.io.Path;
 
 /**

@@ -1,5 +1,6 @@
 package funkin.util.plugins;
 
+import funkin.util.system.WindowUtil;
 import flixel.FlxBasic;
 import funkin.ui.mainmenu.MainMenuState;
 import funkin.ui.transition.Transition;

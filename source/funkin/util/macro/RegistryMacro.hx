@@ -217,7 +217,7 @@ class RegistryMacro
               fileName: fileName,
               contents: contents
             }:
-              parser.fromJson(funkin.util.SerializerUtil.sanitizeJSON(contents), fileName);
+              parser.fromJson(funkin.util.file.SerializerUtil.sanitizeJSON(contents), fileName);
             default:
               return null;
           }
@@ -235,7 +235,7 @@ class RegistryMacro
         public function parseEntryDataRaw(contents:String, ?fileName:String)
         {
           var parser = ${Context.parse(newJsonParser, Context.currentPos())};
-          parser.fromJson(funkin.util.SerializerUtil.sanitizeJSON(contents), fileName);
+          parser.fromJson(funkin.util.file.SerializerUtil.sanitizeJSON(contents), fileName);
 
           if (parser.errors.length > 0)
           {

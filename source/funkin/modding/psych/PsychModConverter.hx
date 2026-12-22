@@ -6,7 +6,7 @@ import funkin.modding.archive.DirectoryStorage;
 import funkin.modding.archive.ModStorage;
 import funkin.modding.psych.ModIdClaims.ModIdRenames;
 import funkin.modding.psych.PsychChartConverter.PsychChartFile;
-import funkin.util.JsonUtil;
+import funkin.util.file.JsonUtil;
 import haxe.Json;
 import haxe.io.Path;
 import sys.FileSystem;

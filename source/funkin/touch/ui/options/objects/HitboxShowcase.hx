@@ -9,7 +9,7 @@ import flixel.FlxG;
 import funkin.assets.Paths;
 import funkin.touch.ui.FunkinHitbox;
 import funkin.audio.FunkinSound;
-import funkin.util.MathUtil;
+import funkin.util.math.MathUtil;
 
 /**
  * Represents a showcase hitbox in the scheme menu.

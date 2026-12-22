@@ -2,21 +2,21 @@ package funkin.ui.title;
 
 import flixel.group.FlxGroup;
 import flixel.input.gamepad.FlxGamepad;
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.scaling.FullScreenScaleMode;
 import flixel.math.FlxPoint;
 import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import flixel.util.FlxDirectionFlags;
 import flixel.util.FlxTimer;
-import funkin.util.HapticUtil;
+import funkin.util.system.HapticUtil;
 import funkin.graphics.shaders.ColorSwap;
 import funkin.graphics.shaders.GalaxyShader;
 import funkin.graphics.FunkinSprite;
 import funkin.data.menu.MenuData;
 import funkin.ui.MusicBeatState;
 import funkin.audio.FunkinSound;
-import funkin.ui.AtlasText;
+import funkin.ui.text.AtlasText;
 // import openfl.Assets;
 import funkin.ui.mainmenu.MainMenuState;
 import funkin.ui.transition.Transition;
@@ -24,8 +24,8 @@ import funkin.ui.transition.Transition;
 import funkin.api.newgrounds.Medals;
 #end
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.TouchUtil;
-import funkin.util.SwipeUtil;
+import funkin.util.input.TouchUtil;
+import funkin.util.input.SwipeUtil;
 #end
 //
 // ~PATHS~

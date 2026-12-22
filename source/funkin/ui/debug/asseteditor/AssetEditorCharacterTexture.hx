@@ -6,7 +6,7 @@ import flixel.FlxG;
 import flixel.graphics.FlxGraphic;
 import flixel.graphics.frames.FlxAtlasFrames;
 import funkin.ui.debug.asseteditor.handlers.AssetEditorCharacterDataHandler;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import haxe.io.Path;
 import openfl.display.BitmapData;
 #if sys

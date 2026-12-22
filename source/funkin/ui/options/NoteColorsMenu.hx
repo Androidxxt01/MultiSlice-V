@@ -14,8 +14,8 @@ import funkin.play.notes.NoteColors.NoteColorStyle;
 import funkin.play.notes.NoteSprite;
 import funkin.play.notes.StrumlineNote;
 import funkin.play.notes.notestyle.NoteStyle;
-import funkin.ui.Page;
-import funkin.util.TouchUtil;
+import funkin.ui.menu.Page;
+import funkin.util.input.TouchUtil;
 import openfl.display.BitmapData;
 #if FEATURE_TOUCH_CONTROLS
 import funkin.touch.ui.FunkinBackButton;

@@ -1,7 +1,7 @@
 package funkin.ui.title;
 
 import funkin.ui.MusicBeatState;
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.scaling.FullScreenScaleMode;
 import flixel.FlxG;
 import flixel.math.FlxMath;
 import flixel.util.FlxColor;
@@ -9,7 +9,7 @@ import flixel.addons.display.FlxRadialGauge;
 import funkin.ui.transition.Transition;
 import funkin.graphics.video.FunkinVideo;
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 #end
 //
 // ~PATHS~

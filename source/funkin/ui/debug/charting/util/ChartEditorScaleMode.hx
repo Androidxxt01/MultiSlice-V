@@ -2,7 +2,7 @@ package funkin.ui.debug.charting.util;
 
 #if FEATURE_CHART_EDITOR
 import flixel.system.scaleModes.BaseScaleMode;
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.scaling.FullScreenScaleMode;
 import haxe.ui.backend.flixel.HiResFlxText;
 
 /**

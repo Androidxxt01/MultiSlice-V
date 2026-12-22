@@ -13,7 +13,7 @@ import flixel.util.FlxSort;
 import funkin.graphics.FunkinSprite;
 import funkin.data.song.SongData.SongNoteData;
 import funkin.util.SortUtil;
-import funkin.util.GRhythmUtil;
+import funkin.util.math.GRhythmUtil;
 import funkin.play.notes.notekind.NoteKind;
 import funkin.play.notes.notekind.NoteKindManager;
 import flixel.math.FlxPoint;

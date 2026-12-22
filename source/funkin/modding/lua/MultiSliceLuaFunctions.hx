@@ -18,16 +18,16 @@ class MultiSliceLuaFunctions
     final pad = (value:Dynamic) -> value == null ? null : FlxG.gamepads.getByID(Std.int(LuaFunctions.toFloat(value)));
     script.addCallback('getStick', function(args:Array<Dynamic>):Dynamic
     {
-      final value = funkin.input.GamepadAnalog.stick(args[0] != false && args[0] != 'right', pad(args[1]));
+      final value = funkin.input.gamepad.GamepadAnalog.stick(args[0] != false && args[0] != 'right', pad(args[1]));
       return [value.x, value.y];
     });
-    script.addCallback('getStickStrength', args -> funkin.input.GamepadAnalog.strength(args[0] != false && args[0] != 'right', pad(args[1])));
+    script.addCallback('getStickStrength', args -> funkin.input.gamepad.GamepadAnalog.strength(args[0] != false && args[0] != 'right', pad(args[1])));
     script.addCallback('getStickAngle', function(args:Array<Dynamic>):Dynamic
     {
-      final value:Float = funkin.input.GamepadAnalog.angle(args[0] != false && args[0] != 'right', pad(args[1]));
+      final value:Float = funkin.input.gamepad.GamepadAnalog.angle(args[0] != false && args[0] != 'right', pad(args[1]));
       return Math.isNaN(value) ? -1 : value;
     });
-    script.addCallback('getTrigger', args -> funkin.input.GamepadAnalog.trigger(args[0] != false && args[0] != 'right', pad(args[1])));
+    script.addCallback('getTrigger', args -> funkin.input.gamepad.GamepadAnalog.trigger(args[0] != false && args[0] != 'right', pad(args[1])));
   }
 
   public static function register(script:LuaScript, manager:LuaScriptManager):Void
@@ -122,19 +122,19 @@ class MultiSliceLuaFunctions
     });
     script.addCallback('gameplayVideoPlaying', args -> funkin.graphics.video.VideoManager.get(Std.string(args[0]))?.isVideoPlaying() ?? false);
     script.addCallback('gameplayVideoLength', args -> funkin.graphics.video.VideoManager.get(Std.string(args[0]))?.getVideoLength() ?? 0);
-    script.addCallback('gamepadRumble', args -> funkin.gamepad.GamepadSupport.rumble(Std.string(args[0] ?? 'tap'), args[1] == null ? 1 : Std.parseFloat(Std.string(args[1])), args[2] == true));
-    script.addCallback('gamepadRumbleBeats', args -> funkin.gamepad.GamepadSupport.beats(Std.parseFloat(Std.string(args[0] ?? 120)), Std.parseInt(Std.string(args[1] ?? 4)) ?? 4));
+    script.addCallback('gamepadRumble', args -> funkin.input.gamepad.GamepadSupport.rumble(Std.string(args[0] ?? 'tap'), args[1] == null ? 1 : Std.parseFloat(Std.string(args[1])), args[2] == true));
+    script.addCallback('gamepadRumbleBeats', args -> funkin.input.gamepad.GamepadSupport.beats(Std.parseFloat(Std.string(args[0] ?? 120)), Std.parseInt(Std.string(args[1] ?? 4)) ?? 4));
     script.addCallback('gamepadStopRumble', args -> {
-      funkin.gamepad.GamepadSupport.stopRumble();
+      funkin.input.gamepad.GamepadSupport.stopRumble();
       return null;
     });
-    script.addCallback('gamepadConnected', args -> funkin.gamepad.GamepadSupport.current != null);
-    script.addCallback('usingGamepad', args -> funkin.gamepad.GamepadSupport.usingGamepad);
-    script.addCallback('gamepadStyle', args -> funkin.gamepad.GamepadSupport.promptStyle());
+    script.addCallback('gamepadConnected', args -> funkin.input.gamepad.GamepadSupport.current != null);
+    script.addCallback('usingGamepad', args -> funkin.input.gamepad.GamepadSupport.usingGamepad);
+    script.addCallback('gamepadStyle', args -> funkin.input.gamepad.GamepadSupport.promptStyle());
     script.addCallback('gamepadButtonName', function(args:Array<Dynamic>):Dynamic
     {
       final control:Null<funkin.input.Controls.Control> = try Type.createEnum(funkin.input.Controls.Control, Std.string(args[0]).toUpperCase()) catch (_:Dynamic) null;
-      return control == null ? '' : funkin.gamepad.GamepadSupport.buttonName(control);
+      return control == null ? '' : funkin.input.gamepad.GamepadSupport.buttonName(control);
     });
     script.addCallback('videoExists', function(args:Array<Dynamic>):Dynamic
     {
@@ -522,7 +522,7 @@ class MultiSliceLuaFunctions
     script.addCallback('getMemoryMB', function(args:Array<Dynamic>):Dynamic
     {
       #if cpp
-      return Math.round(funkin.util.MemoryUtil.getGCMemory() / 1048576 * 10) / 10;
+      return Math.round(funkin.util.system.MemoryUtil.getGCMemory() / 1048576 * 10) / 10;
       #else
       return 0;
       #end
@@ -559,13 +559,13 @@ class MultiSliceLuaFunctions
     {
       final duration:Float = LuaFunctions.toFloat(args[0], 0.1);
       final amplitude:Float = LuaFunctions.toFloat(args[1], 0.5);
-      funkin.util.HapticUtil.gameplay(duration, amplitude);
+      funkin.util.system.HapticUtil.gameplay(duration, amplitude);
       return null;
     });
     script.addCallback('vibratePattern', function(args:Array<Dynamic>):Dynamic
     {
       #if FEATURE_HAPTICS
-      if (Std.isOfType(args[0], String)) return funkin.util.HapticUtil.playPattern(funkin.util.HapticUtil.presetPattern(args[0]));
+      if (Std.isOfType(args[0], String)) return funkin.util.system.HapticUtil.playPattern(funkin.util.system.HapticUtil.presetPattern(args[0]));
       final steps:Null<Array<Dynamic>> = Std.isOfType(args[0], Array) ? args[0] : null;
       if (steps == null) return false;
       final pattern:extension.haptics.HapticPattern = new extension.haptics.HapticPattern();
@@ -577,26 +577,26 @@ class MultiSliceLuaFunctions
         else
           pattern.buzz(LuaFunctions.toFloat(values[0], 0.1), strength, LuaFunctions.toFloat(values[2], 0.5));
       }
-      return funkin.util.HapticUtil.playPattern(pattern);
+      return funkin.util.system.HapticUtil.playPattern(pattern);
       #else
       return false;
       #end
     });
-    script.addCallback('vibrateBeats', args -> funkin.util.HapticUtil.beats(Std.int(LuaFunctions.toFloat(args[0], 4)),
+    script.addCallback('vibrateBeats', args -> funkin.util.system.HapticUtil.beats(Std.int(LuaFunctions.toFloat(args[0], 4)),
       args[1] == null ? funkin.Conductor.instance.bpm : LuaFunctions.toFloat(args[1], 120)));
-    script.addCallback('vibratePrimitive', args -> funkin.util.HapticUtil.primitive(Std.string(args[0] ?? 'click'), LuaFunctions.toFloat(args[1], 1)));
+    script.addCallback('vibratePrimitive', args -> funkin.util.system.HapticUtil.primitive(Std.string(args[0] ?? 'click'), LuaFunctions.toFloat(args[1], 1)));
     script.addCallback('playHapticFile', function(args:Array<Dynamic>):Dynamic
     {
       final path:String = Std.string(args[0]);
       for (candidate in ['assets/$path', path, Paths.file(path)])
-        if (openfl.utils.Assets.exists(candidate)) return funkin.util.HapticUtil.playAhap(openfl.utils.Assets.getText(candidate));
+        if (openfl.utils.Assets.exists(candidate)) return funkin.util.system.HapticUtil.playAhap(openfl.utils.Assets.getText(candidate));
       return false;
     });
-    script.addCallback('startRumble', args -> funkin.util.HapticUtil.startRumble(LuaFunctions.toFloat(args[0], 0.5), LuaFunctions.toFloat(args[1], 0.3),
+    script.addCallback('startRumble', args -> funkin.util.system.HapticUtil.startRumble(LuaFunctions.toFloat(args[0], 0.5), LuaFunctions.toFloat(args[1], 0.3),
       LuaFunctions.toFloat(args[2], 0)));
     script.addCallback('stopRumble', function(args:Array<Dynamic>):Dynamic
     {
-      funkin.util.HapticUtil.stopRumble();
+      funkin.util.system.HapticUtil.stopRumble();
       return null;
     });
     script.addCallback('getWindowTitle', function(args:Array<Dynamic>):Dynamic

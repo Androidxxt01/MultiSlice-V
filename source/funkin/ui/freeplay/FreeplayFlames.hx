@@ -9,7 +9,7 @@ import funkin.assets.Assets;
 @:nullSafety
 class FreeplayFlames extends FlxSpriteGroup
 {
-  var flameX(default, set):Float = (FlxG.width - 367) - funkin.ui.FullScreenScaleMode.gameNotchSize.x;
+  var flameX(default, set):Float = (FlxG.width - 367) - funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x;
   var flameY(default, set):Float = 91;
   var flameSpreadX(default, set):Float = 29;
   var flameSpreadY(default, set):Float = 6;

@@ -21,7 +21,7 @@ import haxe.ui.layouts.AbsoluteLayout;
 import haxe.ui.layouts.DefaultLayout;
 #if FEATURE_MACOS_GESTURES
 import funkin.input.macos.FunkinGesture;
-import funkin.util.HaxeUIUtil;
+import funkin.util.haxeui.HaxeUIUtil;
 import lime.ui.Gesture.GestureType;
 import lime.ui.Gesture;
 #end
@@ -731,10 +731,10 @@ class TimelineViewport extends Box
 
   public function handleTouchGesture(panX:Float, panY:Float, zoomRatio:Float, centerX:Float, centerY:Float):Bool
   {
-    centerX = funkin.util.TouchUtil.toUIX(centerX);
-    centerY = funkin.util.TouchUtil.toUIY(centerY);
-    panX = funkin.util.TouchUtil.toUIX(panX);
-    panY = funkin.util.TouchUtil.toUIY(panY);
+    centerX = funkin.util.input.TouchUtil.toUIX(centerX);
+    centerY = funkin.util.input.TouchUtil.toUIY(centerY);
+    panX = funkin.util.input.TouchUtil.toUIX(panX);
+    panY = funkin.util.input.TouchUtil.toUIY(panY);
     if (centerX < screenLeft || centerX > screenLeft + width || centerY < screenTop || centerY > screenTop + height) return false;
 
     if (zoomRatio != 1) zoomBy(zoomRatio, centerX - screenLeft);

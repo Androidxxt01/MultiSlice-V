@@ -8,7 +8,7 @@ import flixel.FlxG;
 
 using haxe.macro.TypeTools;
 using haxe.macro.ComplexTypeTools;
-using funkin.util.AnsiUtil;
+using funkin.util.logging.AnsiUtil;
 
 class ConsoleMacro
 {

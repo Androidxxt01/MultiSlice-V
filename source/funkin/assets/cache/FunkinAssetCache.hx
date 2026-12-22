@@ -522,9 +522,9 @@ class FunkinAssetCache implements OpenFLIAssetCache
     #if (cpp || neko || js)
     if (garbageCollect)
     {
-      funkin.util.MemoryUtil.collect(true);
+      funkin.util.system.MemoryUtil.collect(true);
       #if (cpp && mobile)
-      funkin.util.MemoryUtil.compact();
+      funkin.util.system.MemoryUtil.compact();
       #end
     }
     #end

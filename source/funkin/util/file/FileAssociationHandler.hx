@@ -103,7 +103,7 @@ class FileAssociationHandler
       }
       catch (e)
       {
-        funkin.util.WindowUtil.showWarning('Couldn\'t Open Chart', 'Failed to load "${haxe.io.Path.withoutDirectory(path)}":\n$e');
+        funkin.util.system.WindowUtil.showWarning('Couldn\'t Open Chart', 'Failed to load "${haxe.io.Path.withoutDirectory(path)}":\n$e');
       }
       return;
     }
@@ -124,7 +124,7 @@ class FileAssociationHandler
     queue.shift();
     if (!FunkinFileOpener.open(path))
     {
-      funkin.util.WindowUtil.showWarning('Couldn\'t Open File', 'This version of the game can\'t open "${haxe.io.Path.withoutDirectory(path)}".');
+      funkin.util.system.WindowUtil.showWarning('Couldn\'t Open File', 'This version of the game can\'t open "${haxe.io.Path.withoutDirectory(path)}".');
     }
   }
 

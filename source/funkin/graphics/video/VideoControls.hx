@@ -6,7 +6,7 @@ import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import flixel.util.FlxSignal;
 import funkin.graphics.video.platform.IPlatformVideo;
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 
 /**
  * On-screen controls for a playing video: a progress bar with the time, and hold to skip.

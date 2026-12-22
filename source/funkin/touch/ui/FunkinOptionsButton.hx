@@ -6,7 +6,7 @@ import flixel.util.FlxSignal;
 import flixel.util.FlxTimer;
 import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
-import funkin.util.HapticUtil;
+import funkin.util.system.HapticUtil;
 
 class FunkinOptionsButton extends FunkinButton
 {

@@ -1,7 +1,7 @@
 package funkin.play.notes;
 
-import funkin.util.HapticUtil;
-import funkin.util.HapticUtil.HapticsMode;
+import funkin.util.system.HapticUtil;
+import funkin.util.system.HapticUtil.HapticsMode;
 
 /**
  * Handles vibrations on note presses.

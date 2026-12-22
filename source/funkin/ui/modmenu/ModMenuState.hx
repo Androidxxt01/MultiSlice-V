@@ -20,14 +20,14 @@ import funkin.graphics.FunkinSprite;
 import funkin.graphics.framebuffer.DropShadowLayer;
 import funkin.input.Cursor;
 import funkin.modding.PolymodHandler;
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.scaling.FullScreenScaleMode;
 import funkin.ui.MusicBeatState;
 import funkin.ui.UIStateMachine;
 import funkin.ui.mainmenu.MainMenuState;
 import funkin.ui.transition.Transition;
 import funkin.ui.transition.preload.hotreload.HotReloadState;
-import funkin.util.FileUtil;
-import funkin.util.PropertyAnimator;
+import funkin.util.file.FileUtil;
+import funkin.util.animation.PropertyAnimator;
 import funkin.util.stateMachine.StateMachine;
 import haxe.io.Path;
 #if android
@@ -39,8 +39,8 @@ import lime.system.System;
 import funkin.modding.install.ModInstaller.OneClickRequest;
 #end
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.TouchUtil;
-import funkin.util.SwipeUtil;
+import funkin.util.input.TouchUtil;
+import funkin.util.input.SwipeUtil;
 import funkin.touch.input.ControlsHandler;
 #end
 

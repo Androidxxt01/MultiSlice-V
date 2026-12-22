@@ -316,12 +316,12 @@ class ScriptGuard
       + lastStack;
 
     trace(' ERROR '.error() + ' ' + message);
-    funkin.util.WindowUtil.showError('Script Exception', message);
+    funkin.util.system.WindowUtil.showError('Script Exception', message);
     Transition.switchState(() -> new MainMenuState(), {
       assetQuery: MainMenuState.queryAssets,
       transition: BlackScreen(None, None)
     });
-    funkin.util.WindowUtil.setWindowTitle('Friday Night Funkin\'');
+    funkin.util.system.WindowUtil.setWindowTitle('Friday Night Funkin\'');
   }
 
   static function report(culprit:String, frame:Null<ScriptFrame>, context:String, error:Dynamic, stack:Array<StackItem>, ?target:Dynamic):Void

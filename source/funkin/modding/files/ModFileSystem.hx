@@ -2,7 +2,7 @@ package funkin.modding.files;
 
 import funkin.modding.core.RootMod;
 import funkin.modding.PolymodHandler;
-import funkin.util.JsonUtil;
+import funkin.util.file.JsonUtil;
 import haxe.Json;
 import polymod.PolymodConfig;
 #if sys

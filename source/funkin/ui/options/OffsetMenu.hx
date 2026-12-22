@@ -1,14 +1,16 @@
 package funkin.ui.options;
 
-import funkin.ui.MenuList.MenuTypedList;
-import funkin.ui.TextMenuList.TextMenuItem;
-import funkin.util.GRhythmUtil;
+import funkin.ui.menu.Page;
+import funkin.ui.menu.TextMenuList;
+import funkin.ui.menu.MenuList.MenuTypedList;
+import funkin.ui.menu.TextMenuList.TextMenuItem;
+import funkin.util.math.GRhythmUtil;
 import funkin.touch.ui.FunkinBackButton;
 #if FEATURE_TOUCH_CONTROLS
 import funkin.touch.ui.FunkinHitbox;
 import funkin.touch.ui.FunkinHitbox.FunkinHitboxControlSchemes;
 import funkin.touch.input.ControlsHandler;
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 #end
 import funkin.input.PreciseInputManager;
 import funkin.audio.FunkinSound;
@@ -1038,7 +1040,7 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
 
   function createButtonItem(name:String, callback:Void->Void):Void
   {
-    var item = items.createItem(funkin.ui.FullScreenScaleMode.gameNotchSize.x, (120 * items.length) + 30, name, BOLD, callback);
+    var item = items.createItem(funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x, (120 * items.length) + 30, name, BOLD, callback);
     items.addItem(name, item);
   }
 
@@ -1056,7 +1058,7 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
     dragStepMultiplier:Float = 1):NumberPreferenceItem
   {
     var item = new NumberPreferenceItem(
-      funkin.ui.FullScreenScaleMode.gameNotchSize.x,
+      funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x,
       (120 * items.length) + 30,
       prefName,
       defaultValue,

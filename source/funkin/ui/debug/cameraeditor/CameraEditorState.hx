@@ -28,7 +28,7 @@ import funkin.data.song.SongData.SongNoteData;
 import funkin.data.song.SongDataUtils;
 import funkin.data.song.importer.ChartManifestData;
 import funkin.data.stage.StageRegistry;
-import funkin.graphics.FunkinAnimationController;
+import funkin.graphics.animation.FunkinAnimationController;
 import funkin.graphics.FunkinCamera;
 import funkin.graphics.FunkinSprite;
 import funkin.input.Cursor;
@@ -86,11 +86,11 @@ import funkin.ui.haxeui.components.editors.timeline.TimelineUtil;
 import funkin.ui.mainmenu.MainMenuState;
 import funkin.ui.transition.Transition;
 import funkin.ui.transition.preload.hotreload.HotReloadState.HotReloadStateParams;
-import funkin.util.FileUtil;
-import funkin.util.InputUtil;
-import funkin.util.MouseUtil;
+import funkin.util.file.FileUtil;
+import funkin.util.input.InputUtil;
+import funkin.util.input.MouseUtil;
 import funkin.util.SortUtil;
-import funkin.util.WindowUtil;
+import funkin.util.system.WindowUtil;
 import funkin.util.assets.SoundUtil;
 import funkin.util.file.FNFCUtil.FNFCData;
 import funkin.util.logging.CrashHandler;
@@ -620,7 +620,7 @@ class CameraEditorState extends UIState implements ConsoleClass
 
   function get_isHaxeUIFocused():Bool
   {
-    return funkin.util.HaxeUIFocusUtil.isFocused();
+    return funkin.util.haxeui.HaxeUIFocusUtil.isFocused();
   }
 
   /**
@@ -1427,7 +1427,7 @@ class CameraEditorState extends UIState implements ConsoleClass
 
     editSoundPlayed = false;
     funkin.ui.debug.cameraeditor.components.BaseEventContainer.editorFrame++;
-    funkin.util.HaxeUITextHistory.update();
+    funkin.util.haxeui.HaxeUITextHistory.update();
 
     if (cameraReplayPending)
     {
@@ -2935,11 +2935,11 @@ class CameraEditorState extends UIState implements ConsoleClass
       {
         if (event.keyCode == FlxKey.Z && !event.shiftKey)
         {
-          if (!funkin.util.HaxeUITextHistory.undo()) this.undoLastCommand();
+          if (!funkin.util.haxeui.HaxeUITextHistory.undo()) this.undoLastCommand();
         }
         else if (event.keyCode == FlxKey.Y || (event.keyCode == FlxKey.Z && event.shiftKey))
         {
-          if (!funkin.util.HaxeUITextHistory.redo()) this.redoLastCommand();
+          if (!funkin.util.haxeui.HaxeUITextHistory.redo()) this.redoLastCommand();
         }
       }
       return;
@@ -3231,25 +3231,25 @@ class CameraEditorState extends UIState implements ConsoleClass
 
   function updateTouchControls(elapsed:Float):Void
   {
-    final modal:Bool = funkin.util.HaxeUIUtil.isModalDialogOpen();
+    final modal:Bool = funkin.util.haxeui.HaxeUIUtil.isModalDialogOpen();
 
-    if (funkin.util.TouchGestureUtil.update())
+    if (funkin.util.input.TouchGestureUtil.update())
     {
       touchPanVelocityX = touchPanVelocityY = 0;
       touchDragOnViewport = false;
-      if (modal || funkin.util.TouchGestureUtil.startedOverUI) return;
-      if (!funkin.util.TouchUtil.claim(TOUCH_OWNER) && !funkin.util.TouchUtil.ownedBy(TOUCH_OWNER)) return;
+      if (modal || funkin.util.input.TouchGestureUtil.startedOverUI) return;
+      if (!funkin.util.input.TouchUtil.claim(TOUCH_OWNER) && !funkin.util.input.TouchUtil.ownedBy(TOUCH_OWNER)) return;
       final handledByTimeline:Bool = timeline != null
         && timeline.viewport != null
-        && timeline.viewport.handleTouchGesture(funkin.util.TouchGestureUtil.panX, funkin.util.TouchGestureUtil.panY, funkin.util.TouchGestureUtil.zoomRatio, funkin.util.TouchGestureUtil.centerX, funkin.util.TouchGestureUtil.centerY);
-      if (!handledByTimeline && mainView != null) mainView.handleTouchGesture(funkin.util.TouchGestureUtil.panX, funkin.util.TouchGestureUtil.panY, funkin.util.TouchGestureUtil.zoomRatio, funkin.util.TouchGestureUtil.centerX, funkin.util.TouchGestureUtil.centerY);
+        && timeline.viewport.handleTouchGesture(funkin.util.input.TouchGestureUtil.panX, funkin.util.input.TouchGestureUtil.panY, funkin.util.input.TouchGestureUtil.zoomRatio, funkin.util.input.TouchGestureUtil.centerX, funkin.util.input.TouchGestureUtil.centerY);
+      if (!handledByTimeline && mainView != null) mainView.handleTouchGesture(funkin.util.input.TouchGestureUtil.panX, funkin.util.input.TouchGestureUtil.panY, funkin.util.input.TouchGestureUtil.zoomRatio, funkin.util.input.TouchGestureUtil.centerX, funkin.util.input.TouchGestureUtil.centerY);
       return;
     }
 
     final blocked:Bool = funkin.ui.debug.cameraeditor.handlers.CameraEditor3DHandler.blocksPan() || modal;
 
-    if (!blocked && mainView != null && funkin.util.TouchUtil.justDoubleTapped && !funkin.util.TouchUtil.startedOverUI
-      && mainView.isFreeGamePoint(funkin.util.TouchUtil.startGameX, funkin.util.TouchUtil.startGameY))
+    if (!blocked && mainView != null && funkin.util.input.TouchUtil.justDoubleTapped && !funkin.util.input.TouchUtil.startedOverUI
+      && mainView.isFreeGamePoint(funkin.util.input.TouchUtil.startGameX, funkin.util.input.TouchUtil.startGameY))
     {
       touchPanVelocityX = touchPanVelocityY = 0;
       onResetCameraZoom(null);
@@ -3257,23 +3257,23 @@ class CameraEditorState extends UIState implements ConsoleClass
       return;
     }
 
-    if (funkin.util.TouchGestureUtil.dragging && !blocked && mainView != null && !funkin.util.TouchGestureUtil.startedOverUI)
+    if (funkin.util.input.TouchGestureUtil.dragging && !blocked && mainView != null && !funkin.util.input.TouchGestureUtil.startedOverUI)
     {
       touchPanVelocityX = touchPanVelocityY = 0;
-      if (!touchDragOnViewport && !funkin.util.TouchUtil.freeFor(TOUCH_OWNER)) return;
-      touchDragOnViewport = mainView.handleTouchDrag(funkin.util.TouchGestureUtil.dragStartX, funkin.util.TouchGestureUtil.dragStartY, funkin.util.TouchGestureUtil.dragX, funkin.util.TouchGestureUtil.dragY);
-      if (touchDragOnViewport) funkin.util.TouchUtil.claim(TOUCH_OWNER);
+      if (!touchDragOnViewport && !funkin.util.input.TouchUtil.freeFor(TOUCH_OWNER)) return;
+      touchDragOnViewport = mainView.handleTouchDrag(funkin.util.input.TouchGestureUtil.dragStartX, funkin.util.input.TouchGestureUtil.dragStartY, funkin.util.input.TouchGestureUtil.dragX, funkin.util.input.TouchGestureUtil.dragY);
+      if (touchDragOnViewport) funkin.util.input.TouchUtil.claim(TOUCH_OWNER);
       return;
     }
 
-    if (funkin.util.TouchGestureUtil.dragEnded && touchDragOnViewport && !blocked)
+    if (funkin.util.input.TouchGestureUtil.dragEnded && touchDragOnViewport && !blocked)
     {
-      final speed:Float = Math.sqrt(funkin.util.TouchGestureUtil.velocityX * funkin.util.TouchGestureUtil.velocityX + funkin.util.TouchGestureUtil.velocityY * funkin.util.TouchGestureUtil.velocityY);
+      final speed:Float = Math.sqrt(funkin.util.input.TouchGestureUtil.velocityX * funkin.util.input.TouchGestureUtil.velocityX + funkin.util.input.TouchGestureUtil.velocityY * funkin.util.input.TouchGestureUtil.velocityY);
       final limit:Float = Math.min(1, TOUCH_MAX_FLING / Math.max(1, speed));
-      touchPanVelocityX = speed >= TOUCH_MIN_FLING ? funkin.util.TouchGestureUtil.velocityX * limit : 0;
-      touchPanVelocityY = speed >= TOUCH_MIN_FLING ? funkin.util.TouchGestureUtil.velocityY * limit : 0;
+      touchPanVelocityX = speed >= TOUCH_MIN_FLING ? funkin.util.input.TouchGestureUtil.velocityX * limit : 0;
+      touchPanVelocityY = speed >= TOUCH_MIN_FLING ? funkin.util.input.TouchGestureUtil.velocityY * limit : 0;
     }
-    if (funkin.util.TouchGestureUtil.dragEnded) touchDragOnViewport = false;
+    if (funkin.util.input.TouchGestureUtil.dragEnded) touchDragOnViewport = false;
 
     if (touchPanVelocityX == 0 && touchPanVelocityY == 0) return;
     if (blocked || FlxG.touches.list.length > 0)

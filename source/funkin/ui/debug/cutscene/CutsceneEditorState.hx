@@ -22,7 +22,7 @@ import funkin.play.modchart.ModchartEase;
 import funkin.play.song.Song;
 import funkin.play.stage.Stage;
 import funkin.ui.transition.Transition;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import haxe.ui.backend.flixel.UIState;
 import haxe.ui.components.Button;
 import haxe.ui.components.CheckBox;
@@ -1000,7 +1000,7 @@ class CutsceneEditorState extends UIState
 
   function openCutscene():Void
   {
-    FileUtil.browseForFile('Open Cutscene', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.FileUtil.SelectedFileData):Void
+    FileUtil.browseForFile('Open Cutscene', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.file.FileUtil.SelectedFileData):Void
     {
       final loaded:Null<CutsceneFileData> = CutsceneData.parse(file?.bytes?.toString());
       if (loaded == null)

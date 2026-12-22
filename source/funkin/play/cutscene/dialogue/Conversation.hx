@@ -14,14 +14,14 @@ import funkin.data.dialogue.ConversationRegistry;
 import funkin.data.dialogue.DialogueBoxRegistry;
 import funkin.data.dialogue.SpeakerRegistry;
 import funkin.graphics.FunkinSprite;
-import funkin.group.FunkinGroup.FunkinSpriteGroup;
-import funkin.group.FunkinGroup;
+import funkin.graphics.FunkinGroup.FunkinSpriteGroup;
+import funkin.graphics.FunkinGroup;
 import funkin.modding.IScriptedClass.IDialogueScriptedClass;
 import funkin.modding.IScriptedClass.ICutsceneScriptedClass;
 import funkin.modding.IScriptedClass.IEventHandler;
 import funkin.modding.events.ScriptEvent;
 import funkin.modding.events.ScriptEventDispatcher;
-import funkin.util.EaseUtil;
+import funkin.util.animation.EaseUtil;
 import funkin.util.SortUtil;
 import funkin.play.cutscene.type.CutsceneType;
 

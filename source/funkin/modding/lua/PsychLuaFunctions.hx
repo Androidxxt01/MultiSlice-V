@@ -461,7 +461,7 @@ class PsychLuaFunctions
       try
       {
         if (!openfl.utils.Assets.exists(path)) continue;
-        return haxe.Json.parse(funkin.util.JsonUtil.clean(openfl.utils.Assets.getText(path)));
+        return haxe.Json.parse(funkin.util.file.JsonUtil.clean(openfl.utils.Assets.getText(path)));
       }
       catch (e:Dynamic) {}
     }
@@ -1249,7 +1249,7 @@ class PsychLuaFunctions
     });
     script.addCallback('precacheImage', function(args:Array<Dynamic>):Dynamic
     {
-      if (funkin.graphics.TextureBudget.hasRoom()) funkin.assets.Assets.cacheFlxGraphic(funkin.assets.Paths.image(Std.string(args[0]), false));
+      if (funkin.graphics.texture.TextureBudget.hasRoom()) funkin.assets.Assets.cacheFlxGraphic(funkin.assets.Paths.image(Std.string(args[0]), false));
       return null;
     });
     script.addCallback('precacheSound', function(args:Array<Dynamic>):Dynamic

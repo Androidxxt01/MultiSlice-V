@@ -26,7 +26,7 @@ import funkin.ui.transition.loading.LoadingState;
 import funkin.ui.transition.loading.StickerLoadingState;
 import funkin.ui.transition.loading.ThrobberLoadingState;
 import funkin.ui.transition.progress.FunkinProgressBar;
-import funkin.util.FlxStateUtil;
+import funkin.util.state.FlxStateUtil;
 import funkin.util.Constants;
 import funkin.util.tasks.TaskHandler;
 
@@ -748,7 +748,7 @@ class Transition
     // Direction of the wipe.
     var direction:Null<FlxPoint> = new FlxPoint(0, -1);
     // The area of the screen to display the transition
-    final overscan:Float = funkin.ui.FullScreenScaleMode.tallOverscan;
+    final overscan:Float = funkin.ui.scaling.FullScreenScaleMode.tallOverscan;
     var region:Null<FlxRect> = new FlxRect(-200, -200 - overscan, FlxG.width * 1.4, FlxG.height * 1.4 + overscan * 2);
     // Which camera to use for the transition
     var cameraMode:TransitionCameraMode = TransitionCameraMode.TOP;

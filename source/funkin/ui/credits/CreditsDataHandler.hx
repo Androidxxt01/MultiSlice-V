@@ -2,7 +2,7 @@ package funkin.ui.credits;
 
 import funkin.data.JsonFile;
 
-using funkin.util.AnsiUtil;
+using funkin.util.logging.AnsiUtil;
 using StringTools;
 
 @:nullSafety

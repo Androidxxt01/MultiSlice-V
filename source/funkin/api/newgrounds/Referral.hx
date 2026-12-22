@@ -4,7 +4,7 @@ package funkin.api.newgrounds;
 import io.newgrounds.NG;
 #end
 import funkin.api.newgrounds.NewgroundsClient;
-import funkin.util.WindowUtil;
+import funkin.util.system.WindowUtil;
 
 /**
  * Handles referrals to links retrieved from the Newgrounds API.

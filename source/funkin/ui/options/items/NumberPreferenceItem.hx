@@ -1,11 +1,11 @@
 package funkin.ui.options.items;
 
 import flixel.math.FlxMath;
-import funkin.ui.TextMenuList.TextMenuItem;
-import funkin.ui.AtlasText;
+import funkin.ui.menu.TextMenuList.TextMenuItem;
+import funkin.ui.text.AtlasText;
 import funkin.input.Controls;
-import funkin.util.TouchUtil;
-import funkin.util.SwipeUtil;
+import funkin.util.input.TouchUtil;
+import funkin.util.input.SwipeUtil;
 
 /**
  * Preference item that allows the player to pick a value between min and max

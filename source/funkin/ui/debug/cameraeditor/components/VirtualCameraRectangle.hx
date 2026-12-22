@@ -14,7 +14,7 @@ import funkin.graphics.FunkinSliceSprite;
 import funkin.graphics.FunkinSprite;
 import funkin.play.event.SongEvent;
 import funkin.play.stage.Stage;
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.scaling.FullScreenScaleMode;
 
 /**
  * The sprite which displays the current visible area of the camera during previews.

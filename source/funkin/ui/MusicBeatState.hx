@@ -1,6 +1,6 @@
 package funkin.ui;
 
-import funkin.util.FlxStateUtil;
+import funkin.util.state.FlxStateUtil;
 import funkin.modding.IScriptedClass.IEventHandler;
 import funkin.ui.mainmenu.MainMenuState;
 import flixel.FlxSubState;
@@ -14,9 +14,9 @@ import funkin.modding.PolymodHandler;
 import funkin.modding.events.ScriptEvent;
 import funkin.modding.module.ModuleHandler;
 import funkin.util.SortUtil;
-import funkin.util.WindowUtil;
+import funkin.util.system.WindowUtil;
 import funkin.input.Controls;
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.scaling.FullScreenScaleMode;
 import funkin.ui.transition.preload.hotreload.HotReloadState.HotReloadStateParams;
 import funkin.graphics.FunkinCamera;
 #if FEATURE_TOUCH_CONTROLS
@@ -274,8 +274,8 @@ class MusicBeatState extends FlxTransitionableState implements IEventHandler
     // Both have an xPos of 0, but a width equal to the full screen.
     // The rightWatermarkText is right aligned, which puts the text in the correct spot.
     // Their xPos is only changed when there's a notch on the device so it doesn't get covered by it.
-    leftWatermarkText = new FlxText(funkin.ui.FullScreenScaleMode.gameNotchSize.x, FlxG.height - 18, FlxG.width, '', 12);
-    rightWatermarkText = new FlxText(-(funkin.ui.FullScreenScaleMode.gameNotchSize.x), FlxG.height - 18, FlxG.width, '', 12);
+    leftWatermarkText = new FlxText(funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x, FlxG.height - 18, FlxG.width, '', 12);
+    rightWatermarkText = new FlxText(-(funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x), FlxG.height - 18, FlxG.width, '', 12);
 
     // 100,000 should be good enough.
     leftWatermarkText.zIndex = 100000;

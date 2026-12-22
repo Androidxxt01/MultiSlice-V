@@ -23,11 +23,11 @@ import funkin.assets.cache.FunkinAssetCache;
 import funkin.audio.FunkinSound;
 import funkin.graphics.FunkinCamera;
 import funkin.touch.ui.FunkinButton;
-import funkin.ui.AtlasMenuList.AtlasMenuItem;
-import funkin.ui.MenuList.MenuListItem;
-import funkin.ui.MenuList.MenuTypedList;
+import funkin.ui.menu.AtlasMenuList.AtlasMenuItem;
+import funkin.ui.menu.MenuList.MenuListItem;
+import funkin.ui.menu.MenuList.MenuTypedList;
 import funkin.ui.MusicBeatState;
-import funkin.ui.Prompt;
+import funkin.ui.menu.Prompt;
 import funkin.ui.UIStateMachine.UIState;
 import funkin.ui.UIStateMachine;
 import funkin.ui.freeplay.FreeplayState;
@@ -36,10 +36,10 @@ import funkin.data.menu.MenuData;
 import funkin.ui.quickpanel.QuickPanelState;
 import funkin.ui.story.StoryMenuState;
 import funkin.ui.title.TitleState;
-import funkin.util.InputUtil;
-import funkin.util.SwipeUtil;
-import funkin.util.TouchUtil;
-import funkin.util.WindowUtil;
+import funkin.util.input.InputUtil;
+import funkin.util.input.SwipeUtil;
+import funkin.util.input.TouchUtil;
+import funkin.util.system.WindowUtil;
 import funkin.ui.transition.Transition;
 import funkin.ui.transition.Transition.FlxTransition;
 #if FEATURE_DISCORD_RPC
@@ -358,7 +358,7 @@ class MainMenuState extends MusicBeatState
     }
 
     #if (FEATURE_CHART_EDITOR || FEATURE_ANIMATION_EDITOR || FEATURE_ASSET_EDITOR || FEATURE_CAMERA_EDITOR)
-    if (funkin.util.DevMode.enabled) createDebugButton();
+    if (funkin.util.debug.DevMode.enabled) createDebugButton();
     #end
 
     backButton?.onConfirmStart.add(() ->
@@ -688,7 +688,7 @@ class MainMenuState extends MusicBeatState
     FlxTransitionableState.skipNextTransIn = true;
     FlxTransitionableState.skipNextTransOut = true;
 
-    FreeplayState.CUTOUT_WIDTH = funkin.ui.FullScreenScaleMode.gameCutoutSize.x / 1.5;
+    FreeplayState.CUTOUT_WIDTH = funkin.ui.scaling.FullScreenScaleMode.gameCutoutSize.x / 1.5;
 
     #if FEATURE_DEBUG_FUNCTIONS
     var targetCharacter:Null<String> = FlxG.keys.pressed.SHIFT ? (FreeplayState.rememberedCharacterId == "pico" ? "bf" : "pico") : FreeplayState.rememberedCharacterId;

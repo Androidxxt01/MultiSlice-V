@@ -2,7 +2,7 @@ package funkin.play.event;
 
 import flixel.tweens.FlxEase;
 import flixel.math.FlxPoint;
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.scaling.FullScreenScaleMode;
 // Data from the chart
 import funkin.data.song.SongData.SongEventData;
 // Data from the event schema

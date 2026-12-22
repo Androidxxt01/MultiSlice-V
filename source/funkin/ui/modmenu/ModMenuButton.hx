@@ -1,7 +1,7 @@
 package funkin.ui.modmenu;
 
 import funkin.graphics.FunkinSprite;
-import funkin.util.PropertyAnimator;
+import funkin.util.animation.PropertyAnimator;
 import flixel.addons.display.FlxRuntimeShader;
 import flixel.system.FlxAssets.FlxGraphicAsset;
 

@@ -1,5 +1,6 @@
 package funkin.ui.charSelect;
 
+import funkin.ui.scaling.FullScreenScaleMode;
 import flixel.util.typeLimit.NextState;
 import funkin.ui.transition.Transition;
 import flixel.FlxObject;
@@ -20,7 +21,7 @@ import funkin.ui.charSelect.characters.Nametag;
 import funkin.ui.charSelect.icons.IconGroup;
 import funkin.ui.freeplay.FreeplayState;
 import funkin.ui.freeplay.charselect.PlayableCharacter;
-import funkin.util.HapticUtil;
+import funkin.util.system.HapticUtil;
 import openfl.display.BlendMode;
 import openfl.filters.ShaderFilter;
 #if FEATURE_NEWGROUNDS
@@ -29,8 +30,8 @@ import funkin.api.newgrounds.Medals;
 #if FEATURE_TOUCH_CONTROLS
 import flixel.math.FlxMath;
 import flixel.util.FlxColor;
-import funkin.util.SwipeUtil;
-import funkin.util.TouchUtil;
+import funkin.util.input.SwipeUtil;
+import funkin.util.input.TouchUtil;
 #end
 import funkin.assets.Assets.AssetType;
 import funkin.assets.Paths.AssetPath;

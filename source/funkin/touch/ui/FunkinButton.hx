@@ -322,7 +322,7 @@ class FunkinButton extends FunkinSprite implements IFlxInput
     {
       if (touch == exclude || !touch.pressed || touch.justReleased) continue;
       #if mobile
-      if (funkin.util.TouchUtil.isBlocked(touch)) continue;
+      if (funkin.util.input.TouchUtil.isBlocked(touch)) continue;
       #end
       final owner:Null<FunkinButton> = buttonsTouchID.get(touch.touchPointID);
       if (owner != null && owner != this && owner.status != FunkinButtonStatus.NORMAL) continue;
@@ -343,7 +343,7 @@ class FunkinButton extends FunkinSprite implements IFlxInput
       for (touch in touches)
       {
         #if mobile
-        if (funkin.util.TouchUtil.isBlocked(touch)) continue;
+        if (funkin.util.input.TouchUtil.isBlocked(touch)) continue;
         #end
         if (touch.justReleased && currentInput != null && currentInput != touch && status != FunkinButtonStatus.NORMAL) continue;
         final worldPos:FlxPoint = touch.getWorldPosition(camera, _point);

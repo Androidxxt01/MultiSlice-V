@@ -128,7 +128,7 @@ class OneClickInstallHandler
 
       case Rejected(reason):
         trace('Ignoring the one-click link "${link}": ${reason}');
-        funkin.util.WindowUtil.showWarning('Mod install failed', reason);
+        funkin.util.system.WindowUtil.showWarning('Mod install failed', reason);
     }
     #end
   }

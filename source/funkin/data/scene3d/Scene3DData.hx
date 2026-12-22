@@ -183,13 +183,13 @@ class Scene3DData
     final preview:Null<Dynamic> = previews.get(id);
     if (preview != null) return copy(preview);
     final key:String = id.endsWith('.json') ? id : PATH_PREFIX + id;
-    final loaded:Null<Dynamic> = funkin.util.JsonUtil.load(key, null);
+    final loaded:Null<Dynamic> = funkin.util.file.JsonUtil.load(key, null);
     return normalize(loaded);
   }
 
   public static function exists(id:String):Bool
   {
-    return previews.exists(id) || funkin.util.JsonUtil.exists(id.endsWith('.json') ? id : PATH_PREFIX + id);
+    return previews.exists(id) || funkin.util.file.JsonUtil.exists(id.endsWith('.json') ? id : PATH_PREFIX + id);
   }
 
   public static function setPreview(id:String, data:Null<Dynamic>):Void

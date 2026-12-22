@@ -1,5 +1,7 @@
 package funkin.ui.debug.player;
 
+import funkin.ui.menu.Page;
+
 #if FEATURE_HAXEUI
 import flixel.FlxSprite;
 import flixel.text.FlxText;
@@ -9,7 +11,7 @@ import funkin.graphics.FunkinCamera;
 import funkin.input.Cursor;
 import funkin.ui.PixelatedIcon;
 import funkin.ui.debug.EditorUI;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import haxe.Json;
 import haxe.ui.backend.flixel.UIState;
 import haxe.ui.components.CheckBox;
@@ -738,7 +740,7 @@ class PlayerEditorState extends UIState
 
   function openFile():Void
   {
-    FileUtil.browseForFile('Open Player', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.FileUtil.SelectedFileData):Void {
+    FileUtil.browseForFile('Open Player', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.file.FileUtil.SelectedFileData):Void {
       var parsed:Null<Dynamic> = null;
       try
       {

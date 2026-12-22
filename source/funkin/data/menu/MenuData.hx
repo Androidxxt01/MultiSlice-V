@@ -29,7 +29,7 @@ class MenuData
     if (preview != null) return preview;
     final cached:Null<Dynamic> = cache.get(id);
     if (cached != null) return cached;
-    final loaded:Dynamic = merge(defaults(id), funkin.util.JsonUtil.load(PATH_PREFIX + id, null));
+    final loaded:Dynamic = merge(defaults(id), funkin.util.file.JsonUtil.load(PATH_PREFIX + id, null));
     cache.set(id, loaded);
     return loaded;
   }

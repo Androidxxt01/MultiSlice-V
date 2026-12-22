@@ -1,5 +1,6 @@
 package funkin.ui.freeplay;
 
+import funkin.ui.scaling.FullScreenScaleMode;
 import funkin.graphics.FunkinSprite;
 import flixel.group.FlxSpriteGroup;
 import flixel.util.FlxSort;

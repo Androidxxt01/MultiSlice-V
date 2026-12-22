@@ -1,11 +1,13 @@
 package funkin.ui.options;
 
-import funkin.ui.Page.PageName;
-import funkin.ui.TextMenuList;
-import funkin.ui.TextMenuList.TextMenuItem;
+import funkin.ui.menu.Codex;
+import funkin.ui.menu.Page;
+import funkin.ui.menu.Page.PageName;
+import funkin.ui.menu.TextMenuList;
+import funkin.ui.menu.TextMenuList.TextMenuItem;
 import flixel.math.FlxPoint;
-import funkin.ui.TextMenuList;
-import funkin.ui.TextMenuList.TextMenuItem;
+import funkin.ui.menu.TextMenuList;
+import funkin.ui.menu.TextMenuList.TextMenuItem;
 import flixel.FlxSprite;
 import flixel.FlxObject;
 import flixel.FlxState;
@@ -18,7 +20,7 @@ import funkin.ui.MusicBeatState;
 import funkin.graphics.shaders.HSVShader;
 import funkin.input.Controls;
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 import funkin.touch.ui.FunkinBackButton;
 import funkin.touch.input.ControlsHandler;
 import funkin.touch.ui.options.ControlsSchemeMenu;
@@ -48,9 +50,9 @@ class OptionsState extends MusicBeatState
   /**
    * The option pages, where scripts made before v0.6 looked for them.
    */
-  public var pages(get, never):Map<OptionsMenuPageName, funkin.ui.Page<OptionsMenuPageName>>;
+  public var pages(get, never):Map<OptionsMenuPageName, funkin.ui.menu.Page<OptionsMenuPageName>>;
 
-  function get_pages():Map<OptionsMenuPageName, funkin.ui.Page<OptionsMenuPageName>>
+  function get_pages():Map<OptionsMenuPageName, funkin.ui.menu.Page<OptionsMenuPageName>>
   {
     return @:privateAccess optionsCodex.pages;
   }

@@ -8,7 +8,7 @@ import flixel.util.FlxSignal;
 import funkin.assets.Assets;
 import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
-import funkin.util.HapticUtil;
+import funkin.util.system.HapticUtil;
 
 class FunkinBackButton extends FunkinButton
 {

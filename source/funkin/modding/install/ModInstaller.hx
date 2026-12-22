@@ -1,8 +1,8 @@
 package funkin.modding.install;
 
 import funkin.util.Constants;
-import funkin.util.FileUtil.FileWriteMode;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil.FileWriteMode;
+import funkin.util.file.FileUtil;
 import haxe.io.Bytes;
 import haxe.io.Path;
 import openfl.events.Event;
@@ -676,7 +676,7 @@ class ModInstaller
 
     try
     {
-      final hash:Null<funkin.util.Md5Stream> = (job.md5 == null || job.md5 == '') ? null : new funkin.util.Md5Stream();
+      final hash:Null<funkin.util.file.Md5Stream> = (job.md5 == null || job.md5 == '') ? null : new funkin.util.file.Md5Stream();
       final output:sys.io.FileOutput = sys.io.File.write(job.tempPath, true);
       final chunk:haxe.io.Bytes = haxe.io.Bytes.alloc(1024 * 1024);
 
@@ -2123,7 +2123,7 @@ private class DownloadOutput extends haxe.io.Output
   final file:sys.io.FileOutput;
   final job:DownloadJob;
   final buffer:haxe.io.Bytes;
-  final hash:Null<funkin.util.Md5Stream>;
+  final hash:Null<funkin.util.file.Md5Stream>;
   var buffered:Int = 0;
   var written:Int = 0;
   var closed:Bool = false;
@@ -2132,7 +2132,7 @@ private class DownloadOutput extends haxe.io.Output
   {
     this.job = job;
     this.buffer = haxe.io.Bytes.alloc(BUFFER_SIZE);
-    this.hash = (job.md5 == null || job.md5 == '') ? null : new funkin.util.Md5Stream();
+    this.hash = (job.md5 == null || job.md5 == '') ? null : new funkin.util.file.Md5Stream();
 
     final directory:String = haxe.io.Path.directory(path);
     if (directory != '' && !sys.FileSystem.exists(directory)) sys.FileSystem.createDirectory(directory);

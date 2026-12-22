@@ -2,7 +2,7 @@ package funkin.ui.debug.asseteditor.handlers;
 
 #if FEATURE_ASSET_EDITOR
 import flixel.util.FlxTimer;
-import funkin.util.WindowUtil;
+import funkin.util.system.WindowUtil;
 import funkin.util.logging.CrashHandler;
 import haxe.io.Path;
 import haxe.ui.notifications.NotificationType;

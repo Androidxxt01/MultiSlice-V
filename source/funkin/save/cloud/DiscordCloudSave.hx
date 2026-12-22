@@ -188,7 +188,7 @@ class DiscordCloudSave
     browserStarted = Timer.stamp();
     nextPoll = Timer.stamp() + BROWSER_POLL_SECONDS;
     setStatus('Finish the login in your browser');
-    funkin.util.WindowUtil.openURL(login.url);
+    funkin.util.system.WindowUtil.openURL(login.url);
   }
 
   static function update():Void

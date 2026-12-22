@@ -17,7 +17,7 @@ import funkin.play.notes.Strumline;
 import funkin.play.stage.Stage;
 import funkin.ui.debug.EditorUI;
 import funkin.ui.transition.Transition;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import openfl.net.FileFilter;
 import haxe.ui.backend.flixel.UIState;
 import haxe.ui.components.Button;
@@ -762,7 +762,7 @@ class ShaderEditorState extends UIState
 
   function openShader():Void
   {
-    FileUtil.browseForFile('Open Shader', [new FileFilter('GLSL Shader', '*.frag;*.glsl;*.fs')], function(file:funkin.util.FileUtil.SelectedFileData):Void
+    FileUtil.browseForFile('Open Shader', [new FileFilter('GLSL Shader', '*.frag;*.glsl;*.fs')], function(file:funkin.util.file.FileUtil.SelectedFileData):Void
     {
       final text:Null<String> = file?.bytes?.toString();
       if (text == null)
@@ -900,15 +900,15 @@ class ShaderEditorState extends UIState
     super.update(elapsed);
 
     #if FLX_TOUCH
-    if (funkin.util.TouchGestureUtil.update() && zoomStepper != null)
+    if (funkin.util.input.TouchGestureUtil.update() && zoomStepper != null)
     {
-      if (funkin.util.TouchGestureUtil.zoomRatio != 1)
+      if (funkin.util.input.TouchGestureUtil.zoomRatio != 1)
       {
-        zoomStepper.pos = Math.min(4, Math.max(0.1, EditorUI.stepperValue(zoomStepper, 1) * funkin.util.TouchGestureUtil.zoomRatio));
+        zoomStepper.pos = Math.min(4, Math.max(0.1, EditorUI.stepperValue(zoomStepper, 1) * funkin.util.input.TouchGestureUtil.zoomRatio));
         applyZoom();
       }
-      camGame.scroll.x -= funkin.util.TouchGestureUtil.panX / camGame.zoom;
-      camGame.scroll.y -= funkin.util.TouchGestureUtil.panY / camGame.zoom;
+      camGame.scroll.x -= funkin.util.input.TouchGestureUtil.panX / camGame.zoom;
+      camGame.scroll.y -= funkin.util.input.TouchGestureUtil.panY / camGame.zoom;
     }
     #end
 

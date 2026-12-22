@@ -10,7 +10,7 @@ import haxe.ui.events.MouseEvent;
 import lime.ui.Gesture;
 import lime.ui.Gesture.GestureType;
 import funkin.input.macos.FunkinGesture;
-import funkin.util.HaxeUIUtil;
+import funkin.util.haxeui.HaxeUIUtil;
 #end
 
 @:composite(CameraViewportEvents)
@@ -27,7 +27,7 @@ class CameraViewport extends Box
     if (FlxG.mouse.gameX < screenLeft || FlxG.mouse.gameX > screenLeft + width
       || FlxG.mouse.gameY < screenTop || FlxG.mouse.gameY > screenTop + height) return;
 
-    if (funkin.util.InputUtil.pressedControlOrCommand())
+    if (funkin.util.input.InputUtil.pressedControlOrCommand())
     {
       if (dy == 0) return;
       var zoomEvent:CameraViewportEvent = new CameraViewportEvent(CameraViewportEvent.ZOOM);
@@ -49,12 +49,12 @@ class CameraViewport extends Box
 
   public function containsGamePoint(gameX:Float, gameY:Float):Bool
   {
-    return containsPoint(funkin.util.TouchUtil.toUIX(gameX), funkin.util.TouchUtil.toUIY(gameY));
+    return containsPoint(funkin.util.input.TouchUtil.toUIX(gameX), funkin.util.input.TouchUtil.toUIY(gameY));
   }
 
   public function isFreeGamePoint(gameX:Float, gameY:Float):Bool
   {
-    return containsGamePoint(gameX, gameY) && !funkin.util.TouchUtil.isOverUI(gameX, gameY);
+    return containsGamePoint(gameX, gameY) && !funkin.util.input.TouchUtil.isOverUI(gameX, gameY);
   }
 
   public function handleTouchDrag(startX:Float, startY:Float, deltaX:Float, deltaY:Float):Bool

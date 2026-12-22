@@ -14,11 +14,11 @@ import funkin.graphics.FunkinCamera;
 import funkin.graphics.FunkinSprite;
 import funkin.play.character.BaseCharacter;
 import funkin.play.character.skins.CharacterSkins;
-import funkin.ui.AtlasText;
+import funkin.ui.text.AtlasText;
 import funkin.ui.MusicBeatState;
 import funkin.ui.transition.Transition;
-import funkin.util.TouchUtil;
-import funkin.util.SwipeUtil;
+import funkin.util.input.TouchUtil;
+import funkin.util.input.SwipeUtil;
 
 using StringTools;
 
@@ -265,7 +265,7 @@ class SkinsState extends MusicBeatState
     else if (controls.ACCEPT) pick();
     else if (controls.BACK) leave();
     else if (FlxG.keys.justPressed.TAB) flip();
-    else if (FlxG.keys.justPressed.G) funkin.util.WindowUtil.openURL(GAMEBANANA_SKINS);
+    else if (FlxG.keys.justPressed.G) funkin.util.system.WindowUtil.openURL(GAMEBANANA_SKINS);
 
     #if FEATURE_TOUCH_CONTROLS
     if (SwipeUtil.justSwipedLeft) change(1);

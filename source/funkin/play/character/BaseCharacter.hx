@@ -13,7 +13,7 @@ import funkin.data.song.SongData.SongNoteData;
 import funkin.play.notes.notekind.NoteKind;
 import funkin.play.notes.notekind.NoteKindManager;
 import funkin.play.stage.Stage;
-import funkin.graphics.FunkinAnimationController;
+import funkin.graphics.animation.FunkinAnimationController;
 //
 // ~PATHS~
 //

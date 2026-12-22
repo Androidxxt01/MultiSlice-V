@@ -4,14 +4,14 @@ import flixel.FlxG;
 import flixel.math.FlxRect;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
-import funkin.graphics.FunkinAnimationDecoder;
+import funkin.graphics.animation.FunkinAnimationDecoder;
 import funkin.graphics.FunkinSprite;
-import funkin.group.FunkinGroup.FunkinSpriteGroup;
-import funkin.ui.FullScreenScaleMode;
-import funkin.ui.ScrollingTextBox;
+import funkin.graphics.FunkinGroup.FunkinSpriteGroup;
+import funkin.ui.scaling.FullScreenScaleMode;
+import funkin.ui.text.ScrollingTextBox;
 #if FEATURE_TOUCH_CONTROLS
 import funkin.touch.input.ControlsHandler;
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 #end
 
 /**

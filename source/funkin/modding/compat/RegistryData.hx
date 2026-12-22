@@ -2,7 +2,7 @@ package funkin.modding.compat;
 
 import polymod.Polymod;
 import funkin.data.JsonFile;
-import funkin.util.SerializerUtil;
+import funkin.util.file.SerializerUtil;
 
 /**
  * Represents an old location for a registry's entries.

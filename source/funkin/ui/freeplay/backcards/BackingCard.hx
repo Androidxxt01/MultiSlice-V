@@ -15,8 +15,8 @@ import funkin.modding.IScriptedClass.IBPMSyncedScriptedClass;
 import funkin.modding.IScriptedClass.IStateChangingScriptedClass;
 import funkin.modding.IScriptedClass.IFreeplayScriptedClass;
 import funkin.modding.events.ScriptEvent;
-import funkin.ui.FullScreenScaleMode;
-import funkin.util.BitmapUtil;
+import funkin.ui.scaling.FullScreenScaleMode;
+import funkin.util.image.BitmapUtil;
 import funkin.assets.Paths;
 import funkin.assets.Assets;
 

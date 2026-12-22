@@ -12,7 +12,7 @@ import flixel.util.FlxTimer;
 import flixel.util.typeLimit.NextState;
 import funkin.assets.Assets;
 import funkin.assets.Paths;
-import funkin.util.HapticUtil;
+import funkin.util.system.HapticUtil;
 import funkin.audio.FunkinSound;
 import funkin.assets.Assets;
 import funkin.assets.Assets.AssetType;
@@ -26,12 +26,12 @@ import funkin.ui.freeplay.FreeplayState;
 import funkin.ui.MusicBeatSubState;
 import funkin.ui.story.StoryMenuState;
 import funkin.ui.transition.Transition;
-import funkin.util.MathUtil;
+import funkin.util.math.MathUtil;
 import flixel.util.typeLimit.NextState;
-import funkin.effects.RetroCameraFade;
+import funkin.graphics.effects.RetroCameraFade;
 import flixel.math.FlxPoint;
-import funkin.util.TouchUtil;
-import funkin.gamepad.GamepadLEDHandler;
+import funkin.util.input.TouchUtil;
+import funkin.input.gamepad.GamepadLEDHandler;
 #if FEATURE_MOBILE_ADVERTISEMENTS
 import funkin.util.mobile.AdMobUtil;
 #end

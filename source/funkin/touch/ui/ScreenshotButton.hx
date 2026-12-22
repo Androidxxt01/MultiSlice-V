@@ -134,7 +134,7 @@ class ScreenshotButton extends Sprite
     if (pressId != -2 && !held && haxe.Timer.stamp() - pressTime >= holdTime)
     {
       held = true;
-      funkin.util.HapticUtil.vibrate(0, 0.05, 0.6);
+      funkin.util.system.HapticUtil.vibrate(0, 0.05, 0.6);
       ScreenshotPlugin.instance.requestCapture(true);
     }
   }

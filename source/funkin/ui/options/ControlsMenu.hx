@@ -1,6 +1,8 @@
 package funkin.ui.options;
 
-import funkin.util.InputUtil;
+import funkin.ui.menu.Prompt;
+import funkin.ui.scaling.FullScreenScaleMode;
+import funkin.util.input.InputUtil;
 import flixel.FlxCamera;
 import flixel.FlxObject;
 import funkin.graphics.FunkinCamera;
@@ -10,10 +12,10 @@ import flixel.input.keyboard.FlxKey;
 import funkin.graphics.FunkinSprite;
 import funkin.input.Controls.Device;
 import funkin.input.Controls.Control;
-import funkin.ui.AtlasText;
-import funkin.ui.MenuList.MenuTypedList;
-import funkin.ui.TextMenuList;
-import funkin.ui.Page;
+import funkin.ui.text.AtlasText;
+import funkin.ui.menu.MenuList.MenuTypedList;
+import funkin.ui.menu.TextMenuList;
+import funkin.ui.menu.Page;
 #if FEATURE_TOUCH_CONTROLS
 import funkin.touch.ui.FunkinBackButton;
 #end

@@ -2,7 +2,7 @@ package funkin.ui.options;
 
 import flixel.system.ui.FlxSoundTray;
 import openfl.display.Bitmap;
-import funkin.util.MathUtil;
+import funkin.util.math.MathUtil;
 //
 // ~PATHS~
 //

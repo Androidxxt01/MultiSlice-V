@@ -8,7 +8,7 @@ import flixel.tweens.FlxTween;
 import flixel.tweens.FlxEase;
 import funkin.data.character.CharacterRegistry;
 import funkin.graphics.FunkinSprite;
-import funkin.util.MathUtil;
+import funkin.util.math.MathUtil;
 
 /**
  * This is a rework of the health icon with the following changes:

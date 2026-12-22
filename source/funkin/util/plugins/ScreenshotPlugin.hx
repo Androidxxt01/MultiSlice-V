@@ -1,5 +1,6 @@
 package funkin.util.plugins;
 
+import funkin.util.file.FileUtil;
 import flixel.FlxBasic;
 import flixel.FlxG;
 import flixel.FlxState;
@@ -11,7 +12,7 @@ import flixel.util.FlxTimer;
 import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
 import funkin.input.Cursor;
-import funkin.util.WindowUtil;
+import funkin.util.system.WindowUtil;
 import funkin.util.logging.CrashHandler;
 import flixel.addons.util.FlxAsyncLoop;
 import funkin.input.Cursor;
@@ -395,7 +396,7 @@ class ScreenshotPlugin extends FlxBasic
         }, function(result, ?error) {
           if (result == null)
           {
-            funkin.util.HapticUtil.vibrate(0, 0.2, 0.2);
+            funkin.util.system.HapticUtil.vibrate(0, 0.2, 0.2);
             androidMessage('Screenshot failed' + (error != null && error.length > 0 ? ': $error' : ''));
             return;
           }

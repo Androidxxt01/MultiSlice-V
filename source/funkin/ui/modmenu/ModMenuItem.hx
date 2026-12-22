@@ -2,9 +2,9 @@ package funkin.ui.modmenu;
 
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
-import funkin.graphics.FunkinAnimationDecoder;
+import funkin.graphics.animation.FunkinAnimationDecoder;
 import funkin.graphics.FunkinSprite;
-import funkin.group.FunkinGroup.FunkinSpriteGroup;
+import funkin.graphics.FunkinGroup.FunkinSpriteGroup;
 import polymod.Polymod.ModMetadata;
 import polymod.Polymod.ModDependencies;
 import flixel.math.FlxRect;
@@ -12,7 +12,7 @@ import flixel.util.FlxDirection;
 import funkin.Paths;
 import flixel.math.FlxMath;
 import flixel.tweens.FlxEase;
-import funkin.ui.ScrollingTextBox;
+import funkin.ui.text.ScrollingTextBox;
 import lime.app.Application;
 
 /**

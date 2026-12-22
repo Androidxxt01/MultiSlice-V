@@ -1,6 +1,6 @@
 package funkin.ui;
 
-import funkin.util.FlxStateUtil;
+import funkin.util.state.FlxStateUtil;
 import flixel.FlxSubState;
 import flixel.text.FlxText;
 import funkin.ui.mainmenu.MainMenuState;
@@ -13,7 +13,7 @@ import funkin.modding.PolymodHandler;
 import funkin.util.SortUtil;
 import flixel.addons.transition.FlxTransitionableState;
 import flixel.addons.transition.FlxTransitionableSubState;
-import funkin.util.WindowUtil;
+import funkin.util.system.WindowUtil;
 import flixel.util.FlxSort;
 import flixel.util.typeLimit.NextState;
 import funkin.input.Controls;

@@ -12,7 +12,7 @@ import funkin.assets.Assets;
 import funkin.assets.Paths;
 import funkin.assets.Paths.AssetPath;
 import funkin.save.Save;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import haxe.io.Bytes;
 import haxe.io.Path;
 import haxe.ui.containers.dialogs.Dialog.DialogButton;

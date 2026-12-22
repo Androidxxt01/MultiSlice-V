@@ -73,7 +73,7 @@ class ChangeCharacterSongEvent extends SongEvent
     if (current != null)
     {
       popCharacter(stage, slot);
-      if (funkin.graphics.TextureBudget.hasRoom()) stash(stage, current);
+      if (funkin.graphics.texture.TextureBudget.hasRoom()) stash(stage, current);
       else
       {
         stage.remove(current, true);
@@ -109,7 +109,7 @@ class ChangeCharacterSongEvent extends SongEvent
       if (stage.getCharacter(slot)?.characterId == id) return;
     }
     if (cache.exists(id) && (cache.get(id) ?? []).length > 0) return;
-    if (!funkin.graphics.TextureBudget.hasRoom()) return;
+    if (!funkin.graphics.texture.TextureBudget.hasRoom()) return;
     final created:Null<BaseCharacter> = CharacterRegistry.instance.fetchEntry(id);
     if (created == null) return;
     stash(stage, created);
@@ -193,7 +193,7 @@ class ChangeCharacterSongEvent extends SongEvent
       if (songEvent.eventKind != EVENT_ID) continue;
       final id:Null<String> = getCharacterId(songEvent);
       if (id == null) continue;
-      if (!funkin.graphics.TextureBudget.hasRoom()) break;
+      if (!funkin.graphics.texture.TextureBudget.hasRoom()) break;
       preload(id);
     }
   }

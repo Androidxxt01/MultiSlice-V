@@ -6,7 +6,7 @@ import flixel.group.FlxGroup.FlxTypedGroup;
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import funkin.data.song.SongData.SongNoteData;
-import funkin.util.DiffCalcUtil;
+import funkin.util.math.DiffCalcUtil;
 import haxe.ui.backend.flixel.HiResFlxText;
 
 /**

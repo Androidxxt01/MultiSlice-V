@@ -15,7 +15,7 @@ import funkin.data.dialogue.ConversationRegistry;
 import funkin.data.dialogue.DialogueBoxRegistry;
 import funkin.data.dialogue.SpeakerRegistry;
 import funkin.data.freeplay.album.AlbumRegistry;
-import funkin.util.MemoryUtil;
+import funkin.util.system.MemoryUtil;
 import funkin.data.freeplay.player.PlayerRegistry;
 import funkin.data.freeplay.style.FreeplayStyleRegistry;
 import funkin.data.notestyle.NoteStyleRegistry;
@@ -33,11 +33,11 @@ import funkin.play.PlayStatePlaylist;
 import funkin.ui.debug.charting.ChartEditorState;
 import funkin.ui.title.TitleState;
 import funkin.ui.transition.Transition;
-import funkin.util.CLIUtil;
-import funkin.util.CLIUtil.CLIParams;
+import funkin.util.system.CLIUtil;
+import funkin.util.system.CLIUtil.CLIParams;
 import funkin.util.macro.MacroUtil;
-import funkin.util.TrackerUtil;
-import funkin.util.WindowUtil;
+import funkin.util.debug.TrackerUtil;
+import funkin.util.system.WindowUtil;
 import openfl.display.BitmapData;
 import funkin.ui.debug.playtest.ChartPlaytestMenu;
 #if FEATURE_DISCORD_RPC
@@ -77,7 +77,7 @@ class InitState extends FlxState
     // That does a bunch of work, so we should do some garbage collection.
     // This will probably make the game stutter a frame or two, but it cleans up a lot of memory.
     #if cpp
-    funkin.util.MemoryUtil.compact();
+    funkin.util.system.MemoryUtil.compact();
     #end
 
     // Setup a bunch of important Flixel stuff.
@@ -109,12 +109,12 @@ class InitState extends FlxState
       funkin.save.backup.AutoSave.init();
       funkin.save.stats.SaveStats.init();
       funkin.save.cloud.DiscordCloudSave.init();
-      funkin.util.DevMode.init();
-      funkin.gamepad.GamepadSupport.init();
+      funkin.util.debug.DevMode.init();
+      funkin.input.gamepad.GamepadSupport.init();
 
       funkin.audio.calibrated.CalibratedAudio.init();
 
-      funkin.util.TouchUtil.init();
+      funkin.util.input.TouchUtil.init();
 
       funkin.util.mobile.DeviceSupport.init();
 
@@ -122,8 +122,8 @@ class InitState extends FlxState
       funkin.util.logging.LowMemoryGuard.init();
       funkin.util.logging.FreezeWatchdog.init();
       funkin.util.logging.GpuRecovery.init();
-      funkin.graphics.GraphicsQuality.autoApplyOnce();
-      funkin.graphics.DynamicResolution.init();
+      funkin.graphics.quality.GraphicsQuality.autoApplyOnce();
+      funkin.graphics.quality.DynamicResolution.init();
       openfl.display.RenderQuality.mipmaps = Preferences.sharpDownscaling;
 
       #if FEATURE_HAXEUI
@@ -135,7 +135,7 @@ class InitState extends FlxState
       #end
 
       #if FEATURE_DEBUG_TRACY
-      funkin.util.WindowUtil.initTracy();
+      funkin.util.system.WindowUtil.initTracy();
       #end
 
       #if FEATURE_HAPTICS
@@ -186,7 +186,7 @@ class InitState extends FlxState
       hxcpp.Cpu.setThreadName('MultiSlice');
       #end
 
-      funkin.graphics.TextureBudget.init();
+      funkin.graphics.texture.TextureBudget.init();
 
       #if (sys && !html5)
       final storage:Null<String> = lime.system.System.applicationStorageDirectory;
@@ -282,7 +282,7 @@ class InitState extends FlxState
       funkin.util.plugins.EvacuateDebugPlugin.initialize();
       funkin.util.plugins.ForceCrashPlugin.initialize();
       #if mobile
-      funkin.ui.TallScreenFit.initialize();
+      funkin.ui.scaling.TallScreenFit.initialize();
       #end
       funkin.util.plugins.ReloadAssetsDebugPlugin.initialize();
       #if (!mobile || android)
@@ -299,7 +299,7 @@ class InitState extends FlxState
       funkin.util.plugins.TouchPointerPlugin.initialize();
       #if mobile
       funkin.util.plugins.TouchPointerPlugin.enabled = Preferences.touchCursor;
-      funkin.util.DeviceUtil.applyTabletMode(Preferences.tabletMode);
+      funkin.util.system.DeviceUtil.applyTabletMode(Preferences.tabletMode);
       flixel.FlxG.orientation.lockHandler = function(mode:flixel.system.FlxOrientation.FlxOrientationMode) {
         #if android
         androidmanager.view.Window.orientation = switch (mode)
@@ -312,14 +312,14 @@ class InitState extends FlxState
       };
       flixel.FlxG.orientation.lock(LANDSCAPE);
       flixel.FlxG.orientation.showPrompt = true;
-      funkin.ui.FullScreenScaleMode.enabled = Preferences.screenStyle == 'Full';
+      funkin.ui.scaling.FullScreenScaleMode.enabled = Preferences.screenStyle == 'Full';
       #end
       funkin.touch.input.ControlsHandler.initInputTrackers();
       #end
       funkin.util.plugins.SidePanelPlugin.initialize();
-      funkin.input.GamepadAnalog.init();
+      funkin.input.gamepad.GamepadAnalog.init();
       #if FEATURE_BLUETOOTH
-      funkin.util.BluetoothControllers.init();
+      funkin.input.gamepad.BluetoothControllers.init();
       #end
 
       _coreInitialized = true;
@@ -758,12 +758,12 @@ class InitState extends FlxState
     FlxG.debugger.toggleKeys = [F2];
     TrackerUtil.initTrackers();
     #if FLX_HSCRIPT_LIB
-    funkin.util.ConsoleCommands.init();
+    funkin.util.debug.ConsoleCommands.init();
     #end
     #if FEATURE_DCONSOLE
-    funkin.util.DevConsole.init();
+    funkin.util.debug.DevConsole.init();
     #end
-    funkin.util.DebugTools.init();
+    funkin.util.debug.DebugTools.init();
 
     // Adds a red button to the debugger.
     // This pauses the game AND the music! This ensures the Conductor stops.

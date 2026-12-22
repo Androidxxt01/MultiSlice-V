@@ -12,7 +12,7 @@ import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
 import funkin.audio.music.SpotifyPlayer;
 import funkin.ui.transition.Transition;
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 import spotify.Spotify;
 import spotify.Spotify.SpotifyPlayOptions;
 import spotify.SpotifyTypes;

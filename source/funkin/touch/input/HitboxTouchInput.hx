@@ -218,7 +218,7 @@ class HitboxTouchInput
   {
     #if FLX_TOUCH
     final touch = FlxG.touches.getByID(event.touchPointID);
-    if (touch != null && funkin.util.TouchUtil.isBlocked(touch)) return null;
+    if (touch != null && funkin.util.input.TouchUtil.isBlocked(touch)) return null;
     #end
     point.setTo(event.stageX, event.stageY);
     final local:Point = FlxG.game.globalToLocal(point);

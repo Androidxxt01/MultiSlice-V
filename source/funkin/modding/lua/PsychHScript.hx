@@ -244,7 +244,7 @@ class PsychHScript
 
   function addImport(path:String, ?alias:String):Bool
   {
-    final mapped:String = PsychLuaFunctions.CLASS_ALIASES.get(path) ?? path;
+    final mapped:String = polymod.Polymod.resolveModulePath(PsychLuaFunctions.CLASS_ALIASES.get(path) ?? path);
     final parts:Array<String> = mapped.split('.');
     final name:String = alias ?? path.split('.').pop();
     final entry:ClassImport = {

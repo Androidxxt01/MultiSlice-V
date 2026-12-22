@@ -6,7 +6,7 @@ import funkin.audio.FunkinSound;
 import flixel.FlxSprite;
 import funkin.ui.mainmenu.MainMenuState;
 import flixel.group.FlxSpriteGroup;
-import funkin.util.TouchUtil;
+import funkin.util.input.TouchUtil;
 import funkin.ui.credits.CreditsData.CreditsDataRole;
 import funkin.ui.credits.CreditsData.CreditsDataMember;
 import funkin.assets.Paths;
@@ -109,7 +109,7 @@ class CreditsState extends MusicBeatState
     // TODO: Once we need to display Kickstarter backers,
     // make this use a recycled pool so we don't kill performance.
     creditsGroup = new FlxSpriteGroup();
-    creditsGroup.x = Math.max(funkin.ui.FullScreenScaleMode.gameNotchSize.x, SCREEN_PAD);
+    creditsGroup.x = Math.max(funkin.ui.scaling.FullScreenScaleMode.gameNotchSize.x, SCREEN_PAD);
     creditsGroup.y = STARTING_HEIGHT;
 
     add(creditsGroup);

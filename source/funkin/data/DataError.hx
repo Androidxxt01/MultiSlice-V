@@ -42,7 +42,7 @@ class DataError
     var message:String = 'Failed to parse $id:\n' + json2object.ErrorUtils.convertError(errors[0]);
     if (errors.length > 1) message += '\n(and ${errors.length - 1} more)';
 
-    funkin.util.WindowUtil.showError('Data Parsing Error', message);
+    funkin.util.system.WindowUtil.showError('Data Parsing Error', message);
   }
 
   public static function printError(error:Error):Void

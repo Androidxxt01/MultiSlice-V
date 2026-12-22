@@ -189,7 +189,7 @@ class DeviceSupport
 
   public static function haptic(kind:UIHaptic):Void
   {
-    if (!funkin.util.HapticUtil.allowed(false)) return;
+    if (!funkin.util.system.HapticUtil.allowed(false)) return;
     #if android
     try
     {
@@ -205,7 +205,7 @@ class DeviceSupport
     }
     catch (e:Dynamic) {}
     #elseif FEATURE_HAPTICS
-    if (!funkin.util.HapticUtil.hapticsAvailable) return;
+    if (!funkin.util.system.HapticUtil.hapticsAvailable) return;
     final strength:Float = funkin.Preferences.hapticsIntensityMultiplier;
     try
     {

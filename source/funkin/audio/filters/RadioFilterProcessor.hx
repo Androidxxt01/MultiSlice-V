@@ -1,6 +1,6 @@
 package funkin.audio.filters;
 
-import funkin.util.DSPUtil;
+import funkin.util.math.DSPUtil;
 import lime.media.filters.bridge.BridgeFilterProcessor;
 import lime.utils.Float32Array;
 

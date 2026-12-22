@@ -1,10 +1,10 @@
 package funkin.ui.options.items;
 
-import funkin.ui.TextMenuList.TextMenuItem;
-import funkin.ui.AtlasText;
+import funkin.ui.menu.TextMenuList.TextMenuItem;
+import funkin.ui.text.AtlasText;
 import funkin.input.Controls;
 #if FEATURE_TOUCH_CONTROLS
-import funkin.util.SwipeUtil;
+import funkin.util.input.SwipeUtil;
 #end
 
 /**

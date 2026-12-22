@@ -1,6 +1,6 @@
 package funkin.ui.debug.charting.components.comments;
 
-import funkin.util.HaxeUIUtil;
+import funkin.util.haxeui.HaxeUIUtil;
 #if FEATURE_CHART_EDITOR
 import flixel.FlxSprite;
 import flixel.input.mouse.FlxMouseEvent;

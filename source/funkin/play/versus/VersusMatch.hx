@@ -18,7 +18,7 @@ import funkin.play.notes.NoteDirection;
 import funkin.play.notes.NoteSprite;
 import funkin.play.notes.Strumline;
 import funkin.play.scoring.Scoring;
-import funkin.util.GRhythmUtil;
+import funkin.util.math.GRhythmUtil;
 import haxe.Int64;
 
 class VersusStats

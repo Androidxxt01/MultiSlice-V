@@ -9,11 +9,11 @@ import funkin.data.freeplay.player.PlayerData.PlayerCharSelectData;
 import funkin.data.freeplay.player.PlayerRegistry;
 import funkin.graphics.FunkinSprite;
 import funkin.graphics.shaders.VerticalFadeShader;
-import funkin.group.FunkinGroup;
+import funkin.graphics.FunkinGroup;
 import funkin.ui.charSelect.CharacterSelectState;
 import funkin.ui.freeplay.charselect.PlayableCharacter;
-import funkin.util.FramesJSFLParser;
-import funkin.util.MathUtil;
+import funkin.util.file.FramesJSFLParser;
+import funkin.util.math.MathUtil;
 import openfl.filters.BitmapFilter;
 import openfl.filters.DropShadowFilter;
 #if FEATURE_TOUCH_CONTROLS

@@ -10,10 +10,10 @@ import funkin.assets.Assets;
 import funkin.assets.paths.ValidatedPaths as Paths;
 import funkin.graphics.FunkinSprite;
 import funkin.graphics.shaders.QuickPanelShader;
-import funkin.group.FunkinGroup;
+import funkin.graphics.FunkinGroup;
 import funkin.ui.UIStateMachine.UIState;
 import funkin.ui.quickpanel.QuickPanelTypes;
-import funkin.util.PropertyAnimator;
+import funkin.util.animation.PropertyAnimator;
 
 /**
  * Group containing quick panel visuals

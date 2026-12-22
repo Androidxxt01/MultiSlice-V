@@ -356,7 +356,7 @@ class TextureDecoder
     file.set(14, 0);
     file.set(15, 0);
     file.blit(16, bytes, offset, length);
-    final image:Null<lime.graphics.Image> = funkin.graphics.AstcDecoder.decode(file);
+    final image:Null<lime.graphics.Image> = funkin.graphics.texture.AstcDecoder.decode(file);
     if (image == null || image.buffer == null || image.buffer.data == null) return null;
     return image.buffer.data.toBytes();
     #else

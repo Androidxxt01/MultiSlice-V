@@ -4,7 +4,7 @@ package funkin.ui.credits;
 import haxe.macro.Context;
 #end
 
-using funkin.util.AnsiUtil;
+using funkin.util.logging.AnsiUtil;
 
 @:access(funkin.ui.credits.CreditsDataHandler)
 class CreditsDataMacro

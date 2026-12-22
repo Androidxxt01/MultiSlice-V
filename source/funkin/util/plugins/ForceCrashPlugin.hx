@@ -1,5 +1,6 @@
 package funkin.util.plugins;
 
+import funkin.util.input.InputUtil;
 import flixel.FlxBasic;
 
 /**

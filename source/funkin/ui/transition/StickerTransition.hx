@@ -17,7 +17,7 @@ import funkin.ui.transition.stickers.StickerSprite;
 import funkin.ui.transition.stickers.StickerPack;
 import funkin.data.stickers.StickerRegistry;
 import funkin.ui.transition.SpatialSfx;
-import funkin.util.HapticUtil;
+import funkin.util.system.HapticUtil;
 import funkin.assets.Paths.AssetPath;
 import funkin.assets.Assets.AssetType;
 import lime.app.Future;
@@ -405,7 +405,7 @@ class StickerTransition extends FlxTransition
 
     // Initialize stickers at each point on the screen, then shuffle up the order they will get placed.
     // This ensures stickers consistently cover the screen.
-    final overscan:Float = funkin.ui.FullScreenScaleMode.tallOverscan;
+    final overscan:Float = funkin.ui.scaling.FullScreenScaleMode.tallOverscan;
     var xPos:Float = -100;
     var yPos:Float = -100 - overscan;
     while (xPos <= FlxG.width)

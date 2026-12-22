@@ -14,7 +14,7 @@ import funkin.play.notes.NoteSprite;
 import funkin.ui.debug.charting.components.playbar.ChartEditorPlaybarMixer;
 import funkin.modding.events.ScriptEvent;
 import funkin.util.Constants;
-import funkin.util.MathUtil;
+import funkin.util.math.MathUtil;
 
 using Lambda;
 

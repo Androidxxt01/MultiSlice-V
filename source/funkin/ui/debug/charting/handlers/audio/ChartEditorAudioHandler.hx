@@ -1,5 +1,7 @@
 package funkin.ui.debug.charting.handlers.audio;
 
+import funkin.ui.scaling.FullScreenScaleMode;
+
 #if FEATURE_CHART_EDITOR
 import flixel.system.FlxAssets.FlxSoundAsset;
 import flixel.util.FlxColor;
@@ -11,7 +13,7 @@ import funkin.audio.waveform.WaveformDataParser;
 import funkin.ui.debug.charting.components.grid.ChartEditorWaveformSprite;
 import funkin.ui.debug.charting.components.playbar.ChartEditorPlaybarMixer;
 import funkin.play.character.BaseCharacter.CharacterType;
-import funkin.util.FileUtil;
+import funkin.util.file.FileUtil;
 import funkin.util.assets.SoundUtil;
 import funkin.audio.waveform.WaveformData;
 import funkin.audio.waveform.WaveformDataParser;

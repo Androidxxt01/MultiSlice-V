@@ -1,10 +1,12 @@
 package funkin.ui.options;
 
-import funkin.ui.TextMenuList.TextMenuItem;
+import funkin.ui.menu.Page;
+import funkin.ui.menu.TextMenuList;
+import funkin.ui.menu.TextMenuList.TextMenuItem;
 import funkin.save.Save;
 import funkin.save.profile.SaveProfiles;
 import funkin.save.stats.SaveStats;
-import funkin.util.DevMode;
+import funkin.util.debug.DevMode;
 
 /**
  * Options > Misc. Holds Dev Mode, which unlocks the editors, and the save profiles.

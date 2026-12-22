@@ -11,7 +11,7 @@ import flixel.math.FlxRect;
 import funkin.api.newgrounds.Medals;
 import flixel.system.FlxAssets.FlxGraphicAsset;
 import funkin.util.macro.ConsoleMacro.ConsoleClass;
-import funkin.ui.FullScreenScaleMode;
+import funkin.ui.scaling.FullScreenScaleMode;
 import funkin.assets.Paths;
 import flixel.text.FlxText;
 import funkin.api.newgrounds.Medals;

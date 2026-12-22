@@ -23,7 +23,7 @@ import funkin.ui.debug.asseteditor.commands.MoveObjectCommand;
 import funkin.ui.debug.asseteditor.commands.RemoveObjectsCommand;
 import funkin.ui.debug.asseteditor.components.AssetEditorSelectionBox;
 import funkin.ui.debug.asseteditor.toolboxes.AssetEditorPropertiesToolbox;
-import funkin.util.InputUtil;
+import funkin.util.input.InputUtil;
 import haxe.ui.core.Screen;
 
 /**

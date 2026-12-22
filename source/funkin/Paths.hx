@@ -475,7 +475,7 @@ class Paths implements ConsoleClass
     var context = FlxG.stage.context3D;
     if (context == null || !context.isASTCSupported())
     {
-      final image:Null<lime.graphics.Image> = funkin.graphics.AstcDecoder.decode(astcBytes);
+      final image:Null<lime.graphics.Image> = funkin.graphics.texture.AstcDecoder.decode(astcBytes);
       return image == null ? null : BitmapData.fromImage(image);
     }
 
@@ -490,7 +490,7 @@ class Paths implements ConsoleClass
     {
       if (xmlExists(key, library)) return getSparrowAtlas(key, library);
       if (exists('$key.txt', library)) return getPackerAtlas(key, library);
-      final loaded:Null<flixel.graphics.frames.FlxFramesCollection> = funkin.graphics.AtlasLoader.load(key);
+      final loaded:Null<flixel.graphics.frames.FlxFramesCollection> = funkin.graphics.animation.AtlasLoader.load(key);
       return Std.isOfType(loaded, FlxAtlasFrames) ? cast loaded : null;
     }
 

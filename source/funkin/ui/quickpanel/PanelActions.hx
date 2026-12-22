@@ -96,6 +96,6 @@ class PanelActions
 
   static function openCrashLog():Void
   {
-    funkin.util.FileUtil.openFolder(funkin.util.logging.CrashHandler.LOG_FOLDER);
+    funkin.util.file.FileUtil.openFolder(funkin.util.logging.CrashHandler.LOG_FOLDER);
   }
 }
