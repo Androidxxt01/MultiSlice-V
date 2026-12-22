@@ -33,6 +33,8 @@ module.exports = {
   discordClientId: process.env.DISCORD_CLIENT_ID || '1577022886256975993',
   discordClientSecret: process.env.DISCORD_CLIENT_SECRET || '',
   discordApi: 'https://discord.com/api/v10',
+  sessionSecret: process.env.SESSION_SECRET || '',
+  build: (process.env.RENDER_GIT_COMMIT || '').slice(0, 8),
   publicUrl: process.env.PUBLIC_URL || process.env.RENDER_EXTERNAL_URL || '',
   maxSaveBytes: readInt('MAX_SAVE_BYTES', 900 * 1024),
   accountsFile: process.env.ACCOUNTS_FILE || (cloud ? '' : 'data/accounts.json'),

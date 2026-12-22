@@ -13,6 +13,6 @@
     "test": "node test/smoke.js && node test/accounts.js && node test/cloud.js"
   },
   "dependencies": {
-    "@multislicecrew/network": "github:MultiSliceCrew/network#4f42c7eab6428d8d12c6459c38d0a5efce7f9a67"
+    "@multislicecrew/network": "github:MultiSliceCrew/network#55790ed621ef6b04a4b042d97792e8faec7a431f"
   }
 }

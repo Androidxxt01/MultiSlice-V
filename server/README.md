@@ -51,6 +51,10 @@ In the game, open **Online** in the main menu. Type the address or press **Find 
 | `ORIGINS` | any | Comma separated list of allowed web origins |
 | `UPSTASH_REDIS_REST_URL` | | Upstash Redis REST URL, where accounts are kept |
 | `UPSTASH_REDIS_REST_TOKEN` | | Upstash Redis REST token |
+| `DISCORD_CLIENT_ID` | MultiSlice's app | Discord app used by **Login With Discord** |
+| `DISCORD_CLIENT_SECRET` | | Client secret of that app. Not needed when **Public Client** is on in the app's OAuth2 page |
+| `SESSION_SECRET` | the client secret | Signs the logins, so they still work after a restart |
+| `PUBLIC_URL` | `RENDER_EXTERNAL_URL` | Address of this server, used for the Discord redirect |
 | `ACCOUNTS_FILE` | `data/accounts.json` | Accounts file when Upstash is not set (off on cloud hosts) |
 
 Run `npm test` for a quick end-to-end check.
@@ -84,6 +88,18 @@ The address is `wss://<app>.fly.dev/`. Machines stop when nobody is connected an
 ### Accounts
 
 Accounts need a database that survives restarts, since free hosts wipe their files. Create a free Redis database on [Upstash](https://upstash.com), open its **REST API** section and copy `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` into the service's environment variables (on Render: **Environment**). Without them the server keeps accounts in memory and loses them on restart. Passwords are stored as scrypt hashes and log ins use tokens that last 60 days.
+
+### Login With Discord
+
+The game saves the progress of each player to their Discord account through this server.
+
+1. In the [Discord Developer Portal](https://discord.com/developers/applications), open the app, go to **OAuth2** and add `https://<your server>/community/auth/callback` to **Redirects**.
+2. Copy the **Client Secret** into `DISCORD_CLIENT_SECRET` on the server, or turn on **Public Client** in the same page.
+3. Set the Upstash variables above. Without them the saves are lost when the server restarts, and the game warns about it.
+
+`GET /community/info` shows if the login is ready (`browserLogin`) and if the saves are kept (`persistent`).
+
+Render only deploys new commits by itself when the repository is connected through Render's GitHub app. With a public repository added by its address, use **Manual Deploy > Deploy latest commit** after changing this folder.
 
 ### Listing the server in the game
 

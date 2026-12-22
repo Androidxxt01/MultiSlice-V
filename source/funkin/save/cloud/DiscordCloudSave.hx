@@ -31,6 +31,10 @@ class DiscordCloudSave
 
   static final DISCORD_APP_TIMEOUT_SECONDS:Float = 120;
 
+  static final SERVER_WAKE_SECONDS:Float = 90;
+
+  static final SERVER_RETRY_SECONDS:Float = 5;
+
   /**
    * Fires with a short message whenever the cloud save status changes.
    */
@@ -86,6 +90,16 @@ class DiscordCloudSave
 
   static var syncPending:Bool = false;
 
+  static var serverCheckStarted:Float = -1;
+
+  static var nextServerCheck:Float = -1;
+
+  static var keepsSaves:Bool = true;
+
+  static var resumeAt:Float = -1;
+
+  static var resumeTries:Int = 0;
+
   /**
    * Starts the cloud save. Resumes the last login and checks the cloud for a newer save.
    */
@@ -97,6 +111,12 @@ class DiscordCloudSave
     AutoSave.onSaved.add(onGameSaved);
     lime.app.Application.current.onExit.add(_ -> if (loggedIn && localChanged()) upload(false));
 
+    resumeSession();
+  }
+
+  static function resumeSession():Void
+  {
+    resumeAt = -1;
     final session:String = read('session', '');
     if (session.length == 0) return;
     setStatus('Logging in...');
@@ -104,12 +124,16 @@ class DiscordCloudSave
     {
       if (profile == null)
       {
+        if (read('session', '').length == 0) return;
         if (error != null && error.indexOf('Log in') >= 0) forget();
+        else if (++resumeTries <= 5) resumeAt = Timer.stamp() + 15 * resumeTries;
         setStatus(error ?? 'Not logged in');
         return;
       }
+      resumeTries = 0;
       write('name', displayName(profile));
       setStatus('Logged in as ${displayName(profile)}');
+      checkStorage();
       requestSync();
     });
   }
@@ -144,6 +168,8 @@ class DiscordCloudSave
     loggingIn = false;
     waitingForDiscordApp = false;
     browserState = null;
+    serverCheckStarted = -1;
+    nextServerCheck = -1;
     setStatus(loggedIn ? 'Logged in as ${userName}' : 'Not logged in');
   }
 
@@ -183,6 +209,61 @@ class DiscordCloudSave
 
   static function startBrowserLogin():Void
   {
+    #if html5
+    openBrowserLogin();
+    #else
+    serverCheckStarted = Timer.stamp();
+    nextServerCheck = -1;
+    setStatus('Connecting to the server...');
+    checkServer();
+    #end
+  }
+
+  static function checkServer():Void
+  {
+    final started:Float = serverCheckStarted;
+    client().serverInfo(function(info:Null<CommunityInfo>, code:Int, error:Null<String>):Void
+    {
+      if (!loggingIn || serverCheckStarted != started) return;
+      if (info != null)
+      {
+        serverCheckStarted = -1;
+        keepsSaves = info.persistent;
+        if (info.browserLogin) openBrowserLogin();
+        else
+          failLogin('This server has no Discord login yet');
+        return;
+      }
+      final starting:Bool = code == 0 || code == 429 || (code >= 502 && code <= 504);
+      if (starting && Timer.stamp() - started < SERVER_WAKE_SECONDS)
+      {
+        nextServerCheck = Timer.stamp() + SERVER_RETRY_SECONDS;
+        setStatus('Waking up the server, this can take a minute...');
+        return;
+      }
+      failLogin(error ?? 'Could not reach the server');
+    });
+  }
+
+  static function failLogin(message:String):Void
+  {
+    loggingIn = false;
+    browserState = null;
+    serverCheckStarted = -1;
+    nextServerCheck = -1;
+    setStatus(message);
+  }
+
+  static function checkStorage():Void
+  {
+    client().serverInfo(function(info:Null<CommunityInfo>, code:Int, error:Null<String>):Void
+    {
+      if (info != null) keepsSaves = info.persistent;
+    });
+  }
+
+  static function openBrowserLogin():Void
+  {
     final login = client().startBrowserLogin();
     browserState = login.state;
     browserStarted = Timer.stamp();
@@ -212,14 +293,25 @@ class DiscordCloudSave
     }
     #end
 
+    if (nextServerCheck >= 0 && time >= nextServerCheck)
+    {
+      nextServerCheck = -1;
+      checkServer();
+    }
+
+    if (resumeAt >= 0 && time >= resumeAt)
+    {
+      if (loggingIn || read('session', '').length == 0) resumeAt = -1;
+      else
+        resumeSession();
+    }
+
     if (browserState != null && time >= nextPoll)
     {
       nextPoll = time + BROWSER_POLL_SECONDS;
       if (time - browserStarted > BROWSER_TIMEOUT_SECONDS)
       {
-        loggingIn = false;
-        browserState = null;
-        setStatus('The login timed out');
+        failLogin('The login timed out');
       }
       else
       {
@@ -227,6 +319,7 @@ class DiscordCloudSave
         client().pollBrowserLogin(state, function(done:Bool, profile:Null<CommunityProfile>, error:Null<String>):Void
         {
           if (!done || browserState != state) return;
+          if (profile == null && isOffline(error)) return;
           browserState = null;
           finishLogin(profile, error);
         });
@@ -244,6 +337,11 @@ class DiscordCloudSave
       syncPending = false;
       sync();
     }
+  }
+
+  static function isOffline(error:Null<String>):Bool
+  {
+    return error != null && (error.indexOf('Could not reach') == 0 || error.indexOf('The server is starting') == 0);
   }
 
   static function loginWithToken(token:String):Void
@@ -264,6 +362,11 @@ class DiscordCloudSave
     write('name', displayName(profile));
     setStatus('Logged in as ${displayName(profile)}');
     requestSync();
+  }
+
+  static function savedMessage():String
+  {
+    return keepsSaves ? 'Progress saved to Discord' : 'Progress saved, but this server loses it when it restarts';
   }
 
   static function requestSync():Void
@@ -297,11 +400,11 @@ class DiscordCloudSave
         return;
       }
       final known:Int = read('revision', 0);
-      if (!info.exists || info.revision == known)
+      if (!info.exists || (info.revision == known && info.hash == read('hash', info.hash)))
       {
         if (!info.exists || localChanged()) upload(!info.exists);
         else
-          setStatus('Progress saved to Discord');
+          setStatus(savedMessage());
         return;
       }
       download();
@@ -327,6 +430,7 @@ class DiscordCloudSave
         return;
       }
       write('revision', info.revision);
+      write('hash', info.hash);
       write('checksum', localChecksum());
       write('lastSync', Date.now().getTime());
       setStatus('Progress loaded from Discord');
@@ -353,8 +457,9 @@ class DiscordCloudSave
       {
         write('revision', info.revision);
         write('checksum', checksum);
+        write('hash', info.hash);
         write('lastSync', Date.now().getTime());
-        setStatus('Progress saved to Discord');
+        setStatus(savedMessage());
         return;
       }
       if (conflict != null)

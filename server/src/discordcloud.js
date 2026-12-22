@@ -5,6 +5,7 @@ const crypto = require('crypto');
 const SESSION_SECONDS = 60 * 60 * 24 * 60;
 const AUTH_MS = 10 * 60 * 1000;
 const MAX_PENDING = 5000;
+const REVISION_EPOCH = Date.UTC(2026, 0, 1);
 
 class CloudError extends Error {
   constructor(status, code, message, info) {
@@ -23,6 +24,14 @@ function clean(value, max) {
   return typeof value === 'string' ? value.replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max) : '';
 }
 
+function escapeHtml(text) {
+  return String(text).replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
+}
+
+function firstRevision() {
+  return Math.floor((now() - REVISION_EPOCH) / 5000);
+}
+
 class DiscordCloud {
   constructor(config, store, log = () => {}) {
     this.config = config;
@@ -31,6 +40,8 @@ class DiscordCloud {
     this.fetch = config.fetch || globalThis.fetch;
     this.pending = new Map();
     this.buckets = new Map();
+    const seed = config.sessionSecret || config.discordClientSecret || config.upstashToken || '';
+    this.sessionKey = seed ? crypto.createHash('sha256').update(`multislice-session:${seed}`).digest() : crypto.randomBytes(32);
   }
 
   attach(server) {
@@ -38,7 +49,7 @@ class DiscordCloud {
   }
 
   get browserLoginReady() {
-    return Boolean(this.config.discordClientId && this.config.discordClientSecret && this.config.publicUrl);
+    return Boolean(this.config.discordClientId && this.config.publicUrl);
   }
 
   http(request, response, parts, url) {
@@ -46,6 +57,10 @@ class DiscordCloud {
     this.handle(request, response, parts.slice(1), url || new URL(request.url, 'http://localhost')).catch((error) => {
       const status = error instanceof CloudError ? error.status : 500;
       if (status === 500) this.log(`[d] ${error.stack || error.message}`);
+      if (parts[1] === 'auth' && parts[2] !== 'poll' && (request.headers.accept || '').includes('text/html')) {
+        this.page(response, status === 500 ? 'Something went wrong. Go back to the game and try again.' : error.message, status);
+        return;
+      }
       const body = { error: error instanceof CloudError ? error.code : 'server_error', message: status === 500 ? 'Something went wrong' : error.message };
       if (error.info) body.info = error.info;
       this.send(response, status, body);
@@ -67,9 +82,10 @@ class DiscordCloud {
     response.end(text);
   }
 
-  page(response, message) {
-    const text = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>MultiSlice</title><body style="font-family:sans-serif;background:#1b1b2f;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><p style="font-size:1.3em;text-align:center;padding:1em">${message}</p>`;
-    response.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(text), 'Cache-Control': 'no-store' });
+  page(response, message, status = 200) {
+    if (response.headersSent) return;
+    const text = `<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>MultiSlice</title><body style="font-family:sans-serif;background:#1b1b2f;color:#fff;display:flex;align-items:center;justify-content:center;height:100vh;margin:0"><p style="font-size:1.3em;text-align:center;padding:1em">${escapeHtml(message)}</p>`;
+    response.writeHead(status, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': Buffer.byteLength(text), 'Cache-Control': 'no-store' });
     response.end(text);
   }
 
@@ -115,13 +131,40 @@ class DiscordCloud {
     }
   }
 
+  sign(payload) {
+    return crypto.createHmac('sha256', this.sessionKey).update(payload).digest('base64url');
+  }
+
+  createSession(user, expires) {
+    const payload = Buffer.from(JSON.stringify({ i: user.id, n: user.username, g: user.globalName, a: user.avatar, e: expires })).toString('base64url');
+    return `${payload}.${this.sign(payload)}`;
+  }
+
+  readSession(token) {
+    const [payload, signature] = token.split('.');
+    if (!payload || !signature) return null;
+    const expected = Buffer.from(this.sign(payload));
+    const given = Buffer.from(signature);
+    if (expected.length !== given.length || !crypto.timingSafeEqual(expected, given)) return null;
+    try {
+      const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+      if (!data.i || !(data.e > now())) return null;
+      return { expires: data.e, user: { id: String(data.i), username: data.n || '', globalName: data.g || '', avatar: data.a || '' } };
+    } catch (error) {
+      return null;
+    }
+  }
+
+  revokedKey(token) {
+    return `ms:dlogout:${crypto.createHash('sha256').update(token).digest('base64url')}`;
+  }
+
   async sessionOf(request) {
     const header = request.headers.authorization || '';
     const token = header.startsWith('Bearer ') ? header.slice(7).trim() : '';
-    if (!/^[A-Za-z0-9_-]{20,80}$/.test(token)) throw new CloudError(401, 'not_logged_in', 'Log in with Discord first');
-    const session = await this.readJson(`ms:dsession:${token}`);
-    if (!session || !session.user || session.expires < now()) throw new CloudError(401, 'not_logged_in', 'Log in with Discord first');
-    return { token, user: session.user };
+    const session = /^[A-Za-z0-9_-]{10,1200}\.[A-Za-z0-9_-]{20,80}$/.test(token) ? this.readSession(token) : null;
+    if (!session || (await this.store.get(this.revokedKey(token)))) throw new CloudError(401, 'not_logged_in', 'Log in with Discord first');
+    return { token, user: session.user, expires: session.expires };
   }
 
   profile(user) {
@@ -133,13 +176,21 @@ class DiscordCloud {
     this.limit(request);
     const route = `${request.method} ${parts.join('/')}`;
     switch (route) {
+      case 'GET info':
+        return this.send(response, 200, {
+          discordLogin: true,
+          browserLogin: this.browserLoginReady,
+          persistent: this.store.kind !== 'memory',
+          maxSaveBytes: this.config.maxSaveBytes,
+          build: this.config.build || ''
+        });
       case 'POST login': {
         const body = await this.body(request);
         return this.send(response, 200, await this.login(await this.verify(body.token)));
       }
       case 'POST logout': {
-        const { token } = await this.sessionOf(request);
-        await this.store.del(`ms:dsession:${token}`);
+        const { token, expires } = await this.sessionOf(request);
+        await this.store.set(this.revokedKey(token), '1', Math.ceil((expires - now()) / 1000));
         return this.send(response, 200, { ok: true });
       }
       case 'GET me': {
@@ -193,7 +244,7 @@ class DiscordCloud {
     }
     const hash = crypto.createHash('sha256').update(body.data).digest('hex');
     if (current.exists && current.hash === hash) return current;
-    const save = { revision: current.revision + 1, updatedAt: now(), size, hash, device: clean(body.device, 40), data: body.data };
+    const save = { revision: Math.max(current.revision + 1, current.exists ? 0 : firstRevision()), updatedAt: now(), size, hash, device: clean(body.device, 40), data: body.data };
     await this.store.set(key, JSON.stringify(save));
     return this.info(save);
   }
@@ -218,10 +269,8 @@ class DiscordCloud {
       globalName: clean(discord.global_name || '', 40),
       avatar: clean(discord.avatar || '', 80)
     };
-    const token = crypto.randomBytes(24).toString('base64url');
     const expires = now() + SESSION_SECONDS * 1000;
-    await this.store.set(`ms:dsession:${token}`, JSON.stringify({ user, expires }), SESSION_SECONDS);
-    return { session: token, expires, me: this.profile(user) };
+    return { session: this.createSession(user, expires), expires, me: this.profile(user) };
   }
 
   redirectUri() {
@@ -238,7 +287,7 @@ class DiscordCloud {
       if (!this.browserLoginReady) throw new CloudError(503, 'no_browser_login', 'This server cannot log in with the browser');
       if (!this.pending.has(state)) {
         if (this.pending.size >= MAX_PENDING) throw new CloudError(503, 'busy', 'Too many logins, try again later');
-        this.pending.set(state, { expires: time + AUTH_MS, result: null, error: null });
+        this.pending.set(state, { expires: time + AUTH_MS, result: null, error: null, verifier: crypto.randomBytes(48).toString('base64url') });
       }
       const target = new URL('https://discord.com/oauth2/authorize');
       target.searchParams.set('client_id', this.config.discordClientId);
@@ -246,6 +295,8 @@ class DiscordCloud {
       target.searchParams.set('scope', 'identify');
       target.searchParams.set('redirect_uri', this.redirectUri());
       target.searchParams.set('state', state);
+      target.searchParams.set('code_challenge', crypto.createHash('sha256').update(this.pending.get(state).verifier).digest('base64url'));
+      target.searchParams.set('code_challenge_method', 'S256');
       response.writeHead(302, { Location: target.toString(), 'Cache-Control': 'no-store' });
       return response.end();
     }
@@ -259,11 +310,12 @@ class DiscordCloud {
         return this.page(response, 'The login was cancelled. You can go back to the game.');
       }
       try {
-        entry.result = await this.login(await this.verify(await this.exchange(code)));
+        entry.result = await this.login(await this.verify(await this.exchange(code, entry.verifier)));
         return this.page(response, 'You are logged in. You can go back to the game.');
       } catch (error) {
+        if (!(error instanceof CloudError)) this.log(`[d] ${error.stack || error.message}`);
         entry.error = error instanceof CloudError ? error.message : 'Discord login failed';
-        return this.page(response, 'The login failed. Go back to the game and try again.');
+        return this.page(response, `The login failed: ${entry.error}. Go back to the game and try again.`);
       }
     }
 
@@ -277,20 +329,28 @@ class DiscordCloud {
     return this.send(response, 200, Object.assign({ done: true }, entry.result));
   }
 
-  async exchange(code) {
+  async exchange(code, verifier) {
     const form = new URLSearchParams({
       client_id: this.config.discordClientId,
-      client_secret: this.config.discordClientSecret,
       grant_type: 'authorization_code',
       code: String(code).slice(0, 200),
-      redirect_uri: this.redirectUri()
+      redirect_uri: this.redirectUri(),
+      code_verifier: verifier
     });
+    if (this.config.discordClientSecret) form.set('client_secret', this.config.discordClientSecret);
     const result = await this.fetch(`${this.config.discordApi}/oauth2/token`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
       body: form.toString()
     });
-    if (!result.ok) throw new CloudError(401, 'bad_code', 'Discord did not accept the login');
+    if (!result.ok) {
+      const detail = await result.json().catch(() => ({}));
+      this.log(`[d] Discord refused the login: ${result.status} ${detail.error || ''} ${detail.error_description || ''}`.trim());
+      if (detail.error === 'invalid_client') {
+        throw new CloudError(503, 'not_configured', this.config.discordClientSecret ? 'The Discord client secret of this server is wrong' : 'This server needs DISCORD_CLIENT_SECRET, or Public Client turned on in the Discord app');
+      }
+      throw new CloudError(401, 'bad_code', 'Discord did not accept the login');
+    }
     const data = await result.json();
     if (!data || typeof data.access_token !== 'string') throw new CloudError(502, 'discord_error', 'Discord sent no token');
     return data.access_token;

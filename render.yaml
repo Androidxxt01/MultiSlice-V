@@ -21,3 +21,5 @@ services:
         sync: false
       - key: DISCORD_CLIENT_SECRET
         sync: false
+      - key: SESSION_SECRET
+        generateValue: true
