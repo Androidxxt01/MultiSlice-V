@@ -1,7 +1,6 @@
 package funkin.modding.psych;
 
 import flixel.util.FlxSave;
-import haxe.Json;
 
 using StringTools;
 
@@ -32,7 +31,7 @@ class PsychAchievements
 
   static var save:Null<FlxSave> = null;
 
-  static var loaded:Bool = false;
+  static var loadedFor:Null<String> = null;
 
   static function store():FlxSave
   {
@@ -51,36 +50,43 @@ class PsychAchievements
     achievements.clear();
     for (entry in BUILTIN)
       achievements.set(entry[0], {name: entry[1], description: '', maxScore: entry[2], maxDecimals: 0});
-    for (path in ['assets/data/achievements.json', 'assets/achievements.json'])
+    for (path in ['data/achievements.json', 'achievements.json'])
     {
-      if (!openfl.utils.Assets.exists(path)) continue;
-      try
-      {
-        final list:Dynamic = Json.parse(openfl.utils.Assets.getText(path).trim());
-        if (!Std.isOfType(list, Array)) continue;
-        for (raw in (list : Array<Dynamic>))
-        {
-          if (raw == null || raw.save == null) continue;
-          final key:String = Std.string(raw.save).trim();
-          if (key.length == 0) continue;
-          achievements.set(key, {
-            name: raw.name ?? key,
-            description: raw.description ?? '',
-            hidden: raw.hidden == true,
-            maxScore: raw.maxScore ?? 0,
-            maxDecimals: raw.maxDecimals ?? 0,
-            mod: 'mod'
-          });
-        }
-      }
-      catch (_:Dynamic) {}
+      if (openfl.utils.Assets.exists('assets/$path')) read(openfl.utils.Assets.getText('assets/$path'), 'mod');
+      for (mod in funkin.modding.MultiSlice.getEnabledMods()) read(funkin.modding.MultiSlice.readModFile(mod.id, path), mod.id);
     }
-    loaded = true;
+    loadedFor = modKey();
   }
 
-  static inline function ensure():Void
+  static function read(content:Null<String>, mod:String):Void
   {
-    if (!loaded) reload();
+    if (content == null) return;
+    final list:Dynamic = funkin.util.file.JsonUtil.parseLenient(content);
+    if (!Std.isOfType(list, Array)) return;
+    for (raw in (list : Array<Dynamic>))
+    {
+      if (raw == null || raw.save == null) continue;
+      final key:String = Std.string(raw.save).trim();
+      if (key.length == 0) continue;
+      achievements.set(key, {
+        name: PsychChartConverter.stringField(raw, 'name', key),
+        description: PsychChartConverter.stringField(raw, 'description', ''),
+        hidden: raw.hidden == true,
+        maxScore: PsychChartConverter.floatField(raw, 'maxScore', 0),
+        maxDecimals: Std.int(PsychChartConverter.floatField(raw, 'maxDecimals', 0)),
+        mod: mod
+      });
+    }
+  }
+
+  static function modKey():String
+  {
+    return funkin.modding.PolymodHandler.enabledModIds.join('|');
+  }
+
+  static function ensure():Void
+  {
+    if (loadedFor != modKey()) reload();
   }
 
   public static function exists(name:String):Bool
@@ -181,10 +187,110 @@ class PsychDiscord
 
 class PsychLanguage
 {
+  static final phrases:Map<String, String> = [];
+
+  static var loadedLanguage:Null<String> = null;
+
+  static final HIDDEN:EReg = ~/[~&\\\/;:<>#.,'"%?!]/g;
+
+  public static function current():String
+  {
+    final locale:String = (extension.language.Language.current : String);
+    return locale == null || locale.length == 0 ? 'en-US' : locale.replace('_', '-');
+  }
+
+  public static function reload():Void
+  {
+    loadedLanguage = null;
+    phrases.clear();
+  }
+
+  static function ensure():Void
+  {
+    final language:String = current();
+    final key:String = language + '|' + funkin.modding.PolymodHandler.enabledModIds.join('|');
+    if (loadedLanguage == key) return;
+    loadedLanguage = key;
+    phrases.clear();
+    for (name in fileNames(language))
+    {
+      final path:String = 'data/$name.lang';
+      final seen:Array<String> = [];
+      final read = (content:Null<String>) ->
+      {
+        if (content == null || content.length == 0 || seen.contains(content)) return;
+        seen.push(content);
+        parse(content);
+      };
+      if (openfl.utils.Assets.exists('assets/$path')) read(openfl.utils.Assets.getText('assets/$path'));
+      for (mod in funkin.modding.MultiSlice.getEnabledMods()) read(funkin.modding.MultiSlice.readModFile(mod.id, path));
+    }
+  }
+
+  static function fileNames(language:String):Array<String>
+  {
+    final dash:Int = language.indexOf('-');
+    final base:String = (dash > 0 ? language.substr(0, dash) : language).toLowerCase();
+    final exact:String = language.toLowerCase();
+    final others:Array<String> = [];
+    var found:Null<String> = null;
+    for (path in openfl.utils.Assets.list())
+    {
+      if (!path.startsWith('assets/data/') || !path.toLowerCase().endsWith('.lang')) continue;
+      final name:String = path.substring('assets/data/'.length, path.length - '.lang'.length);
+      if (name.indexOf('/') >= 0) continue;
+      final lower:String = name.toLowerCase();
+      if (lower == exact) found = name;
+      else if (lower == base || lower.startsWith('$base-')) others.push(name);
+    }
+    others.sort((a, b) -> rank(a) - rank(b));
+    final result:Array<String> = found == null ? others.slice(0, 1) : [found];
+    if (found != null && others.contains(base)) result.unshift(base);
+    return result;
+  }
+
+  static final MAIN_REGIONS:Array<String> = ['en-us', 'pt-br', 'es-es', 'es-la', 'es-419', 'fr-fr', 'de-de', 'zh-cn'];
+
+  static function rank(name:String):Int
+  {
+    final index:Int = MAIN_REGIONS.indexOf(name.toLowerCase());
+    return index < 0 ? MAIN_REGIONS.length : index;
+  }
+
+  static function parse(content:String):Void
+  {
+    final lines:Array<String> = content.replace('\r', '').split('\n');
+    for (index => raw in lines)
+    {
+      final line:String = raw.trim();
+      if (line.length == 0 || line.startsWith('//')) continue;
+      final colon:Int = line.indexOf(':');
+      if (index == 0 && colon < 0)
+      {
+        phrases.set('language_name', line);
+        continue;
+      }
+      if (line.length < 4 || colon < 0) continue;
+      final value:String = line.substr(colon);
+      final start:Int = value.indexOf('"');
+      final end:Int = value.lastIndexOf('"');
+      if (start < 0 || end <= start) continue;
+      phrases.set(line.substr(0, colon).trim().toLowerCase(), value.substring(start + 1, end).replace('\\n', '\n'));
+    }
+  }
+
+  public static function languageName():String
+  {
+    ensure();
+    return phrases.get('language_name') ?? 'English (US)';
+  }
+
   public static function getPhrase(key:String, ?defaultPhrase:String, ?values:Array<Dynamic>):String
   {
+    ensure();
     final formatted:String = formatKey(key);
-    var text:Null<String> = extension.language.Language.has(formatted) ? extension.language.Language.get(formatted) : null;
+    var text:Null<String> = phrases.get(formatted);
+    if (text == null && extension.language.Language.has(formatted)) text = extension.language.Language.get(formatted);
     if (text == null && extension.language.Language.has(key)) text = extension.language.Language.get(key);
     if (text == null) text = defaultPhrase ?? key;
     if (values != null)
@@ -195,21 +301,15 @@ class PsychLanguage
 
   public static function getFileTranslation(key:String):String
   {
+    ensure();
     final lookup:String = key.trim().toLowerCase();
+    final own:Null<String> = phrases.get(lookup);
+    if (own != null) return own;
     return extension.language.Language.has(lookup) ? extension.language.Language.get(lookup) : key;
   }
 
   public static function formatKey(key:String):String
   {
-    final buffer:StringBuf = new StringBuf();
-    for (i in 0...key.length)
-    {
-      final char:String = key.charAt(i);
-      final code:Int = key.charCodeAt(i);
-      if ((code >= 'a'.code && code <= 'z'.code) || (code >= 'A'.code && code <= 'Z'.code) || (code >= '0'.code && code <= '9'.code) || char == '_')
-        buffer.add(char.toLowerCase());
-      else if (char == ' ') buffer.add('_');
-    }
-    return buffer.toString();
+    return HIDDEN.replace(key.replace(' ', '_'), '').toLowerCase().trim();
   }
 }

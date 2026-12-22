@@ -27,6 +27,10 @@ class StrumlineNote extends FunkinSprite
    */
   public var isPlayer(default, null):Bool;
 
+  public var colorOverride:Null<NoteColors.NoteColorShader> = null;
+
+  public var colorsDisabled:Bool = false;
+
   public var texture(default, set):String = '';
 
   function set_texture(value:String):String
@@ -150,7 +154,7 @@ class StrumlineNote extends FunkinSprite
   public function playAnimation(name:String = 'static', force:Bool = false, reversed:Bool = false, startFrame:Int = 0):Void
   {
     this.animation.play(name, force, reversed, startFrame);
-    if (NoteColors.psychRGB && NoteColors.isNoteColorShader(this.shader)) this.shader = name == 'static' ? null : NoteColors.shaderFor(direction);
+    if (colorOverride != null || colorsDisabled || (NoteColors.psychRGB && NoteColors.isNoteColorShader(this.shader))) this.shader = name == 'static' || colorsDisabled ? null : (colorOverride ?? NoteColors.shaderFor(direction));
 
     centerOffsets();
     centerOrigin();

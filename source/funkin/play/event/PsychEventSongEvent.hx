@@ -36,9 +36,15 @@ class PsychEventSongEvent extends SongEvent
     {
       case 'Hey!':
         final target:String = Std.string(Reflect.field(data.value, 'target') ?? 'both');
-        final duration:Float = parseFloat(value2, 0.6);
-        if (target != 'gf') cheer(stage?.getBoyfriend(), ['hey', 'singUP'], duration);
-        if (target != 'bf') cheer(stage?.getGirlfriend(), ['cheer', 'hey'], duration);
+        final wanted:Float = parseFloat(value2, 0);
+        final duration:Float = wanted <= 0 ? 0.6 : wanted;
+        if (target != 'gf') cheer(stage?.getBoyfriend(), ['hey'], duration);
+        if (target != 'bf')
+        {
+          final opponent:Null<BaseCharacter> = stage?.getDad();
+          final girlfriend:Null<BaseCharacter> = opponent != null && opponent.characterId.startsWith('gf') ? opponent : stage?.getGirlfriend();
+          cheer(girlfriend, ['cheer', 'hey'], duration);
+        }
       case 'Camera Follow Pos':
         if (value1.trim().length == 0 && value2.trim().length == 0) game.isCameraOnForcedPos = false;
       case 'Set GF Speed':
@@ -46,7 +52,7 @@ class PsychEventSongEvent extends SongEvent
         final gf:Null<BaseCharacter> = stage?.getGirlfriend();
         if (gf != null) gf.danceEvery = speed;
       case 'Alt Idle Animation':
-        final character:Null<BaseCharacter> = stage?.getCharacter(ChangeCharacterSongEvent.normalizeTarget(value1));
+        final character:Null<BaseCharacter> = stage?.getCharacter(funkin.modding.psych.PsychChartConverter.animationSlot(value1));
         if (character != null) character.idleSuffix = value2.trim();
       case 'Screen Shake':
         shake(game.camGame, value1);
@@ -71,6 +77,7 @@ class PsychEventSongEvent extends SongEvent
         funkin.modding.lua.LuaFunctions.setPropertyPath(value1.trim(), parseValue(value2));
         #end
       default:
+        funkin.modding.psych.PsychStageEvents.handle(game, name, value1, value2);
     }
   }
 

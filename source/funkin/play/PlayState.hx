@@ -197,6 +197,8 @@ class PlayState extends MusicBeatSubState
    */
   static var lastParams:Null<PlayStateParams>;
 
+  static var restartDeaths:Int = 0;
+
   /**
    * PUBLIC INSTANCE VARIABLES
    * Public instance variables should be used for information that must be reset or dereferenced
@@ -1117,6 +1119,8 @@ class PlayState extends MusicBeatSubState
       lastParams ?? throw 'PlayState constructor called with no available parameters.';
     }
     lastParams = params;
+    deathCounter = restartDeaths;
+    restartDeaths = 0;
 
     // Apply parameters.
     currentSong = params.targetSong ?? throw 'targetSong should not be null';
@@ -1367,7 +1371,7 @@ class PlayState extends MusicBeatSubState
 
     warmGpu();
 
-    if (!playCustomCutscene('start', startCountdown)) startCountdown();
+    if (#if FEATURE_LUA luaScripts?.psychState.runStartCallback() != true && #end !playCustomCutscene('start', startCountdown)) startCountdown();
 
     // Create the pause button.
     #if FEATURE_TOUCH_CONTROLS
@@ -1519,6 +1523,7 @@ class PlayState extends MusicBeatSubState
     if (needsReset)
     {
       if (!assertChartExists()) return;
+      if (restartFresh()) return;
 
       var fromDeathState:Bool = gameplayState.isGameOver();
 
@@ -1719,6 +1724,9 @@ class PlayState extends MusicBeatSubState
 
     var decayRate:Float = 0.95;
     var dt:Float = elapsed * 60; //
+    #if FEATURE_LUA
+    dt *= luaScripts?.psychState.number('camZoomingDecay', 1) ?? 1;
+    #end
 
     var isTransitionOverlay:Bool = subState is FlxTransition;
     if (subState == null || isTransitionOverlay)
@@ -1749,7 +1757,7 @@ class PlayState extends MusicBeatSubState
     if (gameplayState.canTransition(GameplayState.GameOver) && !disableKeys)
     {
       // RESET = Quick Game Over Screen
-      if (controls.RESET && !Preferences.noReset)
+      if (controls.RESET && !Preferences.noReset #if FEATURE_LUA && luaScripts?.psychState.flag('canReset') != false #end)
       {
         health = Constants.HEALTH_MIN;
         trace('RESET = True');
@@ -2881,6 +2889,9 @@ class PlayState extends MusicBeatSubState
     if (Preferences.middlescroll && !isArrowControlScheme() && !isVersusMode) applyMiddlescroll();
     if (!Preferences.opponentNotes && !isVersusMode) opponentStrumline.visible = false;
 
+    #if FEATURE_LUA
+    if (luaScripts?.psychState.flag('skipArrowStartTween') == true) return;
+    #end
     playerStrumline.fadeInArrows();
     opponentStrumline.fadeInArrows();
   }
@@ -3291,6 +3302,9 @@ class PlayState extends MusicBeatSubState
 
     // TODO: Maybe tween in the camera after any cutscenes.
     camHUD.visible = true;
+    #if FEATURE_LUA
+    if (luaScripts?.psychState.flag('skipCountdown') == true) Countdown.skipCountdown();
+    #end
   }
 
   function startConversation(conversationId:String):Void
@@ -3876,32 +3890,81 @@ class PlayState extends MusicBeatSubState
 
       // Whether this direction is already held by another key.
       playerStrumline.pressKey(input.noteDirection, input.keyCode);
-      #if FEATURE_LUA
-      luaScripts?.callAll('onKeyPressPre', [(input.noteDirection : Int)]);
-      luaScripts?.callAll('onKeyPress', [(input.noteDirection : Int)]);
-      #end
 
-      // Don't credit or penalize inputs in Bot Play.
       if (isBotPlayMode) continue;
 
-      var notesInDirection:Array<NoteSprite> = notesByDirection[input.noteDirection];
-
-      #if FEATURE_GHOST_TAPPING
-      if (!Preferences.ghostTapping
-        && (#if FEATURE_TOUCH_CONTROLS inFourLanesTouchMode || #end !playerStrumline.mayGhostTap())
-        && notesInDirection.length == 0)
-      #else
-      if (!Preferences.ghostTapping && notesInDirection.length == 0)
+      #if FEATURE_LUA
+      if (luaScripts?.psychState.blocksPress(input.noteDirection) == true) continue;
+      if (luaScripts?.callAll('onKeyPressPre', [(input.noteDirection : Int)]) == funkin.modding.lua.LuaScript.FUNCTION_STOP) continue;
       #end
-      {
-        // Pressed a wrong key with no notes nearby.
-        // Perform a ghost miss (anti-spam).
-        ghostNoteMiss(input.noteDirection, notesInRange.length > 0);
+      processNotePress(input, notesInRange, notesByDirection[input.noteDirection]);
+      #if FEATURE_LUA
+      luaScripts?.callAll('onKeyPress', [(input.noteDirection : Int)]);
+      #end
+    }
 
-        // Play the strumline animation.
-        playerStrumline.playPress(input.noteDirection);
-        trace('PENALTY Score: ${songScore}');
-      }
+    while (inputReleaseQueue.length > 0)
+    {
+      var input:Null<PreciseInputEvent> = inputReleaseQueue.shift();
+      if (input == null) continue;
+
+      playerStrumline.releaseKey(input.noteDirection, input.keyCode);
+      #if FEATURE_LUA
+      if (!isBotPlayMode && luaScripts?.callAll('onKeyReleasePre', [(input.noteDirection : Int)]) == funkin.modding.lua.LuaScript.FUNCTION_STOP) continue;
+      #end
+
+      if (!playerStrumline.isKeyHeld(input.noteDirection)) playerStrumline.playStatic(input.noteDirection);
+      #if FEATURE_LUA
+      if (!isBotPlayMode) luaScripts?.callAll('onKeyRelease', [(input.noteDirection : Int)]);
+      #end
+    }
+
+    playerStrumline.noteVibrations.tryNoteVibration();
+  }
+
+  function restartFresh():Bool
+  {
+    #if FEATURE_LUA
+    if (luaScripts == null || !luaScripts.needsFreshState() || FlxG.state != this || isChartingMode || overrideMusic) return false;
+    final params:PlayStateParams = {
+      targetSong: currentSong,
+      targetDifficulty: currentDifficulty,
+      targetVariation: currentVariation,
+      targetInstrumental: currentInstrumental,
+      practiceMode: isPracticeMode,
+      botPlayMode: isBotPlayMode,
+      startTimestamp: startTimestamp,
+      playbackRate: playbackRate,
+      mirrored: mirrorSongData,
+      versusMode: isVersusMode
+    };
+    needsReset = false;
+    restartDeaths = deathCounter;
+    funkin.modding.lua.LuaScriptManager.restarting = true;
+    FlxG.sound.music?.stop();
+    vocals?.stop();
+    FlxG.switchState(() -> new PlayState(params));
+    return true;
+    #else
+    return false;
+    #end
+  }
+
+  function processNotePress(input:PreciseInputEvent, notesInRange:Array<NoteSprite>, notesInDirection:Array<NoteSprite>):Void
+  {
+    #if FEATURE_GHOST_TAPPING
+    if (!Preferences.ghostTapping
+      && (#if FEATURE_TOUCH_CONTROLS inFourLanesTouchMode || #end !playerStrumline.mayGhostTap())
+      && notesInDirection.length == 0)
+    #else
+    if (!Preferences.ghostTapping && notesInDirection.length == 0)
+    #end
+    {
+      ghostNoteMiss(input.noteDirection, notesInRange.length > 0);
+
+      playerStrumline.playPress(input.noteDirection);
+      trace('PENALTY Score: ${songScore}');
+    }
     else if (notesInDirection.length == 0)
     {
       // Press a key with no penalty.
@@ -3916,14 +3979,14 @@ class PlayState extends MusicBeatSubState
       // Choose the first note, deprioritizing low priority notes.
       var targetNote:Null<NoteSprite> = notesInDirection.find((note) -> !note.lowPriority && !funkin.modding.psych.PsychNoteRules.lowPriority(note.noteData));
       if (targetNote == null) targetNote = notesInDirection[0];
-      if (targetNote == null) continue;
+      if (targetNote == null) return;
 
       if (funkin.modding.psych.PsychNoteRules.causesMiss(targetNote.noteData))
       {
         psychMissHit(targetNote);
         notesInDirection.remove(targetNote);
         playerStrumline.playPress(input.noteDirection);
-        continue;
+        return;
       }
 
       // Judge and hit the note.
@@ -3934,24 +3997,6 @@ class PlayState extends MusicBeatSubState
       // Play the strumline animation.
       playerStrumline.playConfirm(input.noteDirection);
     }
-    }
-
-    while (inputReleaseQueue.length > 0)
-    {
-      var input:Null<PreciseInputEvent> = inputReleaseQueue.shift();
-      if (input == null) continue;
-
-      playerStrumline.releaseKey(input.noteDirection, input.keyCode);
-      #if FEATURE_LUA
-      luaScripts?.callAll('onKeyReleasePre', [(input.noteDirection : Int)]);
-      luaScripts?.callAll('onKeyRelease', [(input.noteDirection : Int)]);
-      #end
-
-      // Play the strumline animation once no other key holds this direction.
-      if (!playerStrumline.isKeyHeld(input.noteDirection)) playerStrumline.playStatic(input.noteDirection);
-    }
-
-    playerStrumline.noteVibrations.tryNoteVibration();
   }
 
   function goodNoteHit(note:NoteSprite, input:PreciseInputEvent):Void
@@ -4039,6 +4084,11 @@ class PlayState extends MusicBeatSubState
 
   function psychMissHit(note:NoteSprite):Void
   {
+    if (note.kind == funkin.modding.psych.PsychNoteRules.HURT_NOTE && !funkin.modding.psych.PsychNoteFlags.bool(note.noteData, 'noMissAnimation'))
+    {
+      final player:Null<BaseCharacter> = currentStage?.getBoyfriend();
+      if (player != null && player.hasAnimation('hurt')) player.playAnimation('hurt', true, true);
+    }
     var event:NoteScriptEvent = NoteScriptEvent.get(NOTE_MISS, note, funkin.modding.psych.PsychNoteRules.missHealth(note.noteData, Constants.HEALTH_MISS_PENALTY),
       Highscore.tallies.combo, true);
     dispatchEvent(event, false);
@@ -4267,7 +4317,7 @@ class PlayState extends MusicBeatSubState
       default:
         // Nothing!
     }
-    health += healthChange;
+    health += #if FEATURE_LUA luaScripts?.psychState.healthChange(healthChange) ?? #end healthChange;
     if (isComboBreak)
     {
       comboBreaks++;
@@ -4403,18 +4453,17 @@ class PlayState extends MusicBeatSubState
   public var luaScripts:Null<funkin.modding.lua.LuaScriptManager> = null;
   #end
 
-  public function setOnLuas(name:String, value:Dynamic, ?ignoreSelf:Bool, ?exclusions:Array<String>):Void
+  public function setOnLuas(name:String, value:Dynamic, ?exclusions:Array<String>):Void
   {
     #if FEATURE_LUA
-    if (luaScripts != null) for (script in luaScripts.scripts)
-      script.set(name, value);
+    if (luaScripts != null) luaScripts.setOnLuas(name, value, exclusions);
     #end
   }
 
-  public function callOnLuas(name:String, ?args:Array<Dynamic>, ?ignoreStops:Bool, ?ignoreSelf:Bool, ?exclusions:Array<String>, ?excludeValues:Array<Dynamic>):Dynamic
+  public function callOnLuas(name:String, ?args:Array<Dynamic>, ?ignoreStops:Bool, ?exclusions:Array<String>, ?excludeValues:Array<Dynamic>):Dynamic
   {
     #if FEATURE_LUA
-    if (luaScripts != null) return luaScripts.callLuaOnly(name, args ?? []);
+    if (luaScripts != null) return luaScripts.callLuaOnly(name, args ?? [], ignoreStops ?? false, exclusions, excludeValues, true);
     #end
     return null;
   }
@@ -4422,15 +4471,14 @@ class PlayState extends MusicBeatSubState
   public function setOnHScript(name:String, value:Dynamic, ?exclusions:Array<String>):Void
   {
     #if FEATURE_LUA
-    if (luaScripts != null) for (script in luaScripts.hscripts)
-      script.set(name, value);
+    if (luaScripts != null) luaScripts.setOnHScripts(name, value, exclusions);
     #end
   }
 
   public function callOnHScript(name:String, ?args:Array<Dynamic>, ?ignoreStops:Bool, ?exclusions:Array<String>, ?excludeValues:Array<Dynamic>):Dynamic
   {
     #if FEATURE_LUA
-    if (luaScripts != null) return luaScripts.callHScriptOnly(name, args ?? []);
+    if (luaScripts != null) return luaScripts.callHScriptOnly(name, args ?? [], ignoreStops ?? false, exclusions, excludeValues, true);
     #end
     return null;
   }
@@ -4438,14 +4486,14 @@ class PlayState extends MusicBeatSubState
   public function setOnScripts(name:String, value:Dynamic, ?exclusions:Array<String>):Void
   {
     #if FEATURE_LUA
-    if (luaScripts != null) luaScripts.setAll(name, value);
+    if (luaScripts != null) luaScripts.setAll(name, value, exclusions);
     #end
   }
 
   public function callOnScripts(name:String, ?args:Array<Dynamic>, ?ignoreStops:Bool, ?exclusions:Array<String>, ?excludeValues:Array<Dynamic>):Dynamic
   {
     #if FEATURE_LUA
-    if (luaScripts != null) return luaScripts.callAll(name, args ?? []);
+    if (luaScripts != null) return luaScripts.callScripts(name, args ?? [], ignoreStops ?? false, exclusions, excludeValues);
     #end
     return null;
   }
@@ -4565,6 +4613,9 @@ class PlayState extends MusicBeatSubState
    */
   public function endSong(rightGoddamnNow:Bool = false):Void
   {
+    #if FEATURE_LUA
+    if (!rightGoddamnNow && luaScripts?.psychState.runEndCallback() == true) return;
+    #end
     trace('PlayState: Ending song...');
 
     lime.addons.GcTuner.leaveGameplay();

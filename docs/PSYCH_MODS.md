@@ -1,6 +1,6 @@
 # Psych Engine Mods
 
-MultiSlice loads Psych Engine mods from the `mods` folder without any changes.
+MultiSlice loads mods made for Psych Engine 1.0.4 and older versions from the `mods` folder without any changes.
 
 ## How it works
 
@@ -29,6 +29,20 @@ Images, sounds, music, songs, shaders, videos and fonts are read from the Psych 
 - Base game stages (`stage`, `spooky`, `philly`, `limo`, `mall`, `mallEvil`, `school`, `schoolEvil`, `tank`) use the MultiSlice stages unless the mod has its own.
 - `Voices.ogg`, or `Voices-Player.ogg` with `Voices-Opponent.ogg`, are used for the vocals. A character's `vocals_file` is used when `Voices-<vocals_file>.ogg` exists.
 - Songs on a pixel stage (`stageUI` set to `pixel`, or `isPixelStage`) use the pixel note style.
+- A chart without a stage uses the one Psych Engine picks for the base game song with that name.
+- The chart `offset` moves the song like in Psych Engine.
+- The song data is kept, so scripts can read `PlayState.SONG`: `SONG.notes[curSection].mustHitSection`, `sectionBeats`, `sectionNotes`, `SONG.speed`, `SONG.player2` and the other fields.
+- `curSection`, `mustHitSection`, `gfSection`, `altAnim` and `onSectionHit` follow the real sections of the chart, including sections with a different number of beats.
+
+## Weeks and menus
+
+- `weekBefore` with `startUnlocked` off locks the week until the other one is beaten in Story Mode. Its songs stay out of Freeplay until then. `hiddenUntilUnlocked` hides it.
+- `weekCharacters` show up in Story Mode. The mod's `images/menucharacters/<name>.json` files are used, and the base game characters are known by name.
+- `weeks/weekList.txt` sets the order of the weeks of the mod.
+- `data/credits.txt` (or `data/credits-<language>.txt`) is added to the credits.
+- `pack.png` can be animated, with 150x150 frames and `iconFramerate` in `pack.json`.
+- `data/<language>.lang` files translate `getTranslationPhrase`, `getFileTranslation` and the images loaded by scripts.
+- `data/achievements.json` and `data/settings.json` of every enabled mod are used.
 
 ## Stages
 
@@ -51,7 +65,10 @@ Images, sounds, music, songs, shaders, videos and fonts are read from the Psych 
 
 - `GF Sing`, `Alt Animation`, `Hey!` and `No Animation` notes work like in Psych Engine, and sections marked as `gfSection` or `altAnim` do too.
 - Scripts can set `noAnimation`, `noMissAnimation`, `gfNote`, `animSuffix`, `ignoreNote` and `multAlpha` on notes in `unspawnNotes` and `notes`.
-- Note splashes are placed like in Psych Engine. A `noteSplashes.txt` next to the splash image sets the animation name, the framerate range and the offset of each splash.
+- Note splashes are placed like in Psych Engine. The `.json` next to the splash image (animations, `scale`, `allowRGB`, `rgb`) or the older `.txt` sets them up. The `vanilla`, `electric`, `diamond` and `sparkles` splashes of Psych Engine are included.
+- `custom_notetypes/<name>.txt` sets properties on every note of that type, for example `ignoreNote: true` or `rgbShader.r: 0xFF00FF00`.
+- `goodNoteHit` and `opponentNoteHit` are also called for each step of a sustain, with `isSustainNote` set to `true`.
+- HScript can read and change notes in `game.notes` and `game.unspawnNotes`, with `note.rgbShader`, `note.noteSplashData` and `note.extraData`.
 - Hold notes are built from the `hold piece` and `hold end` frames of the note skin, including the old `pruple end hold` name.
 - Notes, sustains and hold covers follow their strum, like in Psych Engine. Moving a strum with `noteTweenX`, `setPropertyFromGroup('strumLineNotes', ...)` or any other way moves the notes of that lane too, and the notes copy the strum angle.
 - Sustains of converted Psych note skins are drawn at 60% opacity like in Psych Engine. Note styles can set this with `alpha` inside `assets.holdNote.data`.
@@ -75,6 +92,7 @@ Images, sounds, music, songs, shaders, videos and fonts are read from the Psych 
 | Change Scroll Speed | `ScrollSpeed` |
 | Camera Follow Pos | `FocusCamera` |
 | Hey!, Set GF Speed, Alt Idle Animation, Screen Shake, Play Sound, Set Property | `PsychEvent` |
+| Dadbattle Spotlight, Philly Glow, Kill Henchmen, BG Freaks Expression, Trigger BG Ghouls | `PsychEvent` |
 | Any other event | `PsychEvent`, handled by `custom_events/<name>.lua` |
 
 Lua scripts always receive `onEvent(name, value1, value2, strumTime)` with the original Psych Engine name and values.
@@ -89,10 +107,33 @@ These scripts are loaded:
 - `custom_events/<name>.lua` for every event used by the song
 - `custom_notetypes/<name>.lua` for every note type used by the song
 
-Callbacks use the Psych Engine arguments, for example `goodNoteHit(id, direction, noteType, isSustainNote)` and `onCountdownTick(counter)`. `Function_Stop` and the other `Function_*` values work.
+Callbacks use the Psych Engine arguments, for example `goodNoteHit(id, direction, noteType, isSustainNote)` and `onCountdownTick(counter)`.
+
+- `Function_Stop` cancels what the game was about to do. `Function_StopLua`, `Function_StopHScript` and `Function_StopAll` only keep the next scripts from being called.
+- Lua scripts are called first, then HScript.
+- `callOnLuas`, `callOnHScript`, `callOnScripts` and `callScript` return what the function returned, and take the Psych Engine arguments (`ignoreStops`, `ignoreSelf`, `excludeScripts`, `excludeValues`).
+- Functions return the same values as in Psych Engine. Tweens, timers and sounds return their tag, and `getVar('tween_<tag>')`, `getVar('timer_<tag>')`, `getVar('sound_<tag>')` and `getVar('<sprite>')` give the object to HScript.
+- Restarting a song with Psych Engine scripts creates the whole song again, so scripts start clean. `seenCutscene` stays `true`.
+- `startDialogue(file, music)` opens the Psych Engine dialogue box with the portraits in `images/dialogue/`, and calls `onNextDialogue` and `onSkipDialogue`. Tap to continue, or tap the text in the corner to skip.
 
 Psych Engine variables (`curBpm`, `scrollSpeed`, `songLength`, `difficultyName`, `score`, `misses`, `hits`, `rating`, `ratingName`, `ratingFC`, `defaultBoyfriendX`, `defaultPlayerStrumX0`, ...) and property names (`defaultCamZoom`, `songMisses`, `camOther`, `scoreTxt`, `boyfriendGroup`, `playerStrums`, `notes`, `unspawnNotes`, ...) are mapped to MultiSlice.
 
-`runHaxeCode` and HScript files from Psych Engine are not supported.
+## HScript
 
-Add `"isGlobal": true` to `pack.json` to run the mod's `scripts/` folder in every song. Without it, those scripts only run in the mod's own songs. See [GLOBAL_MODS.md](GLOBAL_MODS.md).
+`.hx` files run from the same folders as Lua scripts, and `runHaxeCode` and `runHaxeFunction` work inside Lua. Both use the names from Psych Engine (`PlayState`, `Character`, `ClientPrefs`, `Conductor`, `CustomSubstate`, `game`, `controls`, `parentLua`, ...). Fields and functions of the game can be used without `game.`, and `createCallback` and `createGlobalCallback` add functions to Lua.
+
+Functions and variables declared in the file stay available to callbacks, `callOnHScript` and `runHaxeFunction`.
+
+These Psych Engine classes work in HScript, and in `getPropertyFromClass`, `setPropertyFromClass` and `callMethodFromClass` from Lua, with or without their package (`backend.CoolUtil`):
+
+- `Paths` returns graphics and atlases like in Psych Engine (`Paths.image('x').width`, `Paths.getSparrowAtlas`, `Paths.getMultiAtlas`), and finds files with `modFolders`, `mods`, `fileExists` and `getTextFromFile`
+- `CoolUtil`, `Mods`, `Difficulty`, `WeekData`, `Highscore`, `Song`, `Language`, `Achievements`, `Controls` and `ClientPrefs.data`
+- `Conductor` with `crochet`, `stepCrochet`, `getBeat`, `getStep` and `bpmChangeMap`
+- `File` and `FileSystem`, only for files inside `mods/` and the game's assets
+- `PlayState.SONG = Song.loadFromJson(chart, song)` followed by `LoadingState.loadAndSwitchState(new PlayState())` or `MusicBeatState.resetState()` opens another song
+
+`PlayState` fields that change the song also work from both languages: `healthGain`, `healthLoss`, `instakillOnMiss`, `skipCountdown`, `skipArrowStartTween`, `camZoomingDecay`, `gfSpeed`, `canReset`, `strumsBlocked`, `updateTime`, `songLength`, `startCallback`, `endCallback`, `uiGroup` and `noteGroup`.
+
+Characters have the Psych Engine fields and functions (`curCharacter`, `playAnim`, `heyTimer`, `stunned`, `skipDance`, `cameraPosition`, `healthColorArray`, `singDuration`, `animOffsets`, ...), and strums have `playAnim`, `resetAnim`, `downScroll` and `rgbShader`.
+
+Add `"runsGlobally": true` (or `"isGlobal": true`) to `pack.json` to run the mod's `scripts/` folder in every song. Without it, those scripts only run in the mod's own songs. See [GLOBAL_MODS.md](GLOBAL_MODS.md).

@@ -19,6 +19,7 @@ import funkin.play.character.BaseCharacter;
 import openfl.filters.BitmapFilter;
 import openfl.filters.ShaderFilter;
 
+@:access(funkin.modding.lua.PsychApi)
 class LuaFunctions
 {
   static final BLOCKED_CLASS_PREFIXES:Array<String> = ['Sys', 'sys.', 'cpp.', 'lime.system.', 'haxe.Http', 'openfl.net.', 'lime.net.', 'polymod.'];
@@ -29,34 +30,6 @@ class LuaFunctions
 
     setGlobals(script, game);
 
-    script.addCallback('getProperty', args -> getPath(manager, Std.string(args[0])));
-    script.addCallback('setProperty', function(args:Array<Dynamic>):Dynamic
-    {
-      setPath(manager, Std.string(args[0]), PsychLuaFunctions.resolveInstances(manager, args[1]));
-      return null;
-    });
-    script.addCallback('getPropertyFromClass', function(args:Array<Dynamic>):Dynamic
-    {
-      final emulated:Dynamic = PsychLuaFunctions.emulatedClassProperty(manager, Std.string(args[0]), Std.string(args[1]));
-      if (emulated != PsychLuaFunctions.NOT_FOUND) return emulated;
-      final cls:Null<Class<Dynamic>> = resolveClass(Std.string(args[0]));
-      return cls == null ? null : getChain(cls, Std.string(args[1]));
-    });
-    script.addCallback('setPropertyFromClass', function(args:Array<Dynamic>):Dynamic
-    {
-      if (PsychLuaFunctions.setEmulatedClassProperty(manager, Std.string(args[0]), Std.string(args[1]), args[2])) return null;
-      final cls:Null<Class<Dynamic>> = resolveClass(Std.string(args[0]));
-      if (cls != null) setChain(cls, Std.string(args[1]), PsychLuaFunctions.resolveInstances(manager, args[2]));
-      return null;
-    });
-    script.addCallback('callMethod', function(args:Array<Dynamic>):Dynamic
-    {
-      final path:String = Std.string(args[0]);
-      final dot:Int = path.lastIndexOf('.');
-      final owner:Dynamic = dot < 0 ? game : getPath(manager, path.substr(0, dot));
-      final name:String = dot < 0 ? path : path.substr(dot + 1);
-      return invoke(owner, name, PsychLuaFunctions.resolveInstances(manager, args[1]));
-    });
     script.addCallback('callMethodFromClass', function(args:Array<Dynamic>):Dynamic
     {
       final className:String = Std.string(args[0]);
@@ -64,6 +37,12 @@ class LuaFunctions
       final callArgs:Dynamic = PsychLuaFunctions.resolveInstances(manager, args[2]);
       final emulated:Dynamic = PsychLuaFunctions.emulatedClassMethod(manager, className, method, callArgs);
       if (emulated != PsychLuaFunctions.NOT_FOUND) return emulated;
+      final psychClass:Null<funkin.modding.psych.PsychClass> = PsychApi.classOf(script, manager, className);
+      if (psychClass != null)
+      {
+        final split:Int = method.lastIndexOf('.');
+        return invoke(split < 0 ? psychClass : getChain(psychClass, method.substr(0, split)), split < 0 ? method : method.substr(split + 1), callArgs);
+      }
       final cls:Null<Class<Dynamic>> = resolveClass(className);
       if (cls == null) return null;
       final dot:Int = method.lastIndexOf('.');
@@ -71,56 +50,6 @@ class LuaFunctions
       return invoke(owner, dot < 0 ? method : method.substr(dot + 1), callArgs);
     });
 
-    script.addCallback('makeLuaSprite', function(args:Array<Dynamic>):Dynamic
-    {
-      final tag:String = Std.string(args[0]);
-      final sprite:FunkinSprite = new FunkinSprite(toFloat(args[2]), toFloat(args[3]));
-      final image:String = args[1] == null ? '' : Std.string(args[1]);
-      if (image != '')
-      {
-        sprite.loadTexture(imageKey(image, script.ownerMod));
-        if (sprite.graphic == null || sprite.frames == null) sprite.makeGraphic(1, 1, FlxColor.TRANSPARENT);
-      }
-      else
-        sprite.makeGraphic(1, 1, FlxColor.WHITE);
-      replaceSprite(manager, tag, sprite);
-      return true;
-    });
-    script.addCallback('makeAnimatedLuaSprite', function(args:Array<Dynamic>):Dynamic
-    {
-      final tag:String = Std.string(args[0]);
-      final sprite:FunkinSprite = new FunkinSprite(toFloat(args[2]), toFloat(args[3]));
-      final key:String = imageKey(Std.string(args[1]), script.ownerMod);
-      final cached:Null<flixel.graphics.frames.FlxAtlasFrames> = manager.atlasCache.get(key);
-      if (cached != null && cached.parent != null && cached.parent.bitmap != null) sprite.frames = cached;
-      else
-      {
-        sprite.loadSparrow(key);
-        final loaded:Null<flixel.graphics.frames.FlxAtlasFrames> = Std.downcast(sprite.frames, flixel.graphics.frames.FlxAtlasFrames);
-        if (loaded != null && loaded.parent != null)
-        {
-          loaded.parent.destroyOnNoUse = false;
-          manager.atlasCache.set(key, loaded);
-        }
-      }
-      final splashLike:Bool = Std.string(args[1]).toLowerCase().indexOf('splash') != -1;
-      if (splashLike) splashFallbacks.set(sprite, true);
-      if (sprite.frames == null || sprite.graphic == null)
-      {
-        final splash:Null<flixel.graphics.frames.FlxAtlasFrames> = splashLike ? funkin.modding.psych.PsychSplash.atlas('noteSplashes') : null;
-        if (splash != null) sprite.frames = splash;
-        else
-          sprite.makeGraphic(1, 1, FlxColor.TRANSPARENT);
-      }
-      replaceSprite(manager, tag, sprite);
-      return true;
-    });
-    script.addCallback('makeGraphic', function(args:Array<Dynamic>):Dynamic
-    {
-      final sprite:Null<FunkinSprite> = manager.sprites.get(Std.string(args[0]));
-      if (sprite != null) sprite.makeGraphic(Std.int(toFloat(args[1], 1)), Std.int(toFloat(args[2], 1)), parseColor(args[3], FlxColor.WHITE));
-      return null;
-    });
     script.addCallback('addAnimationByPrefix', function(args:Array<Dynamic>):Dynamic
     {
       final sprite:Null<FlxSprite> = getObject(manager, Std.string(args[0]));
@@ -145,16 +74,6 @@ class LuaFunctions
       if (!sprite.animation.addByIndicesIfFound(name, Std.string(args[2]), indices, '', toFloat(args[4], 24), args[5] == true)) return false;
       sprite.animation.playFirstIfIdle(name);
       return true;
-    });
-    script.addCallback('playAnim', function(args:Array<Dynamic>):Dynamic
-    {
-      final target:Dynamic = getPath(manager, Std.string(args[0]));
-      final anim:String = Std.string(args[1]);
-      final force:Bool = args[2] == true;
-      if (Std.isOfType(target, funkin.play.stage.Bopper)) (cast target : funkin.play.stage.Bopper).playAnimation(anim, force);
-      else if (Std.isOfType(target, FlxSprite))
-        (cast target : FlxSprite).animation.playIfExists(anim, force, args[3] == true, Std.int(toFloat(args[4], 0)));
-      return null;
     });
     script.addCallback('queueAnim', function(args:Array<Dynamic>):Dynamic
     {
@@ -323,42 +242,6 @@ class LuaFunctions
       if (character != null) character.playAnimation(Std.string(args[1]), args[2] == true);
       return null;
     });
-    script.addCallback('addLuaSprite', function(args:Array<Dynamic>):Dynamic
-    {
-      final sprite:Null<FunkinSprite> = manager.sprites.get(Std.string(args[0]));
-      if (sprite == null) return false;
-      addToGame(game, sprite, args[1] == true);
-      return true;
-    });
-    script.addCallback('removeLuaSprite', function(args:Array<Dynamic>):Dynamic
-    {
-      final tag:String = Std.string(args[0]);
-      final sprite:Null<FunkinSprite> = manager.sprites.get(tag);
-      if (sprite == null) return false;
-      removeFromGame(game, sprite);
-      if (args[1] != false)
-      {
-        manager.sprites.remove(tag);
-        splashFallbacks.remove(sprite);
-        sprite.destroy();
-      }
-      return true;
-    });
-    script.addCallback('luaSpriteExists', args -> manager.sprites.exists(Std.string(args[0])));
-    script.addCallback('setObjectCamera', function(args:Array<Dynamic>):Dynamic
-    {
-      final object:Null<FlxBasic> = getBasic(manager, Std.string(args[0]));
-      if (object == null) return null;
-      final camera:FlxCamera = manager.getCamera(args[1]);
-      final stage = game.currentStage;
-      if (camera != game.camGame && stage != null && Std.isOfType(object, FlxSprite) && stage.members.contains(cast object))
-      {
-        stage.remove(cast object, true);
-        game.add(object);
-      }
-      object.cameras = [camera];
-      return null;
-    });
     script.addCallback('scaleObject', function(args:Array<Dynamic>):Dynamic
     {
       final sprite:Null<FlxSprite> = getObject(manager, Std.string(args[0]));
@@ -402,155 +285,7 @@ class LuaFunctions
       return null;
     });
 
-    script.addCallback('makeLuaText', function(args:Array<Dynamic>):Dynamic
-    {
-      final tag:String = Std.string(args[0]);
-      final existing:Null<FlxText> = manager.texts.get(tag);
-      if (existing != null)
-      {
-        removeFromGame(game, existing);
-        existing.destroy();
-      }
-      final text:FlxText = new FlxText(toFloat(args[3]), toFloat(args[4]), toFloat(args[2]), args[1] == null ? '' : Std.string(args[1]), 16);
-      text.setFormat(funkin.assets.Paths.font('ui/fonts/VCR OSD Mono'), 16, FlxColor.WHITE, LEFT, OUTLINE, FlxColor.BLACK);
-      text.cameras = [game.camHUD];
-      text.scrollFactor.set();
-      manager.texts.set(tag, text);
-      return true;
-    });
-    script.addCallback('addLuaText', function(args:Array<Dynamic>):Dynamic
-    {
-      final text:Null<FlxText> = textOf(manager, args[0]);
-      if (text == null) return false;
-      game.add(text);
-      return true;
-    });
-    script.addCallback('removeLuaText', function(args:Array<Dynamic>):Dynamic
-    {
-      final tag:String = Std.string(args[0]);
-      final text:Null<FlxText> = manager.texts.get(tag);
-      if (text == null) return false;
-      game.remove(text, true);
-      if (args[1] != false)
-      {
-        manager.texts.remove(tag);
-        text.destroy();
-      }
-      return true;
-    });
-    script.addCallback('setTextString', function(args:Array<Dynamic>):Dynamic
-    {
-      final text:Null<FlxText> = textOf(manager, args[0]);
-      final value:String = args[1] == null ? '' : Std.string(args[1]);
-      if (text != null)
-      {
-        text.text = value;
-        return null;
-      }
-      final target:Dynamic = getPath(manager, Std.string(args[0]));
-      if (Std.isOfType(target, flixel.text.FlxBitmapText))
-      {
-        (cast target : flixel.text.FlxBitmapText).text = value;
-        if (Std.string(args[0]) == 'scoreTxt') game.scoreTextLocked = true;
-      }
-      return null;
-    });
-    script.addCallback('setTextSize', function(args:Array<Dynamic>):Dynamic
-    {
-      final text:Null<FlxText> = textOf(manager, args[0]);
-      if (text != null) text.size = Std.int(toFloat(args[1], 16));
-      return null;
-    });
-    script.addCallback('setTextColor', function(args:Array<Dynamic>):Dynamic
-    {
-      final text:Null<FlxText> = textOf(manager, args[0]);
-      if (text != null) text.color = parseColor(args[1], FlxColor.WHITE);
-      return null;
-    });
-    script.addCallback('setTextAlignment', function(args:Array<Dynamic>):Dynamic
-    {
-      final text:Null<FlxText> = textOf(manager, args[0]);
-      if (text != null) text.alignment = switch (Std.string(args[1]).toLowerCase())
-      {
-        case 'center': CENTER;
-        case 'right': RIGHT;
-        default: LEFT;
-      };
-      return null;
-    });
 
-    for (field in ['x', 'y', 'alpha', 'angle'])
-    {
-      final name:String = 'doTween' + field.charAt(0).toUpperCase() + field.substr(1);
-      script.addCallback(name, function(args:Array<Dynamic>):Dynamic
-      {
-        final values:Dynamic = {};
-        Reflect.setField(values, field, toFloat(args[2]));
-        return startTween(manager, Std.string(args[0]), getPath(manager, Std.string(args[1])), values, toFloat(args[3], 1), args[4]);
-      });
-    }
-    script.addCallback('doTweenZoom', function(args:Array<Dynamic>):Dynamic
-    {
-      final camera:FlxCamera = manager.getCamera(args[1]);
-      if (camera == game.camGame)
-      {
-        return startTween(manager, Std.string(args[0]), game, {currentCameraZoom: toFloat(args[2], 1)}, toFloat(args[3], 1), args[4]);
-      }
-      return startTween(manager, Std.string(args[0]), camera, {zoom: toFloat(args[2], 1)}, toFloat(args[3], 1), args[4]);
-    });
-    script.addCallback('doTweenColor', function(args:Array<Dynamic>):Dynamic
-    {
-      final tag:String = Std.string(args[0]);
-      final target:Dynamic = getPath(manager, Std.string(args[1]));
-      if (!Std.isOfType(target, FlxSprite)) return false;
-      final sprite:FlxSprite = target;
-      cancelTween(manager, tag);
-      manager.tweens.set(tag, FlxTween.color(sprite, toFloat(args[3], 1), sprite.color, parseColor(args[2], FlxColor.WHITE), {
-        ease: getEase(args[4]),
-        onComplete: _ ->
-        {
-          manager.tweens.remove(tag);
-          manager.callAll('onTweenCompleted', [tag, Std.string(args[1])]);
-        }
-      }));
-      return true;
-    });
-    for (field in ['x', 'y', 'alpha', 'angle'])
-    {
-      final name:String = 'noteTween' + field.charAt(0).toUpperCase() + field.substr(1);
-      script.addCallback(name, function(args:Array<Dynamic>):Dynamic
-      {
-        final strum:Null<FlxSprite> = getStrum(game, Std.int(toFloat(args[1])));
-        if (strum == null) return false;
-        final values:Dynamic = {};
-        Reflect.setField(values, field, toFloat(args[2]));
-        return startTween(manager, Std.string(args[0]), strum, values, toFloat(args[3], 1), args[4]);
-      });
-    }
-    script.addCallback('cancelTween', function(args:Array<Dynamic>):Dynamic
-    {
-      cancelTween(manager, Std.string(args[0]));
-      return null;
-    });
-    script.addCallback('runTimer', function(args:Array<Dynamic>):Dynamic
-    {
-      final tag:String = Std.string(args[0]);
-      manager.timers.get(tag)?.cancel();
-      final loops:Int = Std.int(toFloat(args[2], 1));
-      manager.timers.set(tag, new FlxTimer().start(toFloat(args[1], 1), function(timer:FlxTimer):Void
-      {
-        if (timer.finished) manager.timers.remove(tag);
-        manager.callAll('onTimerCompleted', [tag, timer.loops, timer.loopsLeft]);
-      }, loops));
-      return true;
-    });
-    script.addCallback('cancelTimer', function(args:Array<Dynamic>):Dynamic
-    {
-      final tag:String = Std.string(args[0]);
-      manager.timers.get(tag)?.cancel();
-      manager.timers.remove(tag);
-      return null;
-    });
 
     script.addCallback('getStrumProperty', function(args:Array<Dynamic>):Dynamic
     {
@@ -564,21 +299,6 @@ class LuaFunctions
       return null;
     });
 
-    script.addCallback('playSound', function(args:Array<Dynamic>):Dynamic
-    {
-      FunkinSound.playOnce(funkin.assets.Paths.sound(Std.string(args[0])).toString(), toFloat(args[1], 1));
-      return null;
-    });
-    script.addCallback('playMusic', function(args:Array<Dynamic>):Dynamic
-    {
-      FunkinSound.playMusic(Std.string(args[0]), {
-        startingVolume: toFloat(args[1], 1),
-        overrideExisting: true,
-        restartTrack: true,
-        loop: args[2] != false
-      });
-      return null;
-    });
     script.addCallback('cameraShake', function(args:Array<Dynamic>):Dynamic
     {
       manager.getCamera(args[0]).shake(toFloat(args[1], 0.01), toFloat(args[2], 0.5));
@@ -589,14 +309,9 @@ class LuaFunctions
       manager.getCamera(args[0]).flash(parseColor(args[1], FlxColor.WHITE), toFloat(args[2], 0.5), null, args[3] == true);
       return null;
     });
-    script.addCallback('cameraFade', function(args:Array<Dynamic>):Dynamic
-    {
-      manager.getCamera(args[0]).fade(parseColor(args[1], FlxColor.BLACK), toFloat(args[2], 0.5), false, null, args[3] == true);
-      return null;
-    });
     script.addCallback('cameraSetTarget', function(args:Array<Dynamic>):Dynamic
     {
-      final character:Null<BaseCharacter> = getCharacter(game, Std.string(args[0]));
+      final character:Null<BaseCharacter> = getCharacter(game, Std.string(args[0])) ?? getCharacter(game, 'dad');
       if (character == null) return false;
       game.cameraFollowPoint.setPosition(character.cameraFocusPoint.x, character.cameraFocusPoint.y);
       return true;
@@ -606,13 +321,7 @@ class LuaFunctions
       final eventName:String = Std.string(args[0]);
       if (funkin.data.event.SongEventRegistry.getEvent(eventName) == null || args.length > 2)
       {
-        final value1:String = args[1] == null ? '' : Std.string(args[1]);
-        final value2:String = args[2] == null ? '' : Std.string(args[2]);
-        final time:Float = Conductor.instance.songPosition;
-        final converted:Null<funkin.data.song.SongData.SongEventData> = funkin.modding.psych.PsychChartConverter.convertEvent(time, eventName, value1, value2,
-          null);
-        if (converted != null) funkin.data.event.SongEventRegistry.handleEvent(converted);
-        manager.callAll('onEvent', [eventName, value1, value2, time]);
+        PsychGameMethods.triggerEvent(manager, eventName, args[1] == null ? '' : Std.string(args[1]), args[2] == null ? '' : Std.string(args[2]));
         return true;
       }
       var value:Dynamic = args[1];
@@ -624,8 +333,6 @@ class LuaFunctions
     });
 
     script.addCallback('getSongPosition', _ -> Conductor.instance.songPosition);
-    script.addCallback('getRandomInt', args -> FlxG.random.int(Std.int(toFloat(args[0])), Std.int(toFloat(args[1], 1))));
-    script.addCallback('getRandomFloat', args -> FlxG.random.float(toFloat(args[0]), toFloat(args[1], 1)));
     script.addCallback('getRandomBool', args -> FlxG.random.bool(toFloat(args[0], 50)));
     script.addCallback('keyJustPressed', args -> checkControl(game, Std.string(args[0]), 'justPressed'));
     script.addCallback('keyPressed', args -> checkControl(game, Std.string(args[0]), 'pressed'));
@@ -654,12 +361,6 @@ class LuaFunctions
       return null;
     });
     script.addCallback('getModOption', args -> MultiSlice.getModOption(Std.string(args[0]), Std.string(args[1]), args[2]));
-    script.addCallback('setVar', function(args:Array<Dynamic>):Dynamic
-    {
-      MultiSlice.setGlobal('lua:' + Std.string(args[0]), args[1]);
-      return null;
-    });
-    script.addCallback('getVar', args -> MultiSlice.getGlobal('lua:' + Std.string(args[0]), args[1]));
     script.addCallback('initLuaShader', args -> Preferences.useShaders && loadShaderSource(manager, Std.string(args[0])) != null);
     script.addCallback('setSpriteShader', function(args:Array<Dynamic>):Dynamic
     {
@@ -678,7 +379,7 @@ class LuaFunctions
       final sprite:Null<FlxSprite> = getObject(manager, tag);
       if (sprite != null) sprite.shader = null;
       manager.shaders.remove(tag);
-      return null;
+      return true;
     });
     script.addCallback('setCameraShader', function(args:Array<Dynamic>):Dynamic
     {
@@ -701,28 +402,31 @@ class LuaFunctions
     script.addCallback('setShaderFloat', function(args:Array<Dynamic>):Dynamic
     {
       final shader:Null<FlxRuntimeShader> = findShader(manager, args[0]);
-      if (shader != null) safeShader(() -> shader.setFloat(Std.string(args[1]), toFloat(args[2])));
-      return null;
+      if (shader == null) return false;
+      safeShader(() -> shader.setFloat(Std.string(args[1]), toFloat(args[2])));
+      return true;
     });
     script.addCallback('setShaderInt', function(args:Array<Dynamic>):Dynamic
     {
       final shader:Null<FlxRuntimeShader> = findShader(manager, args[0]);
-      if (shader != null) safeShader(() -> shader.setInt(Std.string(args[1]), Std.int(toFloat(args[2]))));
-      return null;
+      if (shader == null) return false;
+      safeShader(() -> shader.setInt(Std.string(args[1]), Std.int(toFloat(args[2]))));
+      return true;
     });
     script.addCallback('setShaderBool', function(args:Array<Dynamic>):Dynamic
     {
       final shader:Null<FlxRuntimeShader> = findShader(manager, args[0]);
-      if (shader != null) safeShader(() -> shader.setBool(Std.string(args[1]), args[2] == true));
-      return null;
+      if (shader == null) return false;
+      safeShader(() -> shader.setBool(Std.string(args[1]), args[2] == true));
+      return true;
     });
     script.addCallback('setShaderFloatArray', function(args:Array<Dynamic>):Dynamic
     {
       final shader:Null<FlxRuntimeShader> = findShader(manager, args[0]);
-      if (shader == null || !Std.isOfType(args[2], Array)) return null;
+      if (shader == null || !Std.isOfType(args[2], Array)) return false;
       final values:Array<Dynamic> = args[2];
       safeShader(() -> shader.setFloatArray(Std.string(args[1]), [for (value in values) toFloat(value)]));
-      return null;
+      return true;
     });
     script.addCallback('setShaderValue', function(args:Array<Dynamic>):Dynamic
     {
@@ -813,8 +517,6 @@ class LuaFunctions
 
     script.addCallback('addLuaScript', args -> manager.addScript(Std.string(args[0]), args[1] == true));
     script.addCallback('removeLuaScript', args -> manager.removeScript(Std.string(args[0])));
-    script.addCallback('isRunning', args -> manager.findScript(Std.string(args[0])) != null);
-    script.addCallback('getRunningScripts', _ -> [for (other in manager.scripts) if (!other.closed) other.path]);
     script.addCallback('isModLoaded', args -> MultiSlice.isModLoaded(Std.string(args[0])));
     script.addCallback('getModVersion', args -> MultiSlice.getModVersion(Std.string(args[0])));
     script.addCallback('getModTitle', args -> MultiSlice.getModTitle(Std.string(args[0])));
@@ -826,20 +528,11 @@ class LuaFunctions
       return null;
     });
     script.addCallback('readModFile', args -> MultiSlice.readModFile(Std.string(args[0]), Std.string(args[1])));
-    script.addCallback('callOnLuas', function(args:Array<Dynamic>):Dynamic
-    {
-      final name:String = Std.string(args[0]);
-      final callArgs:Array<Dynamic> = Std.isOfType(args[1], Array) ? args[1] : [];
-      for (other in manager.scripts)
-      {
-        if (other != script || args[2] == true) other.call(name, callArgs);
-      }
-      return null;
-    });
 
     PsychLuaFunctions.register(script, manager);
-    PsychLuaFunctions.registerDeprecated(script);
     PsychExtraFunctions.register(script, manager);
+    PsychApi.register(script, manager);
+    PsychLuaFunctions.registerDeprecated(script);
     MultiSliceLuaFunctions.register(script, manager);
   }
 
@@ -954,21 +647,6 @@ class LuaFunctions
     return FlxEase.fromString(value == null ? null : Std.string(value));
   }
 
-  static function startTween(manager:LuaScriptManager, tag:String, target:Dynamic, values:Dynamic, duration:Float, ease:Dynamic):Bool
-  {
-    if (target == null) return false;
-    cancelTween(manager, tag);
-    manager.tweens.set(tag, FlxTween.tween(target, values, duration, {
-      ease: getEase(ease),
-      onComplete: _ ->
-      {
-        manager.tweens.remove(tag);
-        manager.callAll('onTweenCompleted', [tag]);
-      }
-    }));
-    return true;
-  }
-
   static function cancelTween(manager:LuaScriptManager, tag:String):Void
   {
     final tween:Null<FlxTween> = manager.tweens.get(tag);
@@ -1071,6 +749,8 @@ class LuaFunctions
     if (sprite != null) return sprite;
     final text:Null<FlxText> = manager.texts.get(name);
     if (text != null) return text;
+    final stored:Dynamic = MultiSlice.getGlobal('lua:$name', null);
+    if (stored != null) return stored;
     final character:Null<BaseCharacter> = getCharacter(manager.game, name);
     if (character != null) return character;
     final prop = manager.game.currentStage?.getNamedProp(name);
@@ -1078,8 +758,7 @@ class LuaFunctions
     final alias:Dynamic = PsychLuaFunctions.resolveAlias(manager, name);
     if (alias != PsychLuaFunctions.NOT_FOUND) return alias;
     final value:Dynamic = Reflect.getProperty(manager.game, name);
-    if (value == null && MultiSlice.hasGlobal('lua:' + name)) return MultiSlice.getGlobal('lua:' + name);
-    return value;
+    return value ?? manager.variable(name);
   }
 
   static function groupCharacter(manager:LuaScriptManager, parts:Array<String>):Null<BaseCharacter>
@@ -1098,7 +777,8 @@ class LuaFunctions
 
   public static function imageKey(key:String, ?owner:String):String
   {
-    final resolved:String = caseImageKey(key);
+    final translated:String = funkin.modding.psych.PsychBackend.PsychLanguage.getFileTranslation('images/$key');
+    final resolved:String = caseImageKey(translated.startsWith('images/') ? haxe.io.Path.withoutExtension(translated.substr(7)) : key);
     return owner == null ? resolved : funkin.modding.core.ModScope.scopeImage(resolved, owner);
   }
 
@@ -1232,6 +912,8 @@ class LuaFunctions
   static function getChild(target:Dynamic, key:String):Dynamic
   {
     final index:Null<Int> = Std.parseInt(key);
+    if (Std.isOfType(target, haxe.ds.StringMap)) return (cast target : haxe.ds.StringMap<Dynamic>).get(key);
+    if (index != null && Std.isOfType(target, haxe.ds.IntMap)) return (cast target : haxe.ds.IntMap<Dynamic>).get(index);
     if (index != null && Std.isOfType(target, Array))
     {
       final array:Array<Dynamic> = target;
@@ -1242,54 +924,38 @@ class LuaFunctions
       final members:Array<Dynamic> = (cast target : flixel.group.FlxGroup.FlxTypedGroup<Dynamic>).members;
       return index >= 0 && index < members.length ? members[index] : null;
     }
-    if (Std.isOfType(target, BaseCharacter))
-    {
-      final character:BaseCharacter = cast target;
-      if (character.psychShift != null && key == 'x') return PsychLuaFunctions.psychX(character);
-      if (character.psychShift != null && key == 'y') return PsychLuaFunctions.psychY(character);
-      if (character.psychShift != null && key == 'offset')
-        return flixel.math.FlxPoint.get(@:privateAccess character.animOffsets[0] * character.scale.x,
-          @:privateAccess character.animOffsets[1] * character.scale.y);
-      final extra:Dynamic = PsychLuaFunctions.characterField(target, key);
-      if (extra != PsychLuaFunctions.NOT_FOUND) return extra;
-    }
-    if (Std.isOfType(target, flixel.ui.FlxBar) && funkin.modding.psych.PsychHealthBar.isHealthBar(target))
-    {
-      final extra:Dynamic = funkin.modding.psych.PsychHealthBar.getField(cast target, key);
-      if (extra != funkin.modding.psych.PsychHealthBar.NOT_FOUND) return extra;
-    }
+    final extra:Dynamic = PsychObjectAccess.get(target, key);
+    if (extra != PsychObjectAccess.NOT_FOUND) return extra;
     return Reflect.getProperty(target, key);
   }
 
   static function setChild(target:Dynamic, key:String, value:Dynamic):Void
   {
     final index:Null<Int> = Std.parseInt(key);
+    if (Std.isOfType(target, haxe.ds.StringMap))
+    {
+      (cast target : haxe.ds.StringMap<Dynamic>).set(key, value);
+      return;
+    }
+    if (index != null && Std.isOfType(target, haxe.ds.IntMap))
+    {
+      (cast target : haxe.ds.IntMap<Dynamic>).set(index, value);
+      return;
+    }
     if (index != null && Std.isOfType(target, Array))
     {
       final array:Array<Dynamic> = target;
       array[index] = value;
       return;
     }
-    if (Std.isOfType(target, BaseCharacter) && (key == 'x' || key == 'y'))
-    {
-      final character:BaseCharacter = cast target;
-      if (character.psychShift != null)
-      {
-        if (key == 'x') character.x = toFloat(value, PsychLuaFunctions.psychX(character)) - character.psychShift.x;
-        else
-          character.y = toFloat(value, PsychLuaFunctions.psychY(character)) - character.psychShift.y;
-        return;
-      }
-    }
-    if (Std.isOfType(target, flixel.ui.FlxBar) && funkin.modding.psych.PsychHealthBar.isHealthBar(target)
-      && funkin.modding.psych.PsychHealthBar.setField(cast target, key, value)) return;
+    if (PsychObjectAccess.set(target, key, value)) return;
     Reflect.setProperty(target, key, value);
   }
 
   static function invoke(owner:Dynamic, name:String, args:Dynamic):Dynamic
   {
     if (owner == null) return null;
-    final method:Dynamic = Reflect.getProperty(owner, name);
+    final method:Dynamic = PsychObjectAccess.method(owner, name) ?? Reflect.getProperty(owner, name);
     if (method == null || !Reflect.isFunction(method)) return null;
     final list:Array<Dynamic> = Std.isOfType(args, Array) ? args : (args == null ? [] : [args]);
     return Reflect.callMethod(owner, method, list);

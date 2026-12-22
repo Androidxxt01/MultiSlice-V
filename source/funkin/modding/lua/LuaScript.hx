@@ -13,6 +13,12 @@ class LuaScript
 
   public static inline final FUNCTION_STOP:String = '__ms_stop';
 
+  public static inline final FUNCTION_STOP_LUA:String = '__ms_stop_lua';
+
+  public static inline final FUNCTION_STOP_HSCRIPT:String = '__ms_stop_hscript';
+
+  public static inline final FUNCTION_STOP_ALL:String = '__ms_stop_all';
+
   static final instances:Map<Int, LuaScript> = [];
 
   static var nextId:Int = 1;
@@ -22,6 +28,10 @@ class LuaScript
   public static inline final REGISTRY_KEY:String = '__ms_script_id';
 
   public static var tracebackLines:Int = 4;
+
+  public static var loadTimeLimit:Float = 15;
+
+  static final GUARDED_CALLBACKS:Array<String> = ['onCreate', 'onCreatePost'];
 
   public static var moduleReader:Null<(LuaScript, String) -> Null<String>> = null;
 
@@ -58,6 +68,22 @@ class LuaScript
       ownerCache = funkin.modding.core.ModScope.ownerOf(path);
     }
     return ownerCache;
+  }
+
+  public var isPsych(get, never):Bool;
+
+  var psychResolved:Bool = false;
+
+  var psychCache:Bool = false;
+
+  function get_isPsych():Bool
+  {
+    if (!psychResolved)
+    {
+      psychResolved = true;
+      psychCache = funkin.modding.psych.PsychDataConverter.isPsychOwner(ownerMod);
+    }
+    return psychCache;
   }
 
   var source:Null<String> = null;
@@ -165,11 +191,23 @@ class LuaScript
       close();
       return;
     }
-    if (LuaNative.protectedCall(pointer(), 0, 0) != Lua.OK)
+    if (guardedCall(0, 0) != Lua.OK)
     {
       reportError('Error while running: ' + popError(), true);
       close();
     }
+  }
+
+  function guardedCall(argCount:Int, resultCount:Int):Int
+  {
+    if (loadTimeLimit <= 0) return LuaNative.protectedCall(pointer(), argCount, resultCount);
+    final target:cpp.Pointer<Lua_State> = pointer();
+    LuaNative.callDepth++;
+    hxluajit.wrapper.LuaWatchdog.start(target, loadTimeLimit);
+    final status:Int = LuaNative.protectedCall(target, argCount, resultCount);
+    hxluajit.wrapper.LuaWatchdog.stop(target);
+    LuaNative.leaveCall();
+    return status;
   }
 
   function loadChunk(chunk:String, name:String):Int
@@ -330,8 +368,12 @@ class LuaScript
   {
     final text:String = popString();
     final lines:Array<String> = text.split('\n');
-    final trimmed:String = tracebackLines < 0 || lines.length <= tracebackLines + 2 ? text : lines.slice(0, tracebackLines + 2).join('\n');
-    return hxluajit.wrapper.LuaError.format(trimmed, source, path);
+    var locals:Null<String> = null;
+    if (lines.length > 1 && lines[lines.length - 1].startsWith('locals: ')) locals = lines.pop();
+    final kept:Array<String> = tracebackLines < 0 || lines.length <= tracebackLines + 2 ? lines : lines.slice(0, tracebackLines + 2);
+    if (locals != null) kept.push(locals);
+    final explained:String = hxluajit.wrapper.LuaSuggest.explain(kept.join('\n'), {iterator: () -> callbackNames.keys()});
+    return hxluajit.wrapper.LuaError.format(explained, source, path);
   }
 
   function startPython(source:String, ?setup:LuaScript->Void):Void
@@ -653,7 +695,9 @@ class LuaScript
       return callListeners(functionName, list, FUNCTION_CONTINUE);
     }
     for (arg in list) LuaNative.pushValue(pointer(), arg, 0);
-    if (LuaNative.protectedCall(pointer(), list.length, 1) != Lua.OK)
+    final status:Int = GUARDED_CALLBACKS.contains(functionName) ? guardedCall(list.length, 1) : LuaNative.protectedCall(pointer(), list.length, 1);
+    if (state == null) return FUNCTION_CONTINUE;
+    if (status != Lua.OK)
     {
       reportError('$functionName: ' + popError());
       return callListeners(functionName, list, FUNCTION_CONTINUE);
@@ -696,7 +740,7 @@ class LuaScript
   {
     final text:String = [for (arg in args) Std.string(arg)].join('\t');
     lime.utils.Log.info('[${haxe.io.Path.withoutDirectory(path)}] $text');
-    LuaScriptManager.showMessage(text, 0xFFFFFFFF);
+    LuaScriptManager.showMessage(text, 0xFFFFFFFF, false);
     return null;
   }
 
@@ -900,8 +944,7 @@ private class LuaInspectFunction
   }
 }
 
-@:cppFileCode('static int __ms_lua_dispatch(lua_State *L) { return ::funkin::modding::lua::_LuaScript::LuaNative_obj::dispatch(::cpp::Pointer< lua_State >(L)); }
-static int __ms_lua_traceback(lua_State *L) { const char *message = lua_tostring(L, 1); luaL_traceback(L, L, message == NULL ? "(error object is not a string)" : message, 1); return 1; }')
+@:cppFileCode('static int __ms_lua_dispatch(lua_State *L) { return ::funkin::modding::lua::_LuaScript::LuaNative_obj::dispatch(::cpp::Pointer< lua_State >(L)); }')
 @:access(funkin.modding.lua.LuaScript)
 private class LuaNative
 {
@@ -945,21 +988,19 @@ private class LuaNative
 
   public static function protectedCall(ptr:cpp.Pointer<Lua_State>, argCount:Int, resultCount:Int):Int
   {
-    final L:cpp.RawPointer<Lua_State> = ptr.raw;
-    final handler:Int = Lua.gettop(L) - argCount;
-    untyped __cpp__('lua_pushcfunction({0}, __ms_lua_traceback)', L);
-    Lua.insert(L, handler);
     callDepth++;
-    final status:Int = Lua.pcall(L, argCount, resultCount, handler);
-    callDepth--;
-    Lua.remove(L, handler);
-    if (callDepth == 0 && pendingClose.length > 0)
-    {
-      final closing = pendingClose.copy();
-      pendingClose.resize(0);
-      for (script in closing) script.closeDeferred();
-    }
+    final status:Int = hxluajit.wrapper.LuaTrace.call(ptr, argCount, resultCount);
+    leaveCall();
     return status;
+  }
+
+  public static function leaveCall():Void
+  {
+    callDepth--;
+    if (callDepth > 0 || pendingClose.length == 0) return;
+    final closing = pendingClose.copy();
+    pendingClose.resize(0);
+    for (script in closing) script.closeDeferred();
   }
 
   static function stateScriptId(L:cpp.RawPointer<Lua_State>):Int

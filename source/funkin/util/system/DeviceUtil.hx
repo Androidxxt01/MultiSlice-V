@@ -205,7 +205,7 @@ class DeviceUtil
   }
 
   /**
-   * Whether the game treats this device as a tablet, following the Tablet Mode option.
+   * Whether this device is a tablet. It is detected by itself, and again when the screen changes.
    */
   public static var isTablet(get, never):Bool;
 
@@ -214,8 +214,14 @@ class DeviceUtil
     return flixel.FlxG.screen.isTablet;
   }
 
+  static inline var TABLET_WIDTH_DP:Int = 600;
+
+  static inline var TABLET_INCHES:Float = 7;
+
+  static inline var TABLET_MAX_RATIO:Float = 1.7;
+
   /**
-   * Whether the hardware itself is a tablet, ignoring the Tablet Mode option.
+   * Looks at the hardware to tell a tablet from a phone.
    */
   public static function detectTablet():Bool
   {
@@ -223,7 +229,13 @@ class DeviceUtil
     final name:Null<String> = System.deviceModel;
     return name != null && name.startsWith('iPad');
     #elseif android
-    return androidmanager.Tools.isTablet();
+    final info:Null<androidmanager.os.Tablet.ScreenInfo> = androidmanager.os.Tablet.info;
+    if (info == null) return androidmanager.Tools.isTablet();
+    if (info.formFactor == TV || info.formFactor == WATCH) return false;
+    if (info.smallestWidthDp >= TABLET_WIDTH_DP) return true;
+    final longest:Float = Math.max(info.screenWidth, info.screenHeight);
+    final shortest:Float = Math.min(info.screenWidth, info.screenHeight);
+    return info.diagonalInches >= TABLET_INCHES && shortest > 0 && longest / shortest <= TABLET_MAX_RATIO;
     #elseif mobile
     return flixel.FlxG.screen.smallestWidthDp >= flixel.FlxG.screen.tabletMinWidthDp;
     #else
@@ -231,16 +243,27 @@ class DeviceUtil
     #end
   }
 
+  static var watching:Bool = false;
+
   /**
-   * Applies the Tablet Mode option: Auto detects the device, On and Off force it.
+   * Turns the tablet layouts on by itself on tablets, and checks again when the screen changes size,
+   * for example after opening a foldable phone.
    */
-  public static function applyTabletMode(mode:String):Void
+  public static function watchDeviceType():Void
   {
-    flixel.FlxG.screen.forcedType = switch (mode)
-    {
-      case 'On': flixel.system.FlxScreen.FlxDeviceType.TABLET;
-      case 'Off': #if mobile flixel.system.FlxScreen.FlxDeviceType.PHONE #else flixel.system.FlxScreen.FlxDeviceType.DESKTOP #end;
-      default: #if mobile detectTablet() ? flixel.system.FlxScreen.FlxDeviceType.TABLET : flixel.system.FlxScreen.FlxDeviceType.PHONE #else null #end;
-    }
+    #if mobile
+    updateDeviceType();
+    if (watching) return;
+    watching = true;
+    flixel.FlxG.signals.gameResized.add((_, _) -> updateDeviceType());
+    #end
   }
+
+  #if mobile
+  static function updateDeviceType():Void
+  {
+    final type:flixel.system.FlxScreen.FlxDeviceType = detectTablet() ? TABLET : PHONE;
+    if (flixel.FlxG.screen.forcedType != type) flixel.FlxG.screen.forcedType = type;
+  }
+  #end
 }

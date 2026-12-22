@@ -121,15 +121,6 @@ class MobileOptionsMenu extends PreferencesMenu
     {
       Preferences.touchCursor = value;
     }, Preferences.touchCursor);
-    createPrefItemEnum('Tablet Mode', 'Tablet layouts keep touch controls at a comfortable size on big screens. Auto detects tablets.', [
-      "Auto" => "Auto",
-      "On" => "On",
-      "Off" => "Off"
-    ], function(key:String, value:String):Void
-    {
-      if (Preferences.tabletMode == value) return;
-      Preferences.tabletMode = value;
-    }, Preferences.tabletMode);
     createPrefItemEnum('Screen Style', 'Original keeps the 16:9 screen, Full fills the whole screen without stretching, also on tablets.', [
       "Original" => "Original",
       "Full" => "Full"

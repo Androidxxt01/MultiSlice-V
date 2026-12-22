@@ -1,10 +1,14 @@
 package funkin.modding.psych;
 
+import funkin.data.song.SongData.SongNoteData;
 import funkin.play.notes.NoteSprite;
 
+@:keep
 class PsychRGBReference
 {
-  final note:NoteSprite;
+  final note:Null<NoteSprite>;
+
+  final data:Null<SongNoteData>;
 
   public var r(get, set):Int;
   public var g(get, set):Int;
@@ -12,9 +16,10 @@ class PsychRGBReference
   public var mult(get, set):Float;
   public var enabled(get, set):Bool;
 
-  public function new(note:NoteSprite)
+  public function new(note:Null<NoteSprite>, ?data:SongNoteData)
   {
     this.note = note;
+    this.data = data ?? note?.noteData;
   }
 
   public function copyValues(other:Dynamic):Void
@@ -32,13 +37,14 @@ class PsychRGBReference
 
   function read(key:String):Dynamic
   {
-    return PsychNoteFlags.getRgb(note.noteData, 'rgbShader.$key');
+    return PsychNoteFlags.getRgb(data, 'rgbShader.$key');
   }
 
-  function write(key:String, value:Dynamic):Void
+  public function write(key:String, value:Dynamic):Void
   {
-    final shader = PsychNoteFlags.setRgb(note.noteData, 'rgbShader.$key', value);
-    final disabled:Bool = PsychNoteFlags.rgbDisabled(note.noteData);
+    final shader = PsychNoteFlags.setRgb(data, 'rgbShader.$key', value);
+    if (note == null) return;
+    final disabled:Bool = PsychNoteFlags.rgbDisabled(data);
     note.shader = disabled ? null : shader ?? note.shader;
     if (note.holdNoteSprite != null) note.holdNoteSprite.shader = disabled ? funkin.play.notes.Strumline.NO_COLOR_SHADER : shader;
   }

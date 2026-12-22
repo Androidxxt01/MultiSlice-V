@@ -136,7 +136,7 @@ class MenuHScript
     });
     try
     {
-      interp.executeEx(parser.parseString(cleaned, name));
+      funkin.modding.lua.PsychHScript.runProgram(interp, parser.parseString(cleaned, name));
       return true;
     }
     catch (e:Dynamic)

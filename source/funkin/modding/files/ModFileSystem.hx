@@ -317,7 +317,7 @@ class ModFileSystem extends #if sys polymod.fs.SysFileSystem #else polymod.fs.Me
       if (packName != null && Std.string(packName).trim().length > 0) title = Std.string(packName).trim();
       if (packDescription != null) description = Std.string(packDescription);
     }
-    final global:Bool = pack != null && Reflect.field(pack, 'isGlobal') == true;
+    final global:Bool = funkin.modding.psych.PsychDataConverter.runsGlobally(pack);
     return Json.stringify({
       title: title,
       description: description,

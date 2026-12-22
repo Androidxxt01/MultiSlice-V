@@ -230,7 +230,10 @@ class GameOverSubState extends MusicBeatSubState
 
   function createDeathCharacter(stageBf:BaseCharacter):Null<BaseCharacter>
   {
-    final name:Null<String> = deathCharacterName();
+    var name:Null<String> = deathCharacterName();
+    #if FEATURE_LUA
+    if (name == null && !stageBf.hasAnimation('firstDeath') && parentPlayState?.luaScripts?.hasPsychScripts() == true) name = 'bf';
+    #end
     if (name == null || name == stageBf.characterId) return null;
     final dead:Null<BaseCharacter> = funkin.modding.compat.CharacterDataParser.fetchCharacter(name);
     if (dead == null) return null;

@@ -422,9 +422,6 @@ typedef SaveDataMobileOptions =
   var touchCursor:Bool;
 
   var screenStyle:String;
-
-  @:optional
-  var tabletMode:Null<String>;
 }
 #end
 

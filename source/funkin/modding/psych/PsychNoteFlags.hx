@@ -24,7 +24,11 @@ class PsychNoteFlags
     'noteSplashBrt',
     'noteSplashData.texture',
     'noteSplashData.disabled',
-    'noteSplashData.a'
+    'noteSplashData.a',
+    'noteSplashData.r',
+    'noteSplashData.g',
+    'noteSplashData.b',
+    'noteSplashData.useRGBShader'
   ];
 
   static var flags:haxe.ds.ObjectMap<Dynamic, Map<String, Dynamic>> = new haxe.ds.ObjectMap();
@@ -43,7 +47,7 @@ class PsychNoteFlags
 
   public static function handles(field:String):Bool
   {
-    return FIELDS.contains(field);
+    return FIELDS.contains(field) || isExtra(field);
   }
 
   public static function set(note:Null<SongNoteData>, field:String, value:Dynamic):Void
@@ -77,6 +81,13 @@ class PsychNoteFlags
     if (note == null) return false;
     final entry:Null<Map<String, Dynamic>> = flags.get((note : Dynamic));
     return entry != null && entry.exists(field);
+  }
+
+  public static function remove(note:Null<SongNoteData>, field:String):Bool
+  {
+    if (note == null) return false;
+    final entry:Null<Map<String, Dynamic>> = flags.get((note : Dynamic));
+    return entry != null && entry.remove(field);
   }
 
   public static function bool(note:Null<SongNoteData>, field:String):Bool
@@ -176,6 +187,13 @@ class PsychNoteFlags
       case 'mult': shader != null ? shader.mult : 1.0;
       default: null;
     };
+  }
+
+  static final EXTRA_PREFIX:String = 'extraData.';
+
+  public static function isExtra(field:String):Bool
+  {
+    return StringTools.startsWith(field, EXTRA_PREFIX);
   }
 
   static function toColor(value:Dynamic):flixel.util.FlxColor

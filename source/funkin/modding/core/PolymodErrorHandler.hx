@@ -222,8 +222,8 @@ class PolymodErrorHandler
 
       case SCRIPT_PARSE_FAILED:
         // A syntax error when parsing a script.
-        trace(' ERROR '.error() + ' ' + error.message);
         if (isLooseScript(error.message)) return;
+        trace(' ERROR '.error() + ' ' + error.message);
         // Notify the user via popup.
         funkin.util.system.WindowUtil.showError('Script Parsing Error', error.message);
 

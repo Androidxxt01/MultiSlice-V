@@ -9,6 +9,7 @@ import flixel.text.FlxText;
 import flixel.util.FlxColor;
 import funkin.audio.FunkinSound;
 import funkin.graphics.FunkinSprite;
+import funkin.modding.psych.PsychNoteAccess;
 import funkin.play.PlayState;
 import funkin.play.PlayStatePlaylist;
 import funkin.play.character.BaseCharacter;
@@ -27,14 +28,15 @@ class PsychLuaFunctions
   {
     script.set('Function_Stop', LuaScript.FUNCTION_STOP);
     script.set('Function_Continue', LuaScript.FUNCTION_CONTINUE);
-    script.set('Function_StopLua', LuaScript.FUNCTION_STOP);
-    script.set('Function_StopAll', LuaScript.FUNCTION_STOP);
-    script.set('Function_StopHScript', LuaScript.FUNCTION_CONTINUE);
+    script.set('Function_StopLua', LuaScript.FUNCTION_STOP_LUA);
+    script.set('Function_StopAll', LuaScript.FUNCTION_STOP_ALL);
+    script.set('Function_StopHScript', LuaScript.FUNCTION_STOP_HSCRIPT);
     script.set('luaDebugMode', false);
     script.set('luaDeprecatedWarnings', true);
     script.set('psychVersion', PSYCH_VERSION);
-    script.set('buildTarget', MultiSlice.getPlatform());
-    script.set('currentModDirectory', '');
+    script.set('buildTarget', MultiSlice.getPlatform() == 'web' ? 'browser' : MultiSlice.getPlatform());
+    script.set('currentModDirectory', script.ownerMod ?? '');
+    script.set('modFolder', script.ownerMod);
 
     final chart = game.currentChart;
     final difficulties:Array<String> = game.currentSong?.listDifficulties(game.currentVariation) ?? [];
@@ -48,11 +50,24 @@ class PsychLuaFunctions
     script.set('loadedSongPath', game.currentSong?.id ?? '');
     script.set('chartPath', 'data/${game.currentSong?.id ?? ''}/${game.currentSong?.id ?? ''}.json');
     script.set('deaths', game.deathCounter);
+    script.set('noteSkin', 'Default');
+    script.set('splashSkin', 'Psych');
+    script.set('splashAlpha', Preferences.splashOpacity / 100);
     script.set('noteSkinPostfix', '');
     script.set('splashSkinPostfix', '');
-    script.set('weekRaw', 0);
-    script.set('week', '');
-    script.set('seenCutscene', false);
+    final week = weekOf(game.currentSong?.id);
+    script.set('weekRaw', week.index);
+    script.set('week', week.id);
+    if (script.isPsych)
+    {
+      final label:String = Reflect.field(funkin.modding.psych.PsychSong.of(game), 'difficultyName') ?? difficultyLabel(game.currentDifficulty);
+      final path:String = funkin.modding.psych.PsychDataConverter.formatSongPath(game.currentSong?.songName ?? '');
+      script.set('difficultyName', label);
+      script.set('difficultyNameTranslation', funkin.modding.psych.PsychBackend.PsychLanguage.getPhrase('difficulty_$label', label));
+      script.set('songPath', path);
+      script.set('loadedSongPath', path);
+    }
+    script.set('seenCutscene', LuaScriptManager.seenCutscene);
     script.set('hasVocals', game.vocals != null);
     script.set('scrollSpeed', chart?.scrollSpeed ?? 1.0);
     script.set('songLength', FlxG.sound.music?.length ?? 0.0);
@@ -91,6 +106,65 @@ class PsychLuaFunctions
     script.set('curDecStep', 0.0);
     updateScore(script);
     updatePositions(script, game);
+  }
+
+  static final keySettings:Map<String, Dynamic> = [];
+
+  public static function modSetting(modId:String, id:String):Dynamic
+  {
+    final value:Dynamic = MultiSlice.getModOption(modId, id, null);
+    var keys:Dynamic = keySettings.get(modId);
+    if (keys == null)
+    {
+      keys = {};
+      final raw:Dynamic = funkin.util.file.JsonUtil.parseLenient(MultiSlice.readModFile(modId, 'data/settings.json') ?? '[]');
+      if (Std.isOfType(raw, Array)) for (entry in (raw : Array<Dynamic>))
+      {
+        if (entry != null && (entry.type == 'keybind' || entry.type == 'key') && entry.save != null) Reflect.setField(keys, Std.string(entry.save), entry);
+      }
+      keySettings.set(modId, keys);
+    }
+    final key:Dynamic = Reflect.field(keys, id);
+    if (key == null || (value != null && !Std.isOfType(value, String))) return value;
+    return {keyboard: value ?? key.keyboard ?? 'NONE', gamepad: key.gamepad ?? 'NONE'};
+  }
+
+  static function difficultyLabel(id:String):String
+  {
+    return [for (word in id.split(' ')) word.length == 0 ? word : word.charAt(0).toUpperCase() + word.substr(1)].join(' ');
+  }
+
+  static function weekOf(songId:Null<String>):{id:String, index:Int}
+  {
+    if (songId == null) return {id: '', index: 0};
+    final levels = funkin.data.story.level.LevelRegistry.instance;
+    final ids:Array<String> = levels.listSortedLevelIds();
+    final campaign:Null<String> = PlayStatePlaylist.isStoryMode ? PlayStatePlaylist.campaignId : null;
+    if (campaign != null) return {id: campaign, index: Std.int(Math.max(0, ids.indexOf(campaign)))};
+    for (index => id in ids)
+    {
+      final level = levels.fetchEntry(id);
+      if (level != null && level.getSongs().contains(songId)) return {id: id, index: index};
+    }
+    return {id: '', index: 0};
+  }
+
+  public static function startVideo(manager:LuaScriptManager, name:String, midSong:Bool):Bool
+  {
+    final game:PlayState = manager.game;
+    final path = funkin.assets.Paths.videos(name);
+    #if FEATURE_VIDEO_PLAYBACK
+    if (path.exists())
+    {
+      funkin.modding.compat.VideoCutscene.play(path, midSong ? MIDSONG : (manager.ending ? ENDING : STARTING));
+      return true;
+    }
+    #end
+    LuaScriptManager.showMessage('Video not found: $name', FlxColor.RED);
+    if (midSong) return false;
+    if (manager.ending) game.endSong(true);
+    else if (game.startingSong && !game.isInCountdown) game.startCountdown();
+    return false;
   }
 
   public static function characterName(game:PlayState, slot:String):String
@@ -326,8 +400,6 @@ class PsychLuaFunctions
         texture: '',
         _note: note
       };
-      for (field in funkin.modding.psych.PsychNoteFlags.FIELDS)
-        if (funkin.modding.psych.PsychNoteFlags.has(note, field)) Reflect.setField(entry, field, funkin.modding.psych.PsychNoteFlags.get(note, field));
       entry.reloadNote = function(?prefix:String, ?skin:String, ?postfix:String):Void
       {
         funkin.modding.psych.PsychNoteSkin.apply(entry, skin != null && skin != '' ? skin : entry.texture);
@@ -406,6 +478,14 @@ class PsychLuaFunctions
     'CustomSubstate' => 'funkin.modding.lua.PsychCustomSubstate',
     'psychlua.CustomSubstate' => 'funkin.modding.lua.PsychCustomSubstate',
     'FlxAnimate' => 'animate.FlxAnimate',
+    'flxanimate.FlxAnimate' => 'animate.FlxAnimate',
+    'flxanimate.PsychFlxAnimate' => 'animate.FlxAnimate',
+    'CustomFlxColor' => 'flixel.util.FlxColor',
+    'psychlua.HScript.CustomFlxColor' => 'flixel.util.FlxColor',
+    'ErrorHandledRuntimeShader' => 'flixel.addons.display.FlxRuntimeShader',
+    'shaders.ErrorHandledShader.ErrorHandledRuntimeShader' => 'flixel.addons.display.FlxRuntimeShader',
+    'ModchartSprite' => 'funkin.graphics.FunkinSprite',
+    'psychlua.ModchartSprite' => 'funkin.graphics.FunkinSprite',
     'BGSprite' => 'funkin.modding.psych.PsychBGSprite',
     'objects.BGSprite' => 'funkin.modding.psych.PsychBGSprite',
     'funkin.objects.BGSprite' => 'funkin.modding.psych.PsychBGSprite',
@@ -520,43 +600,6 @@ class PsychLuaFunctions
     return result;
   }
 
-  public static function clientPrefs():Dynamic
-  {
-    return {
-      downScroll: Preferences.downscroll,
-      middleScroll: Preferences.middlescroll,
-      ghostTapping: Preferences.ghostTapping,
-      flashing: Preferences.flashingLights,
-      camZooms: Preferences.zoomCamera,
-      framerate: Preferences.framerate,
-      lowQuality: false,
-      shaders: true,
-      antialiasing: true,
-      globalAntialiasing: true,
-      noteSplashes: true,
-      splashAlpha: 0.6,
-      hideHud: false,
-      noteOffset: 0,
-      healthBarAlpha: 1.0,
-      timeBarType: 'Time Left',
-      scoreZoom: true,
-      noReset: false,
-      guitarHeroSustains: true,
-      comboStacking: true,
-      pauseMusic: 'Tea Time',
-      checkForUpdates: false,
-      ratingOffset: 0,
-      hitsoundVolume: 0,
-      noteSkin: 'Default',
-      splashSkin: 'Psych',
-      cacheOnGPU: false,
-      sickWindow: 45,
-      goodWindow: 90,
-      badWindow: 135,
-      safeFrames: 10
-    };
-  }
-
   static function characterJson(character:BaseCharacter):Dynamic
   {
     final manager:Null<LuaScriptManager> = LuaScriptManager.current;
@@ -581,8 +624,7 @@ class PsychLuaFunctions
     switch (field)
     {
       case 'healthColorArray' | 'cameraPosition' | 'positionArray' | 'singDuration' | 'healthIcon' | 'curCharacter' | 'isPlayer' | 'jsonScale'
-        | 'imageFile' | 'originalFlipX' | 'noAntialiasing' | 'idleSuffix' | 'danceIdle' | 'stunned' | 'specialAnim' | 'skipDance' | 'hasMissAnimations'
-        | 'vocalsFile':
+        | 'imageFile' | 'originalFlipX' | 'noAntialiasing' | 'hasMissAnimations' | 'vocalsFile':
       default:
         return NOT_FOUND;
     }
@@ -592,7 +634,8 @@ class PsychLuaFunctions
     {
       case 'healthColorArray': ([for (value in floatArray(rawField('healthbar_colors'), [161, 161, 161])) Std.int(value)] : Dynamic);
       case 'cameraPosition': floatArray(rawField('camera_position'), [character._data.cameraOffsets[0], character._data.cameraOffsets[1]]);
-      case 'positionArray': floatArray(rawField('position'), [0, 0]);
+      case 'positionArray': raw != null || character.psychShift == null || character.psychGroupShift == null ? floatArray(rawField('position'),
+          [0, 0]) : [character.psychShift.x - character.psychGroupShift.x, character.psychShift.y - character.psychGroupShift.y];
       case 'singDuration': LuaFunctions.toFloat(rawField('sing_duration'), 4);
       case 'healthIcon': rawField('healthicon') ?? character._data.healthIcon?.id ?? character.characterId;
       case 'curCharacter': character.characterId;
@@ -601,10 +644,6 @@ class PsychLuaFunctions
       case 'imageFile': rawField('image') ?? character._data.assetPath;
       case 'originalFlipX': rawField('flip_x') == true;
       case 'noAntialiasing': rawField('no_antialiasing') == true;
-      case 'idleSuffix': '';
-      case 'danceIdle': character.hasAnimation('danceLeft');
-      case 'specialAnim': character.specialAnim;
-      case 'stunned' | 'skipDance': false;
       case 'hasMissAnimations': character.hasAnimation('singLEFTmiss');
       case 'vocalsFile': rawField('vocals_file') ?? '';
       default: NOT_FOUND;
@@ -652,7 +691,6 @@ class PsychLuaFunctions
     ['luaSpriteMakeGraphic', 'makeGraphic'],
     ['setLuaSpriteCamera', 'setObjectCamera'],
     ['scaleLuaSprite', 'scaleObject'],
-    ['addAnimationByIndicesLoop', 'addAnimationByIndices'],
     ['objectPlayAnim', 'objectPlayAnimation']
   ];
 
@@ -661,6 +699,8 @@ class PsychLuaFunctions
     for (pair in DEPRECATED_ALIASES) script.aliasCallback(pair[0], pair[1]);
     final setProperty:Null<Array<Dynamic>->Dynamic> = script.getCallback('setProperty');
     final getProperty:Null<Array<Dynamic>->Dynamic> = script.getCallback('getProperty');
+    final byIndices:Null<Array<Dynamic>->Dynamic> = script.getCallback('addAnimationByIndices');
+    if (byIndices != null) script.addCallback('addAnimationByIndicesLoop', args -> byIndices([args[0], args[1], args[2], args[3], args[4], true]));
     if (setProperty != null) script.addCallback('setPropertyLuaSprite', args -> setProperty([Std.string(args[0]) + '.' + Std.string(args[1]), args[2]]));
     if (getProperty != null) script.addCallback('getPropertyLuaSprite', args -> getProperty([Std.string(args[0]) + '.' + Std.string(args[1])]));
   }
@@ -681,6 +721,18 @@ class PsychLuaFunctions
             overridesFor(manager).set(name, value);
             return true;
         }
+      case 'PlayState' | 'states.PlayState':
+        if (field == 'seenCutscene')
+        {
+          LuaScriptManager.seenCutscene = value == true;
+          return true;
+        }
+        if (field == 'SONG' && PsychClasses.chooseSong(value)) return true;
+        if (!StringTools.startsWith(field, 'SONG.')) return false;
+        LuaFunctions.setChain(funkin.modding.psych.PsychSong.of(manager.game), field.substr(5), value);
+        if (field == 'SONG.disableNoteRGB' && value == true) funkin.modding.psych.PsychNoteSkin.disableColors(manager.game);
+        if (field == 'SONG.arrowSkin' && value != null) funkin.modding.psych.PsychNoteSkin.apply(null, Std.string(value));
+        return true;
       default:
         return false;
     }
@@ -730,6 +782,10 @@ class PsychLuaFunctions
           case 'discordRPC': #if FEATURE_DISCORD_RPC Preferences.enabledDiscordRPC #else false #end;
           case 'fixedTimestep': false;
           case 'showFPS': #if FEATURE_DEBUG_DISPLAY Preferences.debugDisplay != funkin.ui.debug.FunkinDebugDisplay.DebugDisplayMode.Off #else false #end;
+          case 'opponentStrums': Preferences.opponentNotes;
+          case 'autoPause': Preferences.autoPause;
+          case 'comboOffset': [0, 0, 0, 0];
+          case 'loadingScreen': true;
           case 'arrowHSV': [for (i in 0...4) [0, 0, 0]];
           case 'arrowRGB' | 'arrowRGBPixel': [for (i in 0...4) [for (color in funkin.play.notes.NoteColors.psychPalette(i)) (color : Int)]];
           case 'language': (extension.language.Language.current : String);
@@ -749,6 +805,24 @@ class PsychLuaFunctions
           case 'SONG.disableNoteRGB': !funkin.play.notes.NoteColors.enabled || !funkin.play.notes.NoteColors.psychRGB;
           case 'SONG.speed': game.playerStrumline?.scrollSpeed ?? 1.0;
           case 'instance': game;
+          case 'deathCounter': game.deathCounter;
+          case 'seenCutscene': LuaScriptManager.seenCutscene;
+          case 'storyWeek': weekOf(game.currentSong?.id).index;
+          case 'campaignScore': PlayStatePlaylist.campaignScore;
+          case 'campaignMisses': 0;
+          case 'STRUM_X': 42;
+          case 'STRUM_X_MIDDLESCROLL': -278;
+          case 'daPixelZoom': 6;
+          case 'ratingStuff': [['You Suck!', 0.2], ['Shit', 0.4], ['Bad', 0.5], ['Bruh', 0.6], ['Meh', 0.69], ['Nice', 0.7], ['Good', 0.8], ['Great', 0.9], ['Sick!', 1], ['Perfect!!', 1]];
+          case 'uiPrefix' | 'uiPostfix':
+            final ui:Dynamic = emulatedClassProperty(manager, className, 'stageUI');
+            final part:String = ui == null || ui == 'normal' ? '' : Std.string(ui).split('-pixel')[0].trim();
+            field == 'uiPrefix' ? part : (part == 'pixel' || emulatedClassProperty(manager, className, 'isPixelStage') == true ? '-pixel' : '');
+          case 'isPixelStage' | 'stageUI':
+            final stage:Dynamic = stageFile(manager);
+            final pixel:Bool = funkin.modding.psych.PsychDataConverter.isPixelStage(stage) || game.getNoteStyle('player') == 'pixel';
+            field == 'isPixelStage' ? pixel : (Reflect.field(stage, 'stageUI') ?? (pixel ? 'pixel' : 'normal'));
+          case _ if (StringTools.startsWith(field, 'SONG')): LuaFunctions.getChain(funkin.modding.psych.PsychSong.of(game), field.substr(4));
           default:
             final value:Dynamic = resolveAlias(manager, field);
             value != NOT_FOUND ? value : LuaFunctions.getChain(game, field);
@@ -814,7 +888,14 @@ class PsychLuaFunctions
       case 'camZooming': Preferences.zoomCamera && game.camZooming;
       case 'isPixelStage': Reflect.field(stageFile(manager), 'isPixelStage') == true;
       case 'stageData': stageFile(manager);
-      default: NOT_FOUND;
+      case 'SONG': funkin.modding.psych.PsychSong.of(game);
+      case 'curSection': Std.int(Math.max(0, @:privateAccess manager.currentSection));
+      case 'curDecStep': Conductor.instance.currentStepTime;
+      case 'curDecBeat': Conductor.instance.currentBeatTime;
+      case 'seenCutscene': LuaScriptManager.seenCutscene;
+      case 'endingSong': manager.ending;
+      case 'dialogueCount': manager.dialogueCount;
+      default: manager.psychState.get(name);
     };
   }
 
@@ -859,16 +940,16 @@ class PsychLuaFunctions
         game.isInCutscene = value == true;
       case 'showRating':
         if (game.comboPopUps != null) game.comboPopUps.showRating = value != false;
-        MultiSlice.setGlobal('lua:showRating', value != false);
+        manager.psychState.set(name, value != false);
       case 'showComboNum' | 'showCombo':
         if (game.comboPopUps != null) game.comboPopUps.showComboNum = value != false;
-        MultiSlice.setGlobal('lua:$name', value != false);
+        manager.psychState.set(name, value != false);
       case 'songSpeed':
         final speed:Float = LuaFunctions.toFloat(value, 1);
         if (game.playerStrumline != null) game.playerStrumline.scrollSpeed = speed;
         if (game.opponentStrumline != null) game.opponentStrumline.scrollSpeed = speed;
       default:
-        return false;
+        return manager.psychState.set(name, value);
     }
     return true;
   }
@@ -985,47 +1066,10 @@ class PsychLuaFunctions
     return null;
   }
 
-  static function noteDataOf(item:Dynamic):Null<funkin.data.song.SongData.SongNoteData>
+  static function noteField(note:Dynamic, field:String):Dynamic
   {
-    if (item == null) return null;
-    if (Std.isOfType(item, NoteSprite)) return (cast item : NoteSprite).noteData;
-    if (Reflect.hasField(item, '_note')) return Reflect.field(item, '_note');
-    return null;
-  }
-
-  static function noteField(note:NoteSprite, field:String):Dynamic
-  {
-    if (funkin.modding.psych.PsychNoteFlags.handles(field))
-    {
-      if (funkin.modding.psych.PsychNoteFlags.has(note.noteData, field)) return funkin.modding.psych.PsychNoteFlags.get(note.noteData, field);
-      return switch (field)
-      {
-        case 'gfNote': funkin.modding.psych.PsychNoteFlags.isGfNote(note.noteData);
-        case 'noAnimation': funkin.modding.psych.PsychNoteFlags.noAnimation(note.noteData);
-        case 'animSuffix': funkin.modding.psych.PsychNoteFlags.suffix(note.noteData) == '' ? '' : '-' + funkin.modding.psych.PsychNoteFlags.suffix(note.noteData);
-        case 'multAlpha': 1;
-        case 'hitHealth': 0.023;
-        case 'multSpeed': 1.0;
-        case 'missHealth': 0.0475;
-        case 'noteSplashTexture' | 'noteSplashData.texture': '';
-        case 'noteSplashData.a': 0.6;
-        case 'noteSplashHue' | 'noteSplashSat' | 'noteSplashBrt': 0;
-        default: false;
-      };
-    }
-    return switch (field)
-    {
-      case 'strumTime': note.strumTime;
-      case 'noteData': note.noteData?.getDirection() ?? 0;
-      case 'mustPress': note.noteData?.getMustHitNote() ?? false;
-      case 'noteType': note.kind ?? '';
-      case 'isSustainNote': false;
-      case 'sustainLength': note.noteData?.length ?? 0;
-      case 'wasGoodHit' | 'hitByOpponent': note.hasBeenHit;
-      case 'canBeHit': note.mayHit;
-      case 'tooLate': note.handledMiss;
-      default: LuaFunctions.getChain(note, field);
-    };
+    final value:Dynamic = PsychNoteAccess.get(note, field);
+    return value == PsychNoteAccess.NOT_FOUND ? LuaFunctions.getChain(note, field) : value;
   }
 
   public static function register(script:LuaScript, manager:LuaScriptManager):Void
@@ -1038,8 +1082,7 @@ class PsychLuaFunctions
       final item:Dynamic = groupItem(game, Std.string(args[0]), Std.int(LuaFunctions.toFloat(args[1])));
       if (item == null) return null;
       final field:String = Std.string(args[2]);
-      if (funkin.modding.psych.PsychNoteFlags.isRgbField(field) && noteDataOf(item) != null) return funkin.modding.psych.PsychNoteFlags.getRgb(noteDataOf(item), field);
-      if (Std.isOfType(item, NoteSprite)) return noteField(item, field);
+      if (PsychNoteAccess.isNote(item)) return noteField(item, field);
       if (field == 'downScroll' && Std.isOfType(item, funkin.play.notes.StrumlineNote))
         return ((cast item : funkin.play.notes.StrumlineNote).isPlayer ? game.playerStrumline : game.opponentStrumline)?.isDownscroll ?? Preferences.downscroll;
       return LuaFunctions.getChain(item, field);
@@ -1047,51 +1090,35 @@ class PsychLuaFunctions
     script.addCallback('setPropertyFromGroup', function(args:Array<Dynamic>):Dynamic
     {
       final item:Dynamic = groupItem(game, Std.string(args[0]), Std.int(LuaFunctions.toFloat(args[1])));
-      if (item == null) return null;
+      final value:Dynamic = args[5] == true || Std.isOfType(args[3], String) ? resolveInstances(manager, args[3]) : args[3];
+      if (item == null) return value;
       final field:String = Std.string(args[2]);
-      switch (field)
+      if (field == 'noteSplashData.useRGB' && value == false) funkin.modding.psych.PsychNoteSkin.disableColors(game);
+      if (PsychNoteAccess.isNote(item))
       {
-        case 'texture':
-          if (Std.isOfType(item, NoteSprite) || Std.isOfType(item, funkin.play.notes.StrumlineNote)) Reflect.setProperty(item, 'texture', args[3] == null ? '' : Std.string(args[3]));
-          else
-          {
-            Reflect.setField(item, 'texture', args[3] == null ? '' : Std.string(args[3]));
-            funkin.modding.psych.PsychNoteSkin.apply(item, Reflect.field(item, 'texture'));
-          }
-        case 'downScroll' if (Std.isOfType(item, funkin.play.notes.StrumlineNote)):
-          final strumline:Null<funkin.play.notes.Strumline> = (cast item : funkin.play.notes.StrumlineNote).isPlayer ? game.playerStrumline : game.opponentStrumline;
-          strumline?.setDownscroll(args[3] == true);
-        case 'noteSplashData.useRGB':
-          if (args[3] == false) funkin.modding.psych.PsychNoteSkin.disableColors(game);
-        case _ if (funkin.modding.psych.PsychNoteFlags.isRgbField(field)):
-          if (Std.isOfType(item, funkin.play.notes.StrumlineNote))
-          {
-            if (field == 'rgbShader.enabled' && args[3] == false) (cast item : funkin.play.notes.StrumlineNote).shader = null;
-          }
-          else if (noteDataOf(item) != null)
-          {
-            final shader = funkin.modding.psych.PsychNoteFlags.setRgb(noteDataOf(item), field, args[3]);
-            if (Std.isOfType(item, NoteSprite))
-            {
-              final note:NoteSprite = cast item;
-              note.shader = funkin.modding.psych.PsychNoteFlags.rgbDisabled(note.noteData) ? null : shader ?? note.shader;
-              if (note.holdNoteSprite != null) note.holdNoteSprite.shader = funkin.modding.psych.PsychNoteFlags.rgbDisabled(note.noteData) ? funkin.play.notes.Strumline.NO_COLOR_SHADER : shader;
-            }
-          }
-        case _ if (funkin.modding.psych.PsychNoteFlags.handles(field) && noteDataOf(item) != null):
-          funkin.modding.psych.PsychNoteFlags.set(noteDataOf(item), field, args[3]);
-          if (!Std.isOfType(item, NoteSprite)) Reflect.setField(item, field, args[3]);
-          else if (field == 'multAlpha') (cast item : NoteSprite).alpha = LuaFunctions.toFloat(args[3], 1);
-          else if (field == 'multSpeed')
-          {
-            final note:NoteSprite = cast item;
-            note.speedMultiplier = funkin.modding.psych.PsychNoteRules.speed(note.noteData);
-            if (note.holdNoteSprite != null) note.holdNoteSprite.speedMultiplier = note.speedMultiplier;
-          }
-        default:
-          LuaFunctions.setChain(item, field, args[3]);
+        if (!PsychNoteAccess.set(item, field, value)) LuaFunctions.setChain(item, field, value);
+        return value;
       }
-      return null;
+      if (Std.isOfType(item, funkin.play.notes.StrumlineNote))
+      {
+        final strum:funkin.play.notes.StrumlineNote = cast item;
+        switch (field)
+        {
+          case 'texture':
+            Reflect.setProperty(strum, 'texture', value == null ? '' : Std.string(value));
+            return value;
+          case 'downScroll':
+            (strum.isPlayer ? game.playerStrumline : game.opponentStrumline)?.setDownscroll(value == true);
+            return value;
+          case 'useRGBShader' | 'rgbShader.enabled':
+            if (value == false) strum.shader = null;
+            return value;
+          default:
+            if (funkin.modding.psych.PsychNoteFlags.isRgbField(field)) return value;
+        }
+      }
+      LuaFunctions.setChain(item, field, value);
+      return value;
     });
 
     script.addCallback('setHealth', function(args:Array<Dynamic>):Dynamic
@@ -1138,11 +1165,6 @@ class PsychLuaFunctions
       return null;
     });
     script.addCallback('getHits', _ -> Highscore.tallies.totalNotesHit);
-    script.addCallback('setRatingPercent', function(args:Array<Dynamic>):Dynamic
-    {
-      manager.setAll('rating', LuaFunctions.toFloat(args[0], 0));
-      return null;
-    });
     script.addCallback('setRatingName', function(args:Array<Dynamic>):Dynamic
     {
       manager.setAll('ratingName', Std.string(args[0]));
@@ -1271,32 +1293,6 @@ class PsychLuaFunctions
       final target:Dynamic = LuaFunctions.getPath(manager, Std.string(args[0]));
       return Std.isOfType(target, flixel.text.FlxBitmapText) ? (cast target : flixel.text.FlxBitmapText).text : '';
     });
-    script.addCallback('setTextFont', function(args:Array<Dynamic>):Dynamic
-    {
-      final text:Null<FlxText> = LuaFunctions.textOf(manager, args[0]);
-      if (text != null) text.font = funkin.assets.Paths.font('fonts/${Std.string(args[1])}', '', false);
-      return null;
-    });
-    script.addCallback('setTextBorder', function(args:Array<Dynamic>):Dynamic
-    {
-      final text:Null<FlxText> = LuaFunctions.textOf(manager, args[0]);
-      if (text == null) return null;
-      final size:Float = LuaFunctions.toFloat(args[1], 1);
-      text.setBorderStyle(size > 0 ? OUTLINE : NONE, LuaFunctions.parseColor(args[2], FlxColor.BLACK), size);
-      return null;
-    });
-    script.addCallback('setTextWidth', function(args:Array<Dynamic>):Dynamic
-    {
-      final text:Null<FlxText> = LuaFunctions.textOf(manager, args[0]);
-      if (text != null) text.fieldWidth = LuaFunctions.toFloat(args[1], text.fieldWidth);
-      return null;
-    });
-    script.addCallback('setTextItalic', function(args:Array<Dynamic>):Dynamic
-    {
-      final text:Null<FlxText> = LuaFunctions.textOf(manager, args[0]);
-      if (text != null) text.italic = args[1] == true;
-      return null;
-    });
 
     script.addCallback('mouseClicked', args -> mouseState(args[0], 0));
     script.addCallback('mousePressed', args -> mouseState(args[0], 1));
@@ -1304,16 +1300,6 @@ class PsychLuaFunctions
     script.addCallback('getMouseX', args -> FlxG.mouse.getViewPosition(manager.getCamera(args[0])).x);
     script.addCallback('getMouseY', args -> FlxG.mouse.getViewPosition(manager.getCamera(args[0])).y);
 
-    script.addCallback('addOffset', function(args:Array<Dynamic>):Dynamic
-    {
-      final target:Dynamic = LuaFunctions.getPath(manager, Std.string(args[0]));
-      if (Std.isOfType(target, funkin.play.stage.Bopper))
-      {
-        (cast target : funkin.play.stage.Bopper).setAnimationOffsets(Std.string(args[1]), LuaFunctions.toFloat(args[2]), LuaFunctions.toFloat(args[3]));
-        return true;
-      }
-      return false;
-    });
     script.addCallback('getCharacterX', args -> LuaFunctions.getCharacter(game, Std.string(args[0]))?.x ?? 0.0);
     script.addCallback('getCharacterY', args -> LuaFunctions.getCharacter(game, Std.string(args[0]))?.y ?? 0.0);
     script.addCallback('setCharacterX', function(args:Array<Dynamic>):Dynamic
@@ -1328,15 +1314,6 @@ class PsychLuaFunctions
       if (character != null) character.y = LuaFunctions.toFloat(args[1], character.y);
       return null;
     });
-    script.addCallback('objectPlayAnimation', function(args:Array<Dynamic>):Dynamic
-    {
-      final target:Dynamic = LuaFunctions.getPath(manager, Std.string(args[0]));
-      final anim:String = Std.string(args[1]);
-      if (Std.isOfType(target, funkin.play.stage.Bopper)) (cast target : funkin.play.stage.Bopper).playAnimation(anim, args[2] == true);
-      else if (Std.isOfType(target, FlxSprite))
-        (cast target : FlxSprite).animation.playIfExists(anim, args[2] == true, false, Std.int(LuaFunctions.toFloat(args[3], 0)));
-      return null;
-    });
     script.addCallback('loadGraphic', function(args:Array<Dynamic>):Dynamic
     {
       final sprite:Null<FlxSprite> = LuaFunctions.getObject(manager, Std.string(args[0]));
@@ -1347,33 +1324,14 @@ class PsychLuaFunctions
       sprite.loadGraphic(funkin.assets.Assets.getFlxGraphic(path), width > 0 || height > 0, width, height);
       return true;
     });
-    script.addCallback('loadFrames', function(args:Array<Dynamic>):Dynamic
-    {
-      final sprite:Null<FlxSprite> = LuaFunctions.getObject(manager, Std.string(args[0]));
-      if (sprite == null || !Std.isOfType(sprite, FunkinSprite)) return false;
-      (cast sprite : FunkinSprite).loadSparrow(LuaFunctions.imageKey(Std.string(args[1]), script.ownerMod));
-      return true;
-    });
 
-    script.addCallback('startTween', function(args:Array<Dynamic>):Dynamic
+    script.addCallback('getModSetting', function(args:Array<Dynamic>):Dynamic
     {
-      final target:Dynamic = LuaFunctions.getPath(manager, Std.string(args[1]));
-      final options:Dynamic = args[4];
-      final ease:Dynamic = options == null ? 'linear' : Reflect.field(options, 'ease') ?? 'linear';
-      return LuaFunctions.startTween(manager, Std.string(args[0]), target, args[2], LuaFunctions.toFloat(args[3], 1), ease);
+      final modId:String = args[1] == null || Std.string(args[1]) == '' ? (script.ownerMod ?? '') : Std.string(args[1]);
+      final value:Dynamic = modSetting(modId, Std.string(args[0]));
+      if (value == null) script.reportError('getModSetting: "${args[0]}" could not be found inside $modId\'s settings!');
+      return value;
     });
-    script.addCallback('setOnLuas', function(args:Array<Dynamic>):Dynamic
-    {
-      manager.setAll(Std.string(args[0]), args[1]);
-      return null;
-    });
-    script.addCallback('setOnScripts', function(args:Array<Dynamic>):Dynamic
-    {
-      manager.setAll(Std.string(args[0]), args[1]);
-      return null;
-    });
-    script.addCallback('callOnScripts', args -> manager.callAll(Std.string(args[0]), Std.isOfType(args[1], Array) ? args[1] : []));
-    script.addCallback('getModSetting', args -> MultiSlice.getModOption(args[1] == null || Std.string(args[1]) == '' ? (script.ownerMod ?? '') : Std.string(args[1]), Std.string(args[0]), null));
     script.addCallback('setHealthBarColors', function(args:Array<Dynamic>):Dynamic
     {
       game.setHealthBarColors(args[0] == null ? null : LuaFunctions.parseColor(args[0], FlxColor.RED),
@@ -1385,17 +1343,6 @@ class PsychLuaFunctions
     script.addCallback('stringEndsWith', args -> Std.string(args[0]).endsWith(Std.string(args[1])));
     script.addCallback('stringSplit', args -> Std.string(args[0]).split(Std.string(args[1])));
     script.addCallback('stringTrim', args -> Std.string(args[0]).trim());
-    script.addCallback('checkFileExists', args -> openfl.utils.Assets.exists('assets/' + Std.string(args[0]))
-      || openfl.utils.Assets.exists(Std.string(args[0])));
-    script.addCallback('getTextFromFile', function(args:Array<Dynamic>):Dynamic
-    {
-      final path:String = Std.string(args[0]);
-      for (candidate in ['assets/$path', path])
-      {
-        if (openfl.utils.Assets.exists(candidate)) return openfl.utils.Assets.getText(candidate);
-      }
-      return null;
-    });
     var hscript:Null<PsychHScript> = null;
     final getHScript = () ->
     {
@@ -1425,34 +1372,6 @@ class PsychLuaFunctions
       return args[1] == null ? '$INSTANCE_PREFIX::$name' : '$INSTANCE_PREFIX::$name::${Std.string(args[1])}';
     });
 
-    script.addCallback('playSound', function(args:Array<Dynamic>):Dynamic
-    {
-      final key:String = Std.string(args[0]);
-      final volume:Float = LuaFunctions.toFloat(args[1], 1);
-      final tag:String = args[2] == null ? '' : Std.string(args[2]);
-      final path = funkin.assets.Paths.sound(key);
-      if (tag.length == 0)
-      {
-        FunkinSound.playOnce(path.toString(), volume);
-        return null;
-      }
-      stopSound(manager, tag);
-      final sound:Null<FunkinSound> = FunkinSound.load(path.toFlxSoundAsset(), volume, args[3] == true, true, true, false, null, () ->
-      {
-        manager.sounds.remove(tag);
-        manager.callAll('onSoundFinished', [tag]);
-      });
-      if (sound != null) manager.sounds.set(tag, sound);
-      return tag;
-    });
-    script.addCallback('stopSound', function(args:Array<Dynamic>):Dynamic
-    {
-      final tag:String = args[0] == null ? '' : Std.string(args[0]);
-      if (tag.length == 0) FlxG.sound.music?.stop();
-      else
-        stopSound(manager, tag);
-      return null;
-    });
     script.addCallback('pauseSound', function(args:Array<Dynamic>):Dynamic
     {
       soundOf(manager, args[0])?.pause();
@@ -1463,7 +1382,6 @@ class PsychLuaFunctions
       soundOf(manager, args[0])?.resume();
       return null;
     });
-    script.addCallback('luaSoundExists', args -> manager.sounds.exists(Std.string(args[0])));
     script.addCallback('setSoundVolume', function(args:Array<Dynamic>):Dynamic
     {
       final sound = soundOf(manager, args[1]);
@@ -1504,7 +1422,7 @@ class PsychLuaFunctions
   {
     final name:String = tag == null ? '' : Std.string(tag);
     if (name.length == 0) return FlxG.sound.music;
-    return manager.sounds.get(name);
+    return manager.sounds.get(LuaScriptManager.tagKey(name, 'sound_'));
   }
 
   static function stopSound(manager:LuaScriptManager, tag:String):Void

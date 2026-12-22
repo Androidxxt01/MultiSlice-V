@@ -162,7 +162,7 @@ class PsychHud
   public var scoreTxt(default, null):FlxText;
   public var songPercent:Float = 0;
 
-  var botplaySine:Float = 0;
+  public var botplaySine:Float = 0;
 
   public function new(game:PlayState)
   {
@@ -198,6 +198,10 @@ class PsychHud
       object.zIndex = 803;
       game.add(object);
     }
+    for (icon in [game.iconP1, game.iconP2]) if (icon != null && icon.zIndex >= scoreTxt.zIndex) scoreTxt.zIndex = icon.zIndex + 1;
+    game.refresh();
+    timeBar.alpha = 0;
+    timeTxt.alpha = 0;
     game.scoreTextLocked = true;
     game.hideScoreText = true;
     @:privateAccess game.scoreText.visible = false;
@@ -228,13 +232,7 @@ class PsychHud
 
   public function update(elapsed:Float):Void
   {
-    final music = FlxG.sound.music;
-    final length:Float = music != null && music.length > 0 ? music.length : 1;
-    final position:Float = Math.max(0, funkin.Conductor.instance.songPosition);
-    songPercent = Math.min(1, position / length);
-    final seconds:Float = timeBarType == 'Time Elapsed' ? position / 1000 : Math.max(0, (length - position) / 1000);
-    if (timeBarType == 'Song Name') timeTxt.text = game.currentSong?.songName ?? '';
-    else if (timeBarType != 'Disabled') timeTxt.text = FlxStringUtil.formatTime(Math.floor(seconds), false);
+    if (shouldUpdateTime == null || shouldUpdateTime()) updateTime();
 
     botplayTxt.visible = game.isBotPlayMode;
     if (botplayTxt.visible)
@@ -242,6 +240,35 @@ class PsychHud
       botplaySine += 180 * elapsed;
       botplayTxt.alpha = 1 - Math.sin((Math.PI * botplaySine) / 180);
     }
+  }
+
+  public var shouldUpdateTime:Null<Void->Bool> = null;
+
+  public var songLength:Null<Void->Float> = null;
+
+  public function songStarted():Void
+  {
+    playing = true;
+    for (object in ([timeBar, timeTxt] : Array<flixel.FlxSprite>)) flixel.tweens.FlxTween.tween(object, {alpha: 1}, 0.5, {ease: flixel.tweens.FlxEase.circOut});
+  }
+
+  var playing:Bool = false;
+
+  function updateTime():Void
+  {
+    if (!playing)
+    {
+      songPercent = 0;
+      timeTxt.text = timeBarType == 'Song Name' ? (game.currentSong?.songName ?? '') : '';
+      return;
+    }
+    final wanted:Float = songLength == null ? 0 : songLength();
+    final length:Float = wanted > 0 ? wanted : 1;
+    final position:Float = Math.max(0, funkin.Conductor.instance.songPosition);
+    songPercent = Math.min(1, position / length);
+    final seconds:Float = timeBarType == 'Time Elapsed' ? position / 1000 : Math.max(0, (length - position) / 1000);
+    if (timeBarType == 'Song Name') timeTxt.text = game.currentSong?.songName ?? '';
+    else if (timeBarType != 'Disabled') timeTxt.text = FlxStringUtil.formatTime(Math.floor(seconds), false);
   }
 
   public function destroy():Void

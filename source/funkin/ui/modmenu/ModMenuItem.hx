@@ -315,23 +315,25 @@ class ModMenuItem extends FunkinSpriteGroup
     #if sys
     final key:String = 'mod-icon:${mod.id}:${mod.icon.length}';
     final cached:Null<flixel.graphics.FlxGraphic> = funkin.assets.cache.FunkinBitmapFrontend.instance.exists(key) ? funkin.assets.cache.FunkinBitmapFrontend.instance.get(key) : null;
+    final sheetRate:Float = iconSheetRate(mod);
     if (cached != null && !cached.isDestroyed && isUsable(cached.bitmap))
     {
-      modIcon.loadGraphic(cached);
+      showIconGraphic(cached, sheetRate);
       onIconLoaded();
       return true;
     }
 
     final image:Null<lime.graphics.Image> = lime.graphics.Image.fromBytes(mod.icon);
     if (image == null || image.buffer == null || image.width <= 0 || image.height <= 0) return false;
-    while (image.width > MAX_ICON_PIXELS || image.height > MAX_ICON_PIXELS)
+    final isSheet:Bool = sheetRate > 0 && isIconSheet(image.width, image.height);
+    while (!isSheet && (image.width > MAX_ICON_PIXELS || image.height > MAX_ICON_PIXELS))
     {
       final scale:Float = Math.max(0.5, MAX_ICON_PIXELS / Math.max(image.width, image.height));
       image.resize(Std.int(Math.max(1, Math.floor(image.width * scale))), Std.int(Math.max(1, Math.floor(image.height * scale))));
     }
     final bitmap:Null<openfl.display.BitmapData> = openfl.display.BitmapData.fromImage(image);
     if (!isUsable(bitmap)) return false;
-    modIcon.loadGraphic(funkin.assets.cache.FunkinAssetCache.instance.permaCacheFlxGraphic(key, bitmap));
+    showIconGraphic(funkin.assets.cache.FunkinAssetCache.instance.permaCacheFlxGraphic(key, bitmap), sheetRate);
     onIconLoaded();
     return true;
     #else
@@ -347,6 +349,34 @@ class ModMenuItem extends FunkinSpriteGroup
       });
     return true;
     #end
+  }
+
+  static inline final ICON_SHEET_FRAME:Int = 150;
+
+  static function isIconSheet(width:Int, height:Int):Bool
+  {
+    return width % ICON_SHEET_FRAME == 0 && height % ICON_SHEET_FRAME == 0 && (width > ICON_SHEET_FRAME || height > ICON_SHEET_FRAME) && width <= 4096 && height <= 4096;
+  }
+
+  static function iconSheetRate(mod:ModMetadata):Float
+  {
+    final source:Null<String> = funkin.modding.MultiSlice.readModFile(mod.id, 'pack.json');
+    if (source == null) return 0;
+    final pack:Dynamic = funkin.util.file.JsonUtil.parseLenient(source);
+    return pack == null ? 0 : Math.max(1, funkin.modding.psych.PsychChartConverter.floatField(pack, 'iconFramerate', 10));
+  }
+
+  function showIconGraphic(graphic:Null<flixel.graphics.FlxGraphic>, sheetRate:Float):Void
+  {
+    if (graphic == null) return;
+    if (sheetRate <= 0 || !isIconSheet(graphic.width, graphic.height))
+    {
+      modIcon.loadGraphic(graphic);
+      return;
+    }
+    modIcon.loadGraphic(graphic, true, ICON_SHEET_FRAME, ICON_SHEET_FRAME);
+    modIcon.animation.add('icon', [for (i in 0...modIcon.numFrames) i], sheetRate);
+    modIcon.animation.play('icon');
   }
 
   static function isUsable(bitmap:Null<openfl.display.BitmapData>):Bool

@@ -95,7 +95,7 @@ class BaseCharacter extends Bopper implements IRegistryEntry<CharacterData>
   /**
    * The amount of time, in seconds, that the character's singing animations should last for.
    */
-  public final singTimeSteps:Float;
+  public var singTimeSteps:Float;
 
   /**
    * When set to true, the next animation to play will temporarily force the character's vocals to play.

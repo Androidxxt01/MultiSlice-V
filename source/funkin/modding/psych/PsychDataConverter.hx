@@ -301,6 +301,60 @@ class PsychDataConverter
     return prop;
   }
 
+  static final MENU_CHARACTERS:Map<String, {asset:String, offsets:Array<Float>}> = [
+    'dad' => {asset: 'dad', offsets: [100, 60]},
+    'bf' => {asset: 'bf', offsets: [150, 80]},
+    'gf' => {asset: 'gf', offsets: [200, 80]},
+    'spooky' => {asset: 'spooky', offsets: [170, 110]},
+    'pico' => {asset: 'pico', offsets: [150, 100]},
+    'mom' => {asset: 'mom', offsets: [170, 60]},
+    'parents-christmas' => {asset: 'parents-xmas', offsets: [100, 60]},
+    'senpai' => {asset: 'senpai', offsets: [150, 100]},
+    'tankman' => {asset: 'tankman', offsets: [170, 80]},
+    'darnell' => {asset: 'darnell', offsets: [150, 80]},
+    'nene' => {asset: 'nene', offsets: [170, 80]}
+  ];
+
+  static function menuCharacter(id:String, index:Int, ?read:String->Dynamic):Dynamic
+  {
+    final raw:Dynamic = id.length == 0 || read == null ? null : read(id);
+    if (raw != null)
+    {
+      final position:Array<Float> = floats(Reflect.field(raw, 'position'), [0, 0]);
+      final idle:String = PsychChartConverter.stringField(raw, 'idle_anim', 'idle');
+      final confirm:String = PsychChartConverter.stringField(raw, 'confirm_anim', '');
+      final animations:Array<Dynamic> = [{name: 'idle', prefix: idle, frameRate: 24, looped: true}];
+      if (confirm.length > 0 && confirm != idle) animations.push({name: 'confirm', prefix: confirm, frameRate: 24});
+      return {
+        assetPath: 'menucharacters/' + PsychChartConverter.stringField(raw, 'image', id),
+        scale: toFloat(Reflect.field(raw, 'scale'), 1),
+        offsets: [170 - position[0], 70 - position[1]],
+        flipX: Reflect.field(raw, 'flipX') == true,
+        isPixel: Reflect.field(raw, 'antialiasing') == false,
+        animations: animations
+      };
+    }
+    final known = MENU_CHARACTERS.get(id);
+    if (known == null) return {assetPath: 'ui/story-mode/props/bf', alpha: 0, animations: []};
+    final base:String = 'ui/story-mode/props/${known.asset}';
+    if (id == 'gf')
+    {
+      return {
+        assetPath: base,
+        offsets: known.offsets,
+        animations: [
+          {name: 'danceLeft', prefix: 'idle0', frameIndices: [30].concat([for (i in 0...15) i])},
+          {name: 'danceRight', prefix: 'idle0', frameIndices: [for (i in 15...30) i]}
+        ]
+      };
+    }
+    return {
+      assetPath: base,
+      offsets: known.offsets,
+      animations: [{name: 'idle', prefix: 'idle0', frameRate: 24}, {name: 'confirm', prefix: 'confirm0', frameRate: 24}]
+    };
+  }
+
   static function normalizeColor(value:String):String
   {
     var text:String = value.trim();
@@ -310,7 +364,7 @@ class PsychDataConverter
     return text.toUpperCase();
   }
 
-  public static function level(id:String, raw:Dynamic):Null<String>
+  public static function level(id:String, raw:Dynamic, ?readCharacter:String->Dynamic):Null<String>
   {
     if (raw == null) return null;
     final songs:Array<String> = [];
@@ -336,14 +390,39 @@ class PsychDataConverter
       songs: songs,
       background: background.length > 0 ? 'menubackgrounds/menu_$background' : '#F9CF51'
     };
+    final before:String = PsychChartConverter.stringField(raw, 'weekBefore', '').trim();
+    if (before.length > 0 && Reflect.field(raw, 'startUnlocked') == false)
+    {
+      Reflect.setField(result, 'unlockAfter', before);
+      if (Reflect.field(raw, 'hiddenUntilUnlocked') == true) Reflect.setField(result, 'hiddenUntilUnlocked', true);
+    }
+    final characters:Dynamic = Reflect.field(raw, 'weekCharacters');
+    if (Std.isOfType(characters, Array))
+      Reflect.setField(result, 'props', [for (i in 0...3) menuCharacter(Std.string((characters : Array<Dynamic>)[i] ?? ''), i, readCharacter)]);
     return Json.stringify(result, null, '  ');
   }
 
+  public static function isPsychOwner(modId:Null<String>):Bool
+  {
+    #if sys
+    return modId != null && PsychModConverter.mods.exists(modId);
+    #else
+    return false;
+    #end
+  }
+
+  public static function runsGlobally(pack:Dynamic):Bool
+  {
+    return pack != null && (Reflect.field(pack, 'runsGlobally') == true || Reflect.field(pack, 'isGlobal') == true);
+  }
+
+  static final PATH_DASHES:EReg = ~/[~&\\;:<>#\s]/g;
+
+  static final PATH_HIDDEN:EReg = ~/[.,'"%?!]/g;
+
   public static function formatSongPath(name:String):String
   {
-    final invalid:EReg = ~/[~&\\;:<>#]/g;
-    final spaces:EReg = ~/[ ]+/g;
-    return invalid.replace(spaces.replace(name, '-'), '').toLowerCase();
+    return PATH_HIDDEN.replace(PATH_DASHES.replace(name.trim(), '-'), '').toLowerCase();
   }
 
   public static function floats(value:Dynamic, fallback:Array<Float>):Array<Float>

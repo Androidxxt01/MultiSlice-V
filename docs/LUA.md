@@ -250,9 +250,40 @@ local colors = require('libs.colors')
 
 `require('libs.colors')` looks for `libs/colors.lua` (or `libs/colors/init.lua`) next to the script, then in `scripts/`, the mod root and `data/scripts/`.
 
+## Tables and classes
+
+These work on the `table`, `string` and `math` libraries of every `.lua` script:
+
+| Function | What it does |
+| --- | --- |
+| `table.map(t, fn)`, `table.filter(t, fn)`, `table.reduce(t, fn, start)`, `table.each(t, fn)` | Go through a table with a function |
+| `table.copy(t)`, `table.deepcopy(t)`, `table.merge(t, ...)` | Copy and join tables |
+| `table.contains(t, value)`, `table.indexOf(t, value)`, `table.count(t)`, `table.isEmpty(t)` | Look inside a table |
+| `table.reverse(t)`, `table.slice(t, first, last)`, `table.shuffle(t)`, `table.keys(t)`, `table.values(t)` | Build a new list, `shuffle` changes the same one |
+| `string.split`, `trim`, `contains`, `startsWith`, `endsWith`, `capitalize`, `padStart`, `padEnd`, `lines` | Also as methods, like `(' a '):trim()` |
+| `math.clamp`, `lerp`, `round`, `sign`, `map`, `wrap`, `distance`, `angle` | Common math |
+
+`class(name, parent)` makes objects:
+
+```lua
+local Bullet = class('Bullet')
+function Bullet:init(x) self.x = x end
+function Bullet:move(speed) self.x = self.x + speed end
+
+local shot = Bullet(100)
+shot:move(20)
+print(shot.x, shot:is(Bullet))
+```
+
 ## Errors
 
-Script errors show the file, the line and the functions that led to it.
+Script errors show the file, the line and the functions that led to it, plus a `locals:` line with the variables of the function that failed. When a function does not exist, the error suggests the closest name:
+
+```
+attempt to call global 'makeLuaSprit' (a nil value), did you mean 'makeLuaSprite'?
+```
+
+A script that gets stuck in an endless loop while loading or in `onCreate` is stopped after 15 seconds, so it does not freeze the game.
 
 ## Callbacks
 

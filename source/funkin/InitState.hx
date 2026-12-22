@@ -299,7 +299,7 @@ class InitState extends FlxState
       funkin.util.plugins.TouchPointerPlugin.initialize();
       #if mobile
       funkin.util.plugins.TouchPointerPlugin.enabled = Preferences.touchCursor;
-      funkin.util.system.DeviceUtil.applyTabletMode(Preferences.tabletMode);
+      funkin.util.system.DeviceUtil.watchDeviceType();
       flixel.FlxG.orientation.lockHandler = function(mode:flixel.system.FlxOrientation.FlxOrientationMode) {
         #if android
         androidmanager.view.Window.orientation = switch (mode)

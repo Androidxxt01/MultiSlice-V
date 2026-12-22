@@ -1804,22 +1804,6 @@ class Preferences
     return value;
   }
 
-  public static var tabletMode(get, set):String;
-
-  static function get_tabletMode():String
-  {
-    return Save?.instance?.mobileOptions?.tabletMode ?? 'Auto';
-  }
-
-  static function set_tabletMode(value:String):String
-  {
-    var save:Save = Save.instance;
-    save.mobileOptions.tabletMode = value;
-    Save.system.flush();
-    funkin.util.system.DeviceUtil.applyTabletMode(value);
-    return value;
-  }
-
   public static var touchCursor(get, set):Bool;
 
   static function get_touchCursor():Bool

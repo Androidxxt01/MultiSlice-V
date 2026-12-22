@@ -119,6 +119,8 @@ class Bopper extends StageProp implements IPlayStateScriptedClass
    */
   public var specialAnim:Bool = false;
 
+  public var skipDance:Bool = false;
+
   function onAnimationFinished(name:String)
   {
     specialAnim = false;
@@ -181,7 +183,7 @@ class Bopper extends StageProp implements IPlayStateScriptedClass
    */
   public function dance(forceRestart:Bool = false):Void
   {
-    if (specialAnim) return;
+    if (specialAnim || skipDance) return;
     if (this.animation == null)
     {
       return;

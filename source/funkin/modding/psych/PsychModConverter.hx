@@ -27,7 +27,7 @@ class PsychModConverter
 {
   public static final MARKER_FILE:String = '_multislice_psych.json';
 
-  static final MARKER_VERSION:Int = 17;
+  static final MARKER_VERSION:Int = 19;
 
   static final DIFFICULTY_ORDER:Array<String> = ['easy', 'normal', 'hard', 'erect', 'nightmare'];
 
@@ -134,6 +134,9 @@ class PsychModConverter
       parts.push('$path:${storage.stamp(path)}');
     };
     add('pack.json');
+    add('weeks/weekList.txt');
+    for (file in listFiles(storage, 'images/menucharacters', '.json')) add(join(['images/menucharacters', file]));
+    for (file in listFiles(storage, 'images/noteSplashes', '.json')) add(join(['images/noteSplashes', file]));
     for (folder in ['characters', 'stages', 'weeks'])
     {
       for (file in listFiles(storage, folder, '.json')) add(join([folder, file]));
@@ -257,6 +260,8 @@ class PsychModConverter
     final levelFiles:Array<{path:String, content:Null<String>}> = [];
     final weekDifficulties:Map<String, Array<String>> = [];
     final weekIcons:Map<String, String> = [];
+    final levelIds:Map<String, String> = [];
+    final weekOrder:Array<String> = weekList(storage);
     for (file in listFiles(storage, 'weeks', '.json'))
     {
       final weekId:String = Path.withoutExtension(file);
@@ -285,9 +290,10 @@ class PsychModConverter
           }
         }
       }
-      final level:Null<String> = PsychDataConverter.level(weekId, week);
+      final level:Null<String> = PsychDataConverter.level(weekId, week, name -> readMenuCharacter(storage, name));
       final levelId:String = ModIdClaims.claim(LEVEL, weekId, id, previous);
-      levelFiles.push({path: 'ui/story-mode/levels/$levelId.json', content: level});
+      levelIds.set(weekId, levelId);
+      levelFiles.push({path: 'ui/story-mode/levels/$levelId.json', content: withSortKey(level, id, weekOrder.indexOf(weekId))});
       if (level != null)
       {
         final parsed:Dynamic = Json.parse(level);
@@ -330,6 +336,7 @@ class PsychModConverter
         if (weekIcon != null) metadata = setPlayDataField(metadata, 'freeplayIcon', weekIcon);
         write('gameplay/songs/$songId/$songId-metadata.json', metadata);
         write('gameplay/songs/$songId/$songId-chart.json', remapped.chart);
+        write('gameplay/songs/$songId/$songId${PsychSong.SUFFIX}.json', converted.info);
         songs.push(songId);
         convertedFolders.push(songKey);
         for (name in converted.events) if (!events.contains(name)) events.push(name);
@@ -337,7 +344,7 @@ class PsychModConverter
       }
     }
 
-    for (level in levelFiles) write(level.path, ModIdClaims.remapLevel(level.content, renames.songs));
+    for (level in levelFiles) write(level.path, remapUnlock(ModIdClaims.remapLevel(level.content, renames.songs), levelIds));
 
     for (skin in findNoteSkins(storage))
     {
@@ -384,6 +391,39 @@ class PsychModConverter
       noteTypes: noteTypes,
       noteSkins: [for (skin => style in noteSkins) {skin: skin, style: style}]
     }, null, '  '));
+  }
+
+  static function weekList(storage:ModStorage):Array<String>
+  {
+    final path:String = 'weeks/weekList.txt';
+    final content:Null<String> = storage.isFile(path) ? storage.getContent(path) : null;
+    return content == null ? [] : [for (line in content.split('\n')) if (line.trim().length > 0) line.trim()];
+  }
+
+  static function withSortKey(level:Null<String>, modId:String, index:Int):Null<String>
+  {
+    if (level == null || index < 0) return level;
+    final data:Dynamic = Json.parse(level);
+    Reflect.setField(data, 'sortKey', '$modId ' + StringTools.lpad(Std.string(index), '0', 4));
+    return Json.stringify(data, null, '  ');
+  }
+
+  static function readMenuCharacter(storage:ModStorage, name:String):Dynamic
+  {
+    final path:String = 'images/menucharacters/$name.json';
+    final raw:Dynamic = storage.isFile(path) ? readJson(storage, path) : null;
+    if (raw == null) return null;
+    return storage.isFile('images/menucharacters/${PsychChartConverter.stringField(raw, 'image', name)}.png') ? raw : null;
+  }
+
+  static function remapUnlock(content:Null<String>, levelIds:Map<String, String>):Null<String>
+  {
+    if (content == null) return null;
+    final data:Dynamic = Json.parse(content);
+    final before:Null<String> = Reflect.field(data, 'unlockAfter');
+    if (before == null || (levelIds.get(before) ?? before) == before) return content;
+    Reflect.setField(data, 'unlockAfter', levelIds.get(before));
+    return Json.stringify(data, null, '  ');
   }
 
   static function skinMap(value:Dynamic):Map<String, String>
@@ -464,7 +504,7 @@ class PsychModConverter
       license: '',
       homepage: '',
       contributors: [],
-      isGlobal: pack != null && Reflect.field(pack, 'isGlobal') == true
+      isGlobal: PsychDataConverter.runsGlobally(pack)
     }, null, '  ');
   }
 
@@ -475,14 +515,15 @@ class PsychModConverter
     final result:Array<String> = [];
     for (part in parts)
     {
-      final name:String = part.trim().toLowerCase();
+      final name:String = part.trim();
       if (name.length > 0 && !result.contains(name)) result.push(name);
     }
     return result;
   }
 
-  static function convertSong(storage:ModStorage, folder:String, songDir:String, customStages:Array<String>, pixelStages:Array<String>, weekOrder:Array<String>)
+  static function convertSong(storage:ModStorage, folder:String, songDir:String, customStages:Array<String>, pixelStages:Array<String>, weekNames:Array<String>)
   {
+    final weekOrder:Array<String> = [for (name in weekNames) PsychDataConverter.formatSongPath(name)];
     final songKey:String = PsychDataConverter.formatSongPath(folder);
     final charts:Array<PsychChartFile> = [];
     for (file in listFiles(storage, songDir, '.json'))
@@ -497,7 +538,7 @@ class PsychModConverter
       final data:Dynamic = readJson(storage, join([songDir, file]));
       if (data == null || PsychChartConverter.songBody(data) == null) continue;
       if (Reflect.field(PsychChartConverter.songBody(data), 'notes') == null) continue;
-      charts.push({difficulty: difficulty, data: data});
+      charts.push({difficulty: difficulty, data: data, label: weekNames[weekOrder.indexOf(difficulty)]});
     }
     if (charts.length == 0) return null;
     charts.sort((a, b) ->
@@ -562,6 +603,7 @@ class PsychModConverter
       audioFolder: songAudioFolder(storage, folder),
       metadata: converted.metadata,
       chart: converted.chart,
+      info: converted.info,
       events: converted.events,
       noteTypes: converted.noteTypes,
       arrowSkin: PsychChartConverter.stringField(body, 'arrowSkin', '').trim(),
@@ -786,6 +828,7 @@ class PsychModConverter
         assetPath: 'images/$splashPath',
         alpha: 0.6,
         offsets: [0, 0],
+        scale: splashScale(storage, splashPath),
         data: splashData
       });
       break;
@@ -879,10 +922,44 @@ class PsychModConverter
     return pattern.match(attributes) ? pattern.matched(1) : null;
   }
 
+  static function splashConfig(storage:ModStorage, splashPath:String):Null<PsychSplash.SplashConfig>
+  {
+    final path:String = 'images/$splashPath.json';
+    return storage.isFile(path) ? PsychSplash.readJson(readJson(storage, path)) : null;
+  }
+
+  static function splashScale(storage:ModStorage, splashPath:String):Float
+  {
+    return splashConfig(storage, splashPath)?.scale ?? 1;
+  }
+
   static function psychSplashData(storage:ModStorage, splashPath:String):Null<Dynamic>
   {
     final names:Array<String> = frameNames(storage, 'images/$splashPath.xml');
     if (names.length == 0) return null;
+    final config = splashConfig(storage, splashPath);
+    if (config != null && config.variants != null)
+    {
+      final sample = Lambda.find(config.variants, group -> group.length > 0)[0];
+      final result:Dynamic = {
+        enabled: true,
+        placement: 'psych',
+        framerateDefault: Std.int(Math.round((sample.minFps + sample.maxFps) / 2)),
+        framerateVariance: Std.int(Math.ceil((sample.maxFps - sample.minFps) / 2))
+      };
+      for (i => name in ['left', 'down', 'up', 'right'])
+      {
+        Reflect.setField(result, '${name}Splashes', [
+          for (variant in config.variants[i])
+          {
+            final entry:Dynamic = {prefix: variant.prefix, offsets: variant.offsets};
+            if (variant.indices.length > 0) Reflect.setField(entry, 'frameIndices', variant.indices);
+            entry;
+          }
+        ]);
+      }
+      return result;
+    }
     var anim:String = 'note splash';
     var minFps:Int = 22;
     var maxFps:Int = 26;

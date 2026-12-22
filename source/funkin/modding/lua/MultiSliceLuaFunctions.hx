@@ -30,6 +30,13 @@ class MultiSliceLuaFunctions
     script.addCallback('getTrigger', args -> funkin.input.gamepad.GamepadAnalog.trigger(args[0] != false && args[0] != 'right', pad(args[1])));
   }
 
+  static function tween(script:LuaScript, manager:LuaScriptManager, args:Array<Dynamic>, target:Dynamic, values:Dynamic, duration:Float, ease:Dynamic):Bool
+  {
+    final path:String = Std.string(args[1]);
+    return PsychApi.startTween(script, manager, args[0], path, target, values, duration,
+      PsychApi.easeSettings(ease, () -> manager.callAll('onTweenCompleted', [Std.string(args[0]), path]))) != null;
+  }
+
   public static function register(script:LuaScript, manager:LuaScriptManager):Void
   {
     final game:PlayState = manager.game;
@@ -622,26 +629,26 @@ class MultiSliceLuaFunctions
       final sprite:FlxSprite = target;
       final value:Float = LuaFunctions.toFloat(args[2], 1);
       final valueY:Float = args[5] == null ? value : LuaFunctions.toFloat(args[5], 1);
-      return LuaFunctions.startTween(manager, Std.string(args[0]), sprite.scale, {x: value, y: valueY}, LuaFunctions.toFloat(args[3], 1), args[4]);
+      return tween(script, manager, args, sprite.scale, {x: value, y: valueY}, LuaFunctions.toFloat(args[3], 1), args[4]);
     });
     script.addCallback('doTweenCameraScroll', function(args:Array<Dynamic>):Dynamic
     {
       final camera:FlxCamera = manager.getCamera(args[1]);
       if (camera == null) return false;
-      return LuaFunctions.startTween(manager, Std.string(args[0]), camera.scroll, {x: LuaFunctions.toFloat(args[2]), y: LuaFunctions.toFloat(args[3])},
+      return tween(script, manager, args, camera.scroll, {x: LuaFunctions.toFloat(args[2]), y: LuaFunctions.toFloat(args[3])},
         LuaFunctions.toFloat(args[4], 1), args[5]);
     });
     script.addCallback('doTweenCameraAngle', function(args:Array<Dynamic>):Dynamic
     {
       final camera:FlxCamera = manager.getCamera(args[1]);
       if (camera == null) return false;
-      return LuaFunctions.startTween(manager, Std.string(args[0]), camera, {angle: LuaFunctions.toFloat(args[2])}, LuaFunctions.toFloat(args[3], 1), args[4]);
+      return tween(script, manager, args, camera, {angle: LuaFunctions.toFloat(args[2])}, LuaFunctions.toFloat(args[3], 1), args[4]);
     });
     script.addCallback('doTweenCameraAlpha', function(args:Array<Dynamic>):Dynamic
     {
       final camera:FlxCamera = manager.getCamera(args[1]);
       if (camera == null) return false;
-      return LuaFunctions.startTween(manager, Std.string(args[0]), camera, {alpha: LuaFunctions.toFloat(args[2], 1)}, LuaFunctions.toFloat(args[3], 1), args[4]);
+      return tween(script, manager, args, camera, {alpha: LuaFunctions.toFloat(args[2], 1)}, LuaFunctions.toFloat(args[3], 1), args[4]);
     });
     script.addCallback('objectShake', function(args:Array<Dynamic>):Dynamic
     {

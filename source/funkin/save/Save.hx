@@ -623,8 +623,13 @@ class Save implements ConsoleClass implements ISerializable
   {
     #if UNLOCK_EVERYTHING
     return true;
+    #else
+    return hasLevelScore(levelId, difficultyList);
     #end
+  }
 
+  public function hasLevelScore(levelId:String, ?difficultyList:Array<String>):Bool
+  {
     difficultyList ??= Constants.DEFAULT_DIFFICULTY_LIST;
     for (difficulty in difficultyList)
     {

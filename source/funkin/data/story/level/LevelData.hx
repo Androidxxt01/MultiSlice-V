@@ -51,6 +51,15 @@ typedef LevelData =
   @:default(true) @:optional
   var freeplay:Bool;
 
+  @:optional
+  var unlockAfter:Null<String>;
+
+  @:default(false) @:optional
+  var hiddenUntilUnlocked:Bool;
+
+  @:optional
+  var sortKey:Null<String>;
+
   /**
    * The list of song IDs included in this level.
    */

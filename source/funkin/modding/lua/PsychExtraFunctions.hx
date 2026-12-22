@@ -83,6 +83,40 @@ class PsychExtraFunctions
     script.addCallback('getFileTranslation', args -> funkin.modding.psych.PsychBackend.PsychLanguage.getFileTranslation(Std.string(args[0])));
   }
 
+  static final readable:Map<String, openfl.display.BitmapData> = [];
+
+  public static function readablePixels(sprite:FlxSprite):Null<openfl.display.BitmapData>
+  {
+    final pixels = sprite.pixels;
+    if (pixels != null && pixels.image != null) return pixels;
+    final key:Null<String> = sprite.graphic?.key;
+    if (key == null) return pixels;
+    if (readable.exists(key)) return readable.get(key);
+    if (!openfl.utils.Assets.exists(key)) return pixels;
+    final loaded = openfl.display.BitmapData.fromBytes(openfl.utils.Assets.getBytes(key));
+    if (loaded == null) return pixels;
+    if (Lambda.count(readable) >= 8) readable.clear();
+    readable.set(key, loaded);
+    return loaded;
+  }
+
+  public static function loadSong(game:PlayState, name:String, ?wanted:String, index:Int = -1):Void
+  {
+    final song = funkin.data.song.SongRegistry.instance.fetchEntry(funkin.modding.psych.PsychDataConverter.formatSongPath(name));
+    if (song == null)
+    {
+      LuaScriptManager.showMessage('Song not found: $name', FlxColor.RED);
+      return;
+    }
+    final difficulties:Array<String> = song.listDifficulties(null, song.variations);
+    final difficulty:String = wanted != null && difficulties.contains(wanted) ? wanted : (difficulties[index] ?? game.currentDifficulty);
+    funkin.ui.transition.Transition.openPlayState({
+      targetSong: song,
+      targetDifficulty: difficulty,
+      targetVariation: song.getFirstValidVariation(difficulty, null, song.variations)
+    }, {transition: LoadingScreen(None, Fade(South)), shouldStopMusic: true}, false);
+  }
+
   public static function register(script:LuaScript, manager:LuaScriptManager):Void
   {
     final game:PlayState = manager.game;
@@ -99,7 +133,7 @@ class PsychExtraFunctions
       return true;
     });
 
-    script.addCallback('changePresence', args -> null);
+    script.aliasCallback('changePresence', 'changeDiscordPresence');
     script.addCallback('setNoteStyle', args -> game.setNoteStyle(Std.string(args[0]), args[1] == null ? 'both' : Std.string(args[1])));
     script.addCallback('getNoteStyle', args -> game.getNoteStyle(args[0] == null ? 'player' : Std.string(args[0])));
     script.addCallback('getNoteStyles', args -> game.listNoteStyles());
@@ -216,11 +250,6 @@ class PsychExtraFunctions
       return null;
     });
 
-    script.addCallback('noteTweenDirection', function(args:Array<Dynamic>):Dynamic
-    {
-      manager.callAll('onTweenCompleted', [Std.string(args[0]), '']);
-      return false;
-    });
 
     script.addCallback('characterDance', function(args:Array<Dynamic>):Dynamic
     {
@@ -237,15 +266,6 @@ class PsychExtraFunctions
       final hscript:Null<PsychHScript> = manager.findHScript(Std.string(args[0]));
       return hscript == null ? null : hscript.call(Std.string(args[1]), callArgs);
     });
-    script.addCallback('callOnHScript', function(args:Array<Dynamic>):Dynamic
-    {
-      return manager.callHScriptOnly(Std.string(args[0]), Std.isOfType(args[1], Array) ? args[1] : []);
-    });
-    script.addCallback('setOnHScript', function(args:Array<Dynamic>):Dynamic
-    {
-      for (hscript in manager.hscripts) hscript.set(Std.string(args[0]), args[1]);
-      return null;
-    });
     script.addCallback('addHScript', args -> manager.addHScriptFile(Std.string(args[0])));
     script.addCallback('removeHScript', args -> manager.removeHScriptFile(Std.string(args[0])));
 
@@ -258,8 +278,15 @@ class PsychExtraFunctions
       if (sprite == null) return 0;
       try
       {
-        sprite.updateFramePixels();
-        return sprite.framePixels.getPixel32(Std.int(LuaFunctions.toFloat(args[1])), Std.int(LuaFunctions.toFloat(args[2])));
+        final x:Int = Std.int(LuaFunctions.toFloat(args[1]));
+        final y:Int = Std.int(LuaFunctions.toFloat(args[2]));
+        final pixels = readablePixels(sprite);
+        if (pixels == null || pixels == sprite.pixels || sprite.frame == null)
+        {
+          sprite.updateFramePixels();
+          return sprite.framePixels.getPixel32(x, y);
+        }
+        return pixels.getPixel32(Std.int(sprite.frame.frame.x - sprite.frame.offset.x) + x, Std.int(sprite.frame.frame.y - sprite.frame.offset.y) + y);
       }
       catch (e:Dynamic)
       {
@@ -270,18 +297,6 @@ class PsychExtraFunctions
     script.addCallback('getTextFont', args -> textOf(manager, args[0])?.font ?? '');
     script.addCallback('getTextSize', args -> textOf(manager, args[0])?.size ?? 0);
     script.addCallback('getTextWidth', args -> textOf(manager, args[0])?.fieldWidth ?? 0.0);
-    script.addCallback('setTextAutoSize', function(args:Array<Dynamic>):Dynamic
-    {
-      final text:Null<FlxText> = textOf(manager, args[0]);
-      if (text != null) text.autoSize = args[1] == true;
-      return text != null;
-    });
-    script.addCallback('setTextHeight', function(args:Array<Dynamic>):Dynamic
-    {
-      final text:Null<FlxText> = textOf(manager, args[0]);
-      if (text != null) text.fieldHeight = LuaFunctions.toFloat(args[1]);
-      return text != null;
-    });
 
     script.addCallback('getSoundPitch', args -> PsychLuaFunctions.soundOf(manager, args[0])?.pitch ?? 1.0);
     script.addCallback('setSoundPitch', function(args:Array<Dynamic>):Dynamic
@@ -311,21 +326,7 @@ class PsychExtraFunctions
       return null;
     });
 
-    script.addCallback('startVideo', function(args:Array<Dynamic>):Dynamic
-    {
-      final name:String = Std.string(args[0]);
-      final path = funkin.assets.Paths.videos(name);
-      #if FEATURE_VIDEO_PLAYBACK
-      if (path.exists())
-      {
-        funkin.modding.compat.VideoCutscene.play(path, args[2] == true ? MIDSONG : STARTING);
-        return true;
-      }
-      #end
-      LuaScriptManager.showMessage('Video not found: $name', FlxColor.RED);
-      if (args[2] != true && game.startingSong && !game.isInCountdown) game.startCountdown();
-      return false;
-    });
+    script.addCallback('startVideo', args -> PsychLuaFunctions.startVideo(manager, Std.string(args[0]), args[2] == true));
     script.addCallback('setVideoVolume', function(args:Array<Dynamic>):Dynamic
     {
       funkin.modding.compat.VideoCutscene.setVolume(LuaFunctions.toFloat(args[0], 1));
@@ -357,14 +358,6 @@ class PsychExtraFunctions
       return null;
     });
     script.addCallback('getVideoDrift', _ -> funkin.modding.compat.VideoCutscene.getDrift());
-    script.addCallback('startDialogue', function(args:Array<Dynamic>):Dynamic
-    {
-      LuaScriptManager.showMessage('Psych dialogue files are not supported yet, skipping ${Std.string(args[0])}.', FlxColor.YELLOW);
-      if (game.startingSong && !game.isInCountdown) game.startCountdown();
-      else
-        manager.callAll('onNextDialogue', [0]);
-      return null;
-    });
     script.addCallback('loadSong', function(args:Array<Dynamic>):Dynamic
     {
       final name:Null<String> = args[0] == null ? null : Std.string(args[0]);
@@ -373,20 +366,7 @@ class PsychExtraFunctions
         game.needsReset = true;
         return null;
       }
-      final song = funkin.data.song.SongRegistry.instance.fetchEntry(funkin.modding.psych.PsychDataConverter.formatSongPath(name));
-      if (song == null)
-      {
-        LuaScriptManager.showMessage('Song not found: $name', FlxColor.RED);
-        return null;
-      }
-      final difficulties:Array<String> = song.listDifficulties(null, song.variations);
-      final index:Int = Std.int(LuaFunctions.toFloat(args[1], -1));
-      final difficulty:String = index >= 0 && index < difficulties.length ? difficulties[index] : game.currentDifficulty;
-      funkin.ui.transition.Transition.openPlayState({
-        targetSong: song,
-        targetDifficulty: difficulty,
-        targetVariation: song.getFirstValidVariation(difficulty, null, song.variations)
-      }, {transition: LoadingScreen(None, Fade(South)), shouldStopMusic: true}, false);
+      loadSong(game, name, null, Std.int(LuaFunctions.toFloat(args[1], -1)));
       return null;
     });
 
@@ -474,38 +454,6 @@ class PsychExtraFunctions
       return false;
     });
 
-    script.addCallback('createInstance', function(args:Array<Dynamic>):Dynamic
-    {
-      final name:String = Std.string(args[0]);
-      final cls:Null<Class<Dynamic>> = LuaFunctions.resolveClass(Std.string(args[1]));
-      if (cls == null)
-      {
-        LuaScriptManager.showMessage('createInstance: class ${args[1]} not found.', FlxColor.RED);
-        return false;
-      }
-      try
-      {
-        final callArgs:Array<Dynamic> = Std.isOfType(args[2], Array) ? PsychLuaFunctions.resolveInstances(manager, args[2]) : [];
-        final instance:Dynamic = Type.createInstance(cls, callArgs);
-        MultiSlice.setGlobal('lua:$name', instance);
-        if (Std.isOfType(instance, FunkinSprite)) manager.sprites.set(name, instance);
-        return true;
-      }
-      catch (e:Dynamic)
-      {
-        LuaScriptManager.showMessage('createInstance: $e', FlxColor.RED);
-        return false;
-      }
-    });
-    script.addCallback('addInstance', function(args:Array<Dynamic>):Dynamic
-    {
-      final object:Dynamic = MultiSlice.getGlobal('lua:${Std.string(args[0])}', null) ?? LuaFunctions.getPath(manager, Std.string(args[0]));
-      if (!Std.isOfType(object, FlxBasic)) return false;
-      if (Std.isOfType(object, FunkinSprite)) LuaFunctions.addToGame(game, object, args[1] == true);
-      else
-        game.add(object);
-      return true;
-    });
 
     script.addCallback('gamepadPressed', args -> gamepadCheck(args[0], args[1], PRESSED));
     script.addCallback('gamepadJustPressed', args -> gamepadCheck(args[0], args[1], JUST_PRESSED));
@@ -526,27 +474,6 @@ class PsychExtraFunctions
       return pad.getYAxis(args[1] == false ? RIGHT_ANALOG_STICK : LEFT_ANALOG_STICK);
     });
 
-    script.addCallback('loadMultipleFrames', function(args:Array<Dynamic>):Dynamic
-    {
-      final sprite:Null<FlxSprite> = LuaFunctions.getObject(manager, Std.string(args[0]));
-      final images:Array<Dynamic> = Std.isOfType(args[1], Array) ? args[1] : [];
-      if (sprite == null || images.length == 0) return false;
-      try
-      {
-        final frames = funkin.Paths.getSparrowAtlas(Std.string(images[0]));
-        for (i in 1...images.length)
-        {
-          final extra = funkin.Paths.getSparrowAtlas(Std.string(images[i]));
-          if (extra != null) for (frame in extra.frames) frames.pushFrame(frame);
-        }
-        sprite.frames = frames;
-        return true;
-      }
-      catch (e:Dynamic)
-      {
-        return false;
-      }
-    });
 
     script.addCallback('getShaderInt', args -> shaderCall(manager, args[0], shader -> shader.getInt(Std.string(args[1]))));
     script.addCallback('getShaderBool', args -> shaderCall(manager, args[0], shader -> shader.getBool(Std.string(args[1]))));
@@ -571,17 +498,7 @@ class PsychExtraFunctions
       return true;
     }));
 
-    script.addCallback('openCustomSubstate', function(args:Array<Dynamic>):Dynamic
-    {
-      PsychCustomSubstate.open(manager, Std.string(args[0]), args[1] == true);
-      return null;
-    });
     script.addCallback('closeCustomSubstate', _ -> PsychCustomSubstate.closeCurrent());
-    script.addCallback('insertToCustomSubstate', function(args:Array<Dynamic>):Dynamic
-    {
-      final object:Null<FlxBasic> = LuaFunctions.getBasic(manager, Std.string(args[0]));
-      return object != null && PsychCustomSubstate.insertObject(Std.int(LuaFunctions.toFloat(args[1], -1)), object);
-    });
 
     script.addCallback('makeFlxAnimateSprite', function(args:Array<Dynamic>):Dynamic
     {
@@ -590,12 +507,6 @@ class PsychExtraFunctions
       if (args[3] != null) loadAtlas(sprite, Std.string(args[3]));
       LuaFunctions.replaceSprite(manager, tag, sprite);
       return true;
-    });
-    script.addCallback('loadAnimateAtlas', function(args:Array<Dynamic>):Dynamic
-    {
-      final sprite:Null<FlxSprite> = LuaFunctions.getObject(manager, Std.string(args[0]));
-      if (!Std.isOfType(sprite, FunkinSprite)) return false;
-      return loadAtlas(cast sprite, Std.string(args[1]));
     });
     script.addCallback('addAnimationBySymbol', function(args:Array<Dynamic>):Dynamic
     {
@@ -764,6 +675,8 @@ class PsychCustomSubstate extends funkin.ui.MusicBeatSubState
   {
     super.create();
     cameras = [FlxG.cameras.list[FlxG.cameras.list.length - 1]];
+    manager.setOnHScripts('customSubstate', this);
+    manager.setOnHScripts('customSubstateName', name);
     manager.callAll('onCustomSubstateCreate', [name]);
     manager.callAll('onCustomSubstateCreatePost', [name]);
   }
@@ -779,6 +692,8 @@ class PsychCustomSubstate extends funkin.ui.MusicBeatSubState
   {
     manager.callAll('onCustomSubstateDestroy', [name]);
     if (instance == this) instance = null;
+    manager.setOnHScripts('customSubstate', null);
+    manager.setOnHScripts('customSubstateName', 'unnamed');
     if (pauseGame)
     {
       final game:PlayState = manager.game;

@@ -141,7 +141,9 @@ class LevelRegistry extends BaseRegistry<Level, LevelData, LevelEntryParams> imp
   public function listSortedLevelIds():Array<String>
   {
     var result:Array<String> = listEntryIds();
-    result.sort(SortUtil.defaultsThenAlphabetically.bind(listBaseGameEntryIds()));
+    final defaults:Array<String> = listBaseGameEntryIds();
+    final keyOf = (id:String) -> defaults.contains(id) ? id : (fetchEntry(id)?._data?.sortKey ?? id);
+    result.sort((a, b) -> SortUtil.defaultsThenAlphabetically(defaults, keyOf(a), keyOf(b)));
     return result;
   }
 }

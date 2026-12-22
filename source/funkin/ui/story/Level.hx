@@ -152,9 +152,26 @@ class Level implements IRegistryEntry<LevelData>
     {
       return new FunkinSprite().makeSolidColor(0, 0, FlxColor.TRANSPARENT);
     }
+    if (!hasImage(titleAsset)) return buildTitleText();
     var result:FunkinSprite = new FunkinSprite().loadTexture(titleAsset);
 
     return result;
+  }
+
+  function buildTitleText():FunkinSprite
+  {
+    final text:flixel.text.FlxText = new flixel.text.FlxText(0, 0, 0, getTitle().toUpperCase(), 56);
+    text.setFormat(funkin.assets.Paths.font('ui/fonts/VCR OSD Mono'), 56, FlxColor.WHITE);
+    text.drawFrame(true);
+    final result:FunkinSprite = new FunkinSprite();
+    result.loadGraphic(text.pixels.clone());
+    text.destroy();
+    return result;
+  }
+
+  static function hasImage(key:String):Bool
+  {
+    return funkin.assets.Assets.exists(funkin.assets.Paths.image(key, false).toString(), openfl.utils.AssetType.IMAGE);
   }
 
   /**
@@ -190,7 +207,11 @@ class Level implements IRegistryEntry<LevelData>
    */
   public function isUnlocked():Bool
   {
-    return true;
+    final required:Null<String> = _data?.unlockAfter;
+    if (required == null || required.length == 0 || required == id) return true;
+    final previous:Null<Level> = funkin.data.story.level.LevelRegistry.instance.fetchEntry(required);
+    if (previous == null) return true;
+    return funkin.save.Save.instance.hasLevelScore(required, previous.getDifficulties());
   }
 
   /**
@@ -201,11 +222,13 @@ class Level implements IRegistryEntry<LevelData>
    */
   public function isVisible():Bool
   {
+    if ((_data?.hiddenUntilUnlocked ?? false) && !isUnlocked()) return false;
     return _data?.visible ?? true;
   }
 
   public function isInFreeplay():Bool
   {
+    if (_data?.unlockAfter != null && !isUnlocked()) return false;
     return _data?.freeplay ?? true;
   }
 
@@ -218,7 +241,7 @@ class Level implements IRegistryEntry<LevelData>
   public function buildBackground():FunkinSprite
   {
     var background:String = _data?.background ?? '#F9CF51';
-    if (!background.startsWith('#'))
+    if (!isBackgroundSimple())
     {
       // Image specified
       return new FunkinSprite().loadTexture(background);
@@ -239,7 +262,7 @@ class Level implements IRegistryEntry<LevelData>
   public function isBackgroundSimple():Bool
   {
     var background:String = _data?.background ?? '#F9CF51';
-    return background.startsWith('#');
+    return background.startsWith('#') || !hasImage(background);
   }
 
   /**

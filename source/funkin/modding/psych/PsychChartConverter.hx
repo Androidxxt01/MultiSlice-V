@@ -13,12 +13,14 @@ typedef PsychChartFile =
 {
   var difficulty:String;
   var data:Dynamic;
+  var ?label:String;
 }
 
 typedef PsychConvertedSong =
 {
   var metadata:String;
   var chart:String;
+  var info:String;
   var events:Array<String>;
   var noteTypes:Array<String>;
 }
@@ -40,6 +42,51 @@ class PsychChartConverter
     'schoolEvil' => 'schoolEvil',
     'tank' => 'tankmanBattlefield'
   ];
+
+  public static function vanillaSongStage(song:String):String
+  {
+    return switch (PsychDataConverter.formatSongPath(song))
+    {
+      case 'spookeez' | 'south' | 'monster': 'spooky';
+      case 'pico' | 'blammed' | 'philly' | 'philly-nice': 'philly';
+      case 'milf' | 'satin-panties' | 'high': 'limo';
+      case 'cocoa' | 'eggnog': 'mall';
+      case 'winter-horrorland': 'mallEvil';
+      case 'senpai' | 'roses': 'school';
+      case 'thorns': 'schoolEvil';
+      case 'ugh' | 'guns' | 'stress': 'tank';
+      default: 'stage';
+    };
+  }
+
+  public static function songInfo(body:Dynamic):Dynamic
+  {
+    final result:Dynamic = {};
+    if (body == null) return result;
+    for (field in Reflect.fields(body))
+    {
+      if (field == 'notes' || field == 'events') continue;
+      Reflect.setField(result, field, Reflect.field(body, field));
+    }
+    final sections:Dynamic = Reflect.field(body, 'notes');
+    final notes:Array<Dynamic> = [];
+    if (Std.isOfType(sections, Array))
+    {
+      for (section in (sections : Array<Dynamic>))
+      {
+        if (section == null) continue;
+        final copy:Dynamic = {};
+        for (field in Reflect.fields(section))
+        {
+          if (field != 'sectionNotes') Reflect.setField(copy, field, Reflect.field(section, field));
+        }
+        Reflect.setField(copy, 'sectionBeats', sectionBeats(section));
+        notes.push(copy);
+      }
+    }
+    Reflect.setField(result, 'notes', notes);
+    return result;
+  }
 
   public static function songBody(raw:Dynamic):Dynamic
   {
@@ -69,6 +116,7 @@ class PsychChartConverter
     final noteTypes:Array<String> = [];
     final eventNames:Array<String> = [];
     final events:Array<SongEventData> = [];
+    final info:Dynamic = {};
 
     for (chart in charts)
     {
@@ -76,6 +124,9 @@ class PsychChartConverter
       if (body == null) continue;
       final difficulty:String = chart.difficulty;
       difficulties.push(difficulty);
+      final details:Dynamic = songInfo(body);
+      if (chart.label != null) Reflect.setField(details, 'difficultyName', chart.label);
+      Reflect.setField(info, difficulty, details);
       scrollSpeed.set(difficulty, floatField(body, 'speed', 1));
       final list:Array<SongNoteData> = [];
       final isV1:Bool = stringField(body, 'format', '').startsWith('psych_v1');
@@ -102,7 +153,7 @@ class PsychChartConverter
     final player:String = stringField(main, 'player1', 'bf');
     final opponent:String = stringField(main, 'player2', 'dad');
     final girlfriend:String = stringField(main, 'gfVersion', stringField(main, 'player3', 'gf'));
-    final psychStage:String = stringField(main, 'stage', 'stage');
+    final psychStage:String = stringField(main, 'stage', vanillaSongStage(songName));
     final stage:String = customStages.contains(psychStage) ? psychStage : (BASE_STAGES.get(psychStage) ?? psychStage);
     final needsVoices:Bool = Reflect.field(main, 'needsVoices') != false;
 
@@ -127,6 +178,8 @@ class PsychChartConverter
     final metadata:SongMetadata = new SongMetadata(songName, stringField(main, 'artist', 'Unknown'), charter.length > 0 ? charter : null);
     metadata.generatedBy = GENERATED_BY;
     metadata.timeChanges = timeChanges;
+    final offset:Float = floatField(main, 'offset', 0);
+    if (offset != 0) metadata.offsets = new funkin.data.song.SongData.SongOffsets(offset);
     metadata.playData.difficulties = difficulties;
     metadata.playData.characters = characters;
     metadata.playData.stage = stage;
@@ -151,6 +204,7 @@ class PsychChartConverter
     return {
       metadata: metadata.serialize(true, {ignoreNullOptionals: true, ignoreDefaults: false}),
       chart: chart.serialize(true, {ignoreNullOptionals: true, ignoreDefaults: false}),
+      info: haxe.Json.stringify(info),
       events: eventNames,
       noteTypes: noteTypes
     };
@@ -192,7 +246,7 @@ class PsychChartConverter
       }
       starts.push({
         time: time,
-        mustHit: Reflect.field(section, 'mustHitSection') != false,
+        mustHit: Reflect.field(section, 'mustHitSection') == true,
         gf: Reflect.field(section, 'gfSection') == true
       });
       final length:Float = sectionBeats(section);
@@ -209,7 +263,7 @@ class PsychChartConverter
     for (section in (sections : Array<Dynamic>))
     {
       if (section == null) continue;
-      final mustHit:Bool = Reflect.field(section, 'mustHitSection') != false;
+      final mustHit:Bool = Reflect.field(section, 'mustHitSection') == true;
       final altAnim:Bool = Reflect.field(section, 'altAnim') == true;
       final gfSection:Bool = Reflect.field(section, 'gfSection') == true;
       final sectionNotes:Dynamic = Reflect.field(section, 'sectionNotes');
@@ -321,6 +375,22 @@ class PsychChartConverter
     };
   }
 
+  public static function animationSlot(value:String):String
+  {
+    return switch (value.trim().toLowerCase())
+    {
+      case 'bf' | 'boyfriend': 'bf';
+      case 'gf' | 'girlfriend': 'gf';
+      case number:
+        switch (Math.round(parseFloatOr(number, 0)))
+        {
+          case 1: 'bf';
+          case 2: 'gf';
+          default: 'dad';
+        }
+    };
+  }
+
   public static function convertEvent(time:Float, name:String, value1:String, value2:String, timeChanges:Null<Array<SongTimeChange>>):Null<SongEventData>
   {
     switch (name)
@@ -333,7 +403,7 @@ class PsychChartConverter
       case 'Play Animation':
         final anim:String = value1.trim();
         if (anim.length == 0) return null;
-        return new SongEventData(time, 'PlayAnimation', psychValue(name, value1, value2, {target: targetSlot(value2, 'dad'), anim: anim, force: true}));
+        return new SongEventData(time, 'PlayAnimation', psychValue(name, value1, value2, {target: animationSlot(value2), anim: anim, force: true}));
       case 'Hey!':
         final who:String = value1.trim().toLowerCase();
         final target:String = switch (who)

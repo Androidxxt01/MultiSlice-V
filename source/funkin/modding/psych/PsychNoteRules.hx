@@ -9,9 +9,13 @@ class PsychNoteRules
   public static function prepare(notes:Null<Array<SongNoteData>>):Void
   {
     if (notes == null) return;
+    PsychNoteTypes.apply(notes);
     for (note in notes)
     {
       if (note == null || note.kind != HURT_NOTE) continue;
+      PsychNoteFlags.set(note, 'noteSplashData.texture', 'noteSplashes/noteSplashes-electric');
+      PsychNoteFlags.set(note, 'noteSplashData.r', 0xFFFF0000);
+      PsychNoteFlags.set(note, 'noteSplashData.g', 0xFF101010);
       if (note.getMustHitNote()) PsychNoteFlags.set(note, 'ignoreNote', true);
       PsychNoteFlags.set(note, 'hitCausesMiss', true);
       PsychNoteFlags.set(note, 'lowPriority', true);

@@ -12,6 +12,7 @@ import funkin.modding.events.ScriptEvent;
 import funkin.data.song.SongData.SongEventData;
 import funkin.play.PlayState;
 
+@:access(funkin.modding.lua.LuaFunctions)
 class LuaScriptManager
 {
   public static final EXTENSIONS:Array<String> = ['.lua', '.luau'#if FEATURE_PYTHON , '.py'#end #if FEATURE_JAVASCRIPT , '.js'#end];
@@ -53,14 +54,32 @@ class LuaScriptManager
 
   static var messages:Array<FlxText> = [];
 
+  public static var restarting:Bool = false;
+
+  public static var seenCutscene:Bool = false;
+
+  public final animOffsets:Map<String, Map<String, Array<Float>>> = [];
+
+  public var dialogueCount:Int = 0;
+
+  public var ending(default, null):Bool = false;
+
+  public final psychState:PsychGameState;
+
+  public final globalCallbacks:Map<String, Array<Dynamic>->Dynamic> = [];
+
   public function new(game:PlayState)
   {
     funkin.modding.psych.PsychHud.PsychHud.timeBarType = 'Time Left';
     this.game = game;
+    PsychObjectAccess.clear();
+    psychState = new PsychGameState(this);
+    if (!restarting) seenCutscene = false;
+    restarting = false;
     current = this;
     LuaFunctions.imageIndex = null;
     funkin.modding.psych.PsychNoteFlags.clear();
-    LuaScript.onError = (_, text) -> showMessage(text, FlxColor.RED);
+    LuaScript.onError = (_, text) -> showMessage(text, FlxColor.RED, false);
     extension.language.Language.onChange.add(onLanguageChange);
     lime.system.Lifecycle.onBackground.add(onAppBackground);
     lime.system.Lifecycle.onForeground.add(onAppForeground);
@@ -174,7 +193,22 @@ class LuaScriptManager
       for (id in characterIds()) addUnique(hxPaths, 'assets/${funkin.modding.nightmarevision.NightmareVisionMod.CHARACTER_FOLDER}/$id$extension');
     }
     for (path in funkin.modding.core.ModScope.filterGlobalScripts(hxPaths, songId)) loadHScript(path);
-    if ((scripts.length > 0 || hscripts.length > 0) && psychHud == null) psychHud = new funkin.modding.psych.PsychHud.PsychHud(game);
+    if ((scripts.length > 0 || hscripts.length > 0) && psychHud == null) createHud();
+  }
+
+  public function needsFreshState():Bool
+  {
+    for (script in scripts) if (script.isPsych) return true;
+    for (script in hscripts) if (script.isPsych) return true;
+    return false;
+  }
+
+  function createHud():Void
+  {
+    final hud = new funkin.modding.psych.PsychHud.PsychHud(game);
+    hud.shouldUpdateTime = () -> psychState.flag('updateTime');
+    hud.songLength = () -> LuaFunctions.toFloat(psychState.get('songLength'));
+    psychHud = hud;
   }
 
   public var psychHud:Null<funkin.modding.psych.PsychHud.PsychHud> = null;
@@ -249,19 +283,78 @@ class LuaScriptManager
     return true;
   }
 
-  public function callLuaOnly(name:String, args:Array<Dynamic>):Dynamic
+  static final PSYCH_BEAT_CALLBACKS:Array<String> = ['onBeatHit', 'onStepHit', 'onSectionHit'];
+
+  static function isStop(value:Dynamic, psych:Bool):Bool
+  {
+    return value == LuaScript.FUNCTION_STOP || (value == false && !psych);
+  }
+
+  static function excluded(value:Dynamic, excludeValues:Null<Array<Dynamic>>):Bool
+  {
+    return value == null || (excludeValues == null ? value == LuaScript.FUNCTION_CONTINUE : excludeValues.contains(value));
+  }
+
+  public function hasPsychScripts():Bool
+  {
+    return psychPaths().length > 0;
+  }
+
+  function psychPaths():Array<String>
+  {
+    final result:Array<String> = [for (script in scripts) if (script.isPsych) script.path];
+    for (script in hscripts) if (script.isPsych) result.push(script.name);
+    return result;
+  }
+
+  function callNative(name:String, args:Array<Dynamic>):Dynamic
+  {
+    final skipped:Array<String> = psychPaths();
+    final result:Dynamic = callLuaOnly(name, args, false, skipped);
+    if (hscripts.length == 0 || result == LuaScript.FUNCTION_STOP) return result;
+    final other:Dynamic = callHScriptOnly(name, args, false, skipped);
+    return other == LuaScript.FUNCTION_CONTINUE ? result : other;
+  }
+
+  function skipsCallback(psych:Bool, name:String, args:Array<Dynamic>):Bool
+  {
+    if (!psych || !PSYCH_BEAT_CALLBACKS.contains(name)) return false;
+    final value:Dynamic = args[0];
+    return Std.isOfType(value, Int) && (value : Int) <= 0;
+  }
+
+  public function callLuaOnly(name:String, args:Array<Dynamic>, ignoreStops:Bool = false, ?exclusions:Array<String>, ?excludeValues:Array<Dynamic>,
+      raw:Bool = false):Dynamic
   {
     var result:Dynamic = LuaScript.FUNCTION_CONTINUE;
-    for (script in scripts)
+    var i:Int = 0;
+    while (i < scripts.length)
     {
-      if (script.closed) continue;
-      final value:Dynamic = script.call(name, args);
-      if (value == LuaScript.FUNCTION_STOP || value == false) result = LuaScript.FUNCTION_STOP;
+      final script:LuaScript = scripts[i];
+      if (script.closed)
+      {
+        scripts.splice(i, 1);
+        continue;
+      }
+      i++;
+      if (exclusions != null && exclusions.contains(script.path)) continue;
+      if (skipsCallback(script.isPsych, name, args)) continue;
+      var value:Dynamic = script.call(name, args);
+      if (!raw && isStop(value, script.isPsych)) value = LuaScript.FUNCTION_STOP;
+      if (excluded(value, excludeValues)) continue;
+      if (value == LuaScript.FUNCTION_STOP_LUA || value == LuaScript.FUNCTION_STOP_ALL)
+      {
+        result = value;
+        if (ignoreStops) continue;
+        break;
+      }
+      if (raw || result != LuaScript.FUNCTION_STOP) result = value;
     }
     return result;
   }
 
-  public function callHScriptOnly(name:String, args:Array<Dynamic>):Dynamic
+  public function callHScriptOnly(name:String, args:Array<Dynamic>, ignoreStops:Bool = false, ?exclusions:Array<String>, ?excludeValues:Array<Dynamic>,
+      raw:Bool = false):Dynamic
   {
     var result:Dynamic = LuaScript.FUNCTION_CONTINUE;
     var i:Int = 0;
@@ -274,11 +367,27 @@ class LuaScriptManager
         continue;
       }
       i++;
-      if (!script.exists(name)) continue;
-      final value:Dynamic = script.call(name, args);
-      if (value == LuaScript.FUNCTION_STOP || value == false) result = LuaScript.FUNCTION_STOP;
+      if (exclusions != null && exclusions.contains(script.name)) continue;
+      if (!script.exists(name) || skipsCallback(script.isPsych, name, args)) continue;
+      var value:Dynamic = script.call(name, args);
+      if (!raw && isStop(value, script.isPsych)) value = LuaScript.FUNCTION_STOP;
+      if (excluded(value, excludeValues)) continue;
+      if (value == LuaScript.FUNCTION_STOP_HSCRIPT || value == LuaScript.FUNCTION_STOP_ALL)
+      {
+        result = value;
+        if (ignoreStops) continue;
+        break;
+      }
+      if (raw || result != LuaScript.FUNCTION_STOP) result = value;
     }
     return result;
+  }
+
+  public function callScripts(name:String, args:Array<Dynamic>, ignoreStops:Bool = false, ?exclusions:Array<String>, ?excludeValues:Array<Dynamic>):Dynamic
+  {
+    final result:Dynamic = callLuaOnly(name, args, ignoreStops, exclusions, excludeValues, true);
+    if (hscripts.length == 0 || !excluded(result, excludeValues)) return result;
+    return callHScriptOnly(name, args, ignoreStops, exclusions, excludeValues, true);
   }
 
   static function addUnique(paths:Array<String>, path:String):Void
@@ -337,7 +446,11 @@ class LuaScriptManager
       source = null;
     }
     if (source == null) return null;
-    final script:LuaScript = new LuaScript(path, source, s -> LuaFunctions.register(s, this));
+    final script:LuaScript = new LuaScript(path, source, s ->
+    {
+      LuaFunctions.register(s, this);
+      for (name => callback in globalCallbacks) s.addCallback(name, callback);
+    });
     if (!script.closed) scripts.push(script);
     return script;
   }
@@ -403,35 +516,114 @@ class LuaScriptManager
     return true;
   }
 
-  public function setAll(name:String, value:Dynamic):Void
+  public function setAll(name:String, value:Dynamic, ?exclusions:Array<String>):Void
   {
-    for (script in scripts) script.set(name, value);
+    setOnLuas(name, value, exclusions);
+    setOnHScripts(name, value, exclusions);
+  }
+
+  public function setOnLuas(name:String, value:Dynamic, ?exclusions:Array<String>):Void
+  {
+    for (script in scripts)
+      if (exclusions == null || !exclusions.contains(script.path)) script.set(name, value);
+  }
+
+  public function setOnHScripts(name:String, value:Dynamic, ?exclusions:Array<String>):Void
+  {
     hscriptGlobals.set(name, value);
-    for (script in hscripts) script.set(name, value);
+    for (script in hscripts)
+      if (exclusions == null || !exclusions.contains(script.name)) script.set(name, value);
+  }
+
+  public function variable(name:String):Dynamic
+  {
+    final global:Dynamic = MultiSlice.getGlobal('lua:$name', null);
+    if (global != null) return global;
+    final sprite:Null<FunkinSprite> = sprites.get(name);
+    if (sprite != null) return sprite;
+    final text:Null<FlxText> = texts.get(name);
+    if (text != null) return text;
+    if (name.startsWith('tween_')) return tweens.get(name.substr(6));
+    if (name.startsWith('timer_')) return timers.get(name.substr(6));
+    if (name.startsWith('sound_')) return sounds.get(name.substr(6));
+    return null;
+  }
+
+  public function hasVariable(name:String):Bool
+  {
+    return MultiSlice.hasGlobal('lua:$name') || variable(name) != null;
+  }
+
+  public function removeVariable(name:String):Bool
+  {
+    final existed:Bool = hasVariable(name);
+    if (MultiSlice.hasGlobal('lua:$name')) MultiSlice.removeGlobal('lua:$name');
+    else if (sprites.exists(name)) sprites.remove(name);
+    else
+      texts.remove(name);
+    return existed;
+  }
+
+  public static function cleanTag(tag:Dynamic):String
+  {
+    final text:String = tag == null ? '' : Std.string(tag);
+    return text.trim().replace(' ', '_').replace('.', '');
+  }
+
+  public static function tagKey(tag:Dynamic, prefix:String):String
+  {
+    final text:String = tag == null ? '' : Std.string(tag);
+    return cleanTag(text.startsWith(prefix) ? text.substr(prefix.length) : text);
   }
 
   public function callAll(name:String, ?args:Array<Dynamic>, ?hscriptArgs:Array<Dynamic>):Dynamic
   {
     if (name == 'onCreate' && hscripts.length > 0 && funkin.modding.nightmarevision.NightmareVisionMod.anyLoaded()) callHScriptOnly('onLoad', []);
-    final hscriptResult:Dynamic = hscripts.length > 0 ? callHScriptOnly(name, hscriptArgs ?? args ?? []) : LuaScript.FUNCTION_CONTINUE;
-    var result:Dynamic = LuaScript.FUNCTION_CONTINUE;
-    var i:Int = 0;
-    while (i < scripts.length)
+    if (name == 'onCreatePost')
     {
-      final script:LuaScript = scripts[i];
-      if (script.closed)
-      {
-        scripts.splice(i, 1);
-        continue;
-      }
-      i++;
-      if (name == 'onCreatePost') PsychLuaFunctions.updatePositions(script, game);
-      final value:Dynamic = script.call(name, args);
-      if (value == LuaScript.FUNCTION_STOP || value == false) result = LuaScript.FUNCTION_STOP;
+      for (script in scripts) PsychLuaFunctions.updatePositions(script, game);
+    }
+    final callArgs:Array<Dynamic> = args ?? [];
+    final luaResult:Dynamic = callLuaOnly(name, callArgs);
+    var result:Dynamic = luaResult;
+    final blocked:Bool = luaResult == LuaScript.FUNCTION_STOP || luaResult == LuaScript.FUNCTION_STOP_HSCRIPT || luaResult == LuaScript.FUNCTION_STOP_ALL;
+    if (hscripts.length > 0 && !blocked)
+    {
+      final hscriptResult:Dynamic = callHScriptOnly(name, hscriptArgs ?? callArgs);
+      if (hscriptResult != LuaScript.FUNCTION_CONTINUE) result = hscriptResult;
     }
     if (name == 'onCreatePost') started = true;
-    if (hscriptResult == LuaScript.FUNCTION_STOP) result = LuaScript.FUNCTION_STOP;
-    return result;
+    return switch (result)
+    {
+      case LuaScript.FUNCTION_STOP_LUA | LuaScript.FUNCTION_STOP_HSCRIPT | LuaScript.FUNCTION_STOP_ALL: LuaScript.FUNCTION_CONTINUE;
+      default: result;
+    };
+  }
+
+  var currentSection:Int = -1;
+
+  var lastBpm:Float = -1;
+
+  function updateSection(beat:Float):Void
+  {
+    final index:Int = funkin.modding.psych.PsychSong.indexAt(game, beat);
+    if (index < 0 || index == currentSection) return;
+    currentSection = index;
+    applySection(index);
+    callAll('onSectionHit', [index]);
+  }
+
+  function applySection(index:Int):Void
+  {
+    setAll('curSection', index);
+    final section = funkin.modding.psych.PsychSong.sectionAt(game, index);
+    if (section == null) return;
+    final previous = funkin.modding.psych.PsychSong.sectionAt(game, index - 1);
+    if (previous != null && previous.mustHit == section.mustHit && previous.gf == section.gf && !game.isCameraOnForcedPos)
+      callAll('onMoveCamera', [section.gf ? 'gf' : (section.mustHit ? 'boyfriend' : 'dad')]);
+    setAll('mustHitSection', section.mustHit);
+    setAll('altAnim', section.alt);
+    setAll('gfSection', section.gf);
   }
 
   final alphaLinked:Array<Bool> = [for (i in 0...8) false];
@@ -485,24 +677,30 @@ class LuaScriptManager
       case UPDATE:
         final update:UpdateScriptEvent = cast event;
         updateShaderTime(update.elapsed);
+        updateHolds();
+        PsychObjectAccess.update(update.elapsed);
         psychHud?.update(update.elapsed);
         result = callAll('onUpdate', [update.elapsed]);
       case SONG_BEAT_HIT:
         final time:SongTimeScriptEvent = cast event;
         setAll('curBeat', time.beat);
         result = callAll('onBeatHit', [time.beat]);
-        if (time.beat % 4 == 0)
-        {
-          setAll('curSection', Std.int(time.beat / 4));
-          callAll('onSectionHit', [Std.int(time.beat / 4)]);
-        }
+        updateSection(time.beat);
       case SONG_STEP_HIT:
         final time:SongTimeScriptEvent = cast event;
         setAll('curStep', time.step);
-        setAll('curBpm', Conductor.instance.bpm);
+        final bpm:Float = Conductor.instance.bpm;
+        if (bpm != lastBpm)
+        {
+          lastBpm = bpm;
+          setAll('curBpm', bpm);
+          setAll('crochet', Conductor.instance.beatLengthMs);
+          setAll('stepCrochet', Conductor.instance.stepLengthMs);
+        }
         setAll('curDecStep', Conductor.instance.currentStepTime);
         setAll('curDecBeat', Conductor.instance.currentBeatTime);
         result = callAll('onStepHit', [time.step]);
+        if (time.step % Constants.STEPS_PER_BEAT != 0) updateSection(time.step / Constants.STEPS_PER_BEAT);
       case NOTE_HIT:
         final hit:HitNoteScriptEvent = cast event;
         final note = hit.note;
@@ -544,23 +742,31 @@ class LuaScriptManager
             false
           ], [miss.note]);
           refreshScore(true);
+          if (miss.note.noteData.getMustHitNote() && psychState.flag('instakillOnMiss')) game.health = Constants.HEALTH_MIN;
         }
       case NOTE_GHOST_MISS:
         final ghost:GhostMissNoteScriptEvent = cast event;
         result = callAll('noteMissPress', [(ghost.dir : Int)]);
+        if (psychState.flag('instakillOnMiss')) game.health = Constants.HEALTH_MIN;
       case SONG_START:
+        ending = false;
+        setAll('songLength', FlxG.sound.music?.length ?? 0.0);
+        psychHud?.songStarted();
         result = callAll('onSongStart');
       case SONG_END:
+        ending = true;
         result = callAll('onEndSong');
       case COUNTDOWN_START:
         result = callAll('onStartCountdown');
         if (result != LuaScript.FUNCTION_STOP) result = callAll('onCountdownStarted');
-        setAll('startedCountdown', true);
-        countdownStarted = true;
+        if (result != LuaScript.FUNCTION_STOP) seenCutscene = true;
+        setAll('startedCountdown', result != LuaScript.FUNCTION_STOP);
+        countdownStarted = result != LuaScript.FUNCTION_STOP;
       case COUNTDOWN_STEP:
         final countdown:CountdownScriptEvent = cast event;
         final step:String = Std.string(countdown.step);
-        result = callAll('onCountdownTick', [PsychLuaFunctions.countdownIndex(step), step]);
+        final index:Int = PsychLuaFunctions.countdownIndex(step);
+        result = callAll('onCountdownTick', [index, step], [index, index]);
       case PAUSE:
         setTweensPaused(true);
         result = callAll('onPause');
@@ -588,7 +794,7 @@ class LuaScriptManager
           }
           else
           {
-            result = callAll('onEvent', [data.eventKind, data.value, data.time]);
+            result = callNative('onEvent', [data.eventKind, data.value, data.time]);
           }
           if (data.eventKind == 'FocusCamera' && value != null)
           {
@@ -602,8 +808,6 @@ class LuaScriptManager
             };
             if (focus != null)
             {
-              setAll('mustHitSection', target == 0);
-              setAll('gfSection', target == 2);
               callAll('onMoveCamera', [focus]);
             }
           }
@@ -611,6 +815,54 @@ class LuaScriptManager
       default:
     }
     if (result == LuaScript.FUNCTION_STOP && event.cancelable) event.cancel();
+  }
+
+  final holdSteps:haxe.ds.ObjectMap<Dynamic, Int> = new haxe.ds.ObjectMap();
+
+  function hasCallback(name:String):Bool
+  {
+    for (script in scripts) if (!script.closed && script.exists(name)) return true;
+    for (script in hscripts) if (!script.closed && script.exists(name)) return true;
+    return false;
+  }
+
+  function updateHolds():Void
+  {
+    final position:Float = Conductor.instance.songPosition;
+    for (strumline in [game.playerStrumline, game.opponentStrumline])
+    {
+      if (strumline == null || strumline.holdNotes == null) continue;
+      for (hold in strumline.holdNotes.members)
+      {
+        if (hold == null || !hold.alive || !hold.hitNote || hold.missedNote || hold.noteData == null) continue;
+        final data = hold.noteData;
+        final player:Bool = data.getMustHitNote();
+        final name:String = player ? 'goodNoteHit' : 'opponentNoteHit';
+        final stepLength:Float = Math.max(1, Conductor.instance.stepLengthMs);
+        final total:Int = Math.round(data.length / stepLength);
+        final passed:Int = Std.int(Math.min(total, Math.floor((position - data.time) / stepLength) + 1));
+        final key:Dynamic = data;
+        var step:Int = holdSteps.get(key) ?? 0;
+        if (step >= passed) continue;
+        holdSteps.set(key, passed);
+        if (!hasCallback(name)) continue;
+        while (step < passed)
+        {
+          final piece:Dynamic = {
+            _note: data,
+            strumTime: data.time + step * stepLength,
+            noteData: data.getDirection(),
+            mustPress: player,
+            noteType: data.kind ?? '',
+            isSustainNote: true,
+            sustainLength: 0,
+            parent: {_note: data}
+          };
+          callAll(name, [0, data.getDirection(), data.kind ?? '', true], [piece]);
+          step++;
+        }
+      }
+    }
   }
 
   var pushedEvents:Null<Array<SongEventData>> = null;
@@ -622,7 +874,7 @@ class LuaScriptManager
     if (events == null || (scripts.length == 0 && hscripts.length == 0)) return;
     if (!force && pushedEvents == events) return;
     pushedEvents = events;
-    final seen:Map<String, Bool> = [];
+    var moved:Bool = false;
     for (data in events)
     {
       final value:Dynamic = data.value;
@@ -630,19 +882,21 @@ class LuaScriptManager
       final name:String = psychName != null ? Std.string(psychName) : data.eventKind;
       final first:String = value == null ? '' : Std.string(Reflect.field(value, 'psychValue1') ?? Reflect.field(value, 'value1') ?? '');
       final second:String = value == null ? '' : Std.string(Reflect.field(value, 'psychValue2') ?? Reflect.field(value, 'value2') ?? '');
-      if (!seen.exists(name))
-      {
-        seen.set(name, true);
-        callAll('onEventPushed', [name, first, second, data.time]);
-      }
-      final early:Dynamic = callAll('eventEarlyTrigger', [name, first, second, data.time]);
-      final offset:Float = Std.isOfType(early, Float) || Std.isOfType(early, Int) ? (early : Float) : 0;
+      final args:Array<Dynamic> = [name, first, second, data.time];
+      if (psychName == null) callNative('onEventPushed', args);
+      else
+        callAll('onEventPushed', args);
+      final early:Dynamic = psychName == null ? callNative('eventEarlyTrigger', args) : callAll('eventEarlyTrigger', args);
+      var offset:Float = Std.isOfType(early, Float) || Std.isOfType(early, Int) ? (early : Float) : 0;
+      if (offset == 0 && name == 'Kill Henchmen') offset = 280;
       if (offset != 0 && !Math.isNaN(offset) && !earlyApplied.contains(data))
       {
         earlyApplied.push(data);
         data.time -= offset;
+        moved = true;
       }
     }
+    if (moved) haxe.ds.ArraySort.sort(events, (a, b) -> Reflect.compare(a.time, b.time));
   }
 
   function refreshScore(miss:Bool):Void
@@ -663,12 +917,20 @@ class LuaScriptManager
     {
       case 'hud' | 'camhud': game.camHUD;
       case 'other' | 'camother' | 'cutscene' | 'camcutscene': game.camCutscene;
-      default: game.camGame;
+      default:
+        final custom:Dynamic = name == null ? null : variable(name);
+        Std.isOfType(custom, FlxCamera) ? custom : game.camGame;
     };
   }
 
-  public static function showMessage(text:String, color:FlxColor):Void
+  public static function showMessage(text:String, color:FlxColor, log:Bool = true):Void
   {
+    if (log)
+    {
+      if (color == FlxColor.RED) lime.utils.Log.warn('[Script] $text');
+      else
+        lime.utils.Log.info('[Script] $text');
+    }
     final state:Null<PlayState> = PlayState.instance;
     if (state == null || state.camCutscene == null) return;
     for (message in messages) message.y += 22;
@@ -722,6 +984,9 @@ class LuaScriptManager
     lime.system.Lifecycle.onForeground.remove(onAppForeground);
     hscripts.resize(0);
     hscriptGlobals.clear();
+    holdSteps.clear();
+    globalCallbacks.clear();
+    animOffsets.clear();
     for (sound in sounds) sound.stop();
     sounds.clear();
     for (name in registeredModifiers) funkin.play.modchart.ModchartManager.unregisterModifier(name);
@@ -737,6 +1002,7 @@ class LuaScriptManager
     shaders.clear();
     shaderSources.clear();
     messages = [];
+    funkin.modding.psych.PsychSong.clear();
     if (current == this) current = null;
   }
 }

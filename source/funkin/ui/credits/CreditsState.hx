@@ -94,7 +94,7 @@ class CreditsState extends MusicBeatState
     backersToBuild = CreditsDataHandler.fetchBackerEntries();
 
     entriesToBuild = [];
-    for (entry in CreditsDataHandler.CREDITS_DATA.entries)
+    for (entry in funkin.modding.psych.PsychCredits.entries().concat(CreditsDataHandler.CREDITS_DATA.entries))
     {
       entriesToBuild.push({
         data: entry,

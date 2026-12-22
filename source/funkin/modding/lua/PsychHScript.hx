@@ -3,11 +3,14 @@ package funkin.modding.lua;
 #if FEATURE_LUA
 import flixel.util.FlxColor;
 import flixel.input.gamepad.FlxGamepadInputID;
+import funkin.modding.psych.PsychClass;
+import funkin.modding.psych.PsychNoteAccess;
 import funkin.play.PlayState;
 import polymod.hscript._internal.Expr;
 import polymod.hscript._internal.Interp;
 import polymod.hscript._internal.Parser;
 import polymod.hscript._internal.PolymodScriptClass;
+import polymod.hscript._internal.Tools;
 
 using StringTools;
 
@@ -21,7 +24,8 @@ class PsychHScript
     'flixel.FlxG', 'flixel.FlxSprite', 'flixel.FlxCamera', 'flixel.FlxObject', 'flixel.FlxBasic', 'flixel.text.FlxText', 'flixel.tweens.FlxTween',
     'flixel.tweens.FlxEase', 'flixel.util.FlxTimer', 'flixel.math.FlxMath', 'flixel.sound.FlxSound', 'flixel.group.FlxGroup',
     'flixel.group.FlxSpriteGroup', 'flixel.addons.display.FlxRuntimeShader', 'flixel.util.FlxColor', 'flixel.math.FlxPoint', 'flixel.util.FlxSave',
-    'openfl.filters.ShaderFilter', 'openfl.filters.BlurFilter', 'StringTools', 'Reflect', 'Type', 'Math', 'Std', 'Lambda', 'animate.FlxAnimate'
+    'flixel.text.FlxText.FlxTextBorderStyle', 'flixel.addons.display.FlxBackdrop', 'flixel.graphics.frames.FlxAtlasFrames', 'flixel.math.FlxRect',
+    'haxe.ds.StringMap', 'haxe.ds.IntMap', 'openfl.display.BlendMode', 'openfl.filters.ShaderFilter', 'openfl.filters.BlurFilter', 'StringTools', 'Reflect', 'Type', 'Math', 'Std', 'Lambda', 'animate.FlxAnimate'
   ];
 
   final manager:LuaScriptManager;
@@ -31,6 +35,10 @@ class PsychHScript
   public final name:String;
 
   public var closed(default, null):Bool = false;
+
+  public var isPsych(default, null):Bool = false;
+
+  final modFolder:Null<String>;
 
   final parser:Parser;
 
@@ -43,6 +51,8 @@ class PsychHScript
     this.manager = manager;
     this.script = script;
     this.name = name ?? (script == null ? 'hscript' : script.path);
+    modFolder = script != null ? script.ownerMod : funkin.modding.core.ModScope.ownerOf(this.name);
+    isPsych = funkin.modding.psych.PsychDataConverter.isPsychOwner(modFolder);
     parser = new Parser();
     parser.allowTypes = true;
     parser.allowJSON = true;
@@ -87,36 +97,33 @@ class PsychHScript
     vars.set('parentLua', script);
     vars.set('Function_Stop', LuaScript.FUNCTION_STOP);
     vars.set('Function_Continue', LuaScript.FUNCTION_CONTINUE);
-    vars.set('Function_StopLua', LuaScript.FUNCTION_STOP);
-    vars.set('Function_StopHScript', LuaScript.FUNCTION_CONTINUE);
-    vars.set('Function_StopAll', LuaScript.FUNCTION_STOP);
+    vars.set('Function_StopLua', LuaScript.FUNCTION_STOP_LUA);
+    vars.set('Function_StopHScript', LuaScript.FUNCTION_STOP_HSCRIPT);
+    vars.set('Function_StopAll', LuaScript.FUNCTION_STOP_ALL);
+    vars.set('this', this);
     vars.set('StageData', {
       getStageFile: (stage:String) -> PsychLuaFunctions.stageFile(manager, stage),
-      vanillaSongStage: (song:String) -> 'stage'
+      vanillaSongStage: (song:String) -> funkin.modding.psych.PsychChartConverter.vanillaSongStage(song)
     });
-    final prefs:Dynamic = PsychLuaFunctions.clientPrefs();
-    prefs.data = PsychLuaFunctions.clientPrefs();
-    vars.set('ClientPrefs', prefs);
+    final classes:PsychClasses = PsychClasses.of(manager, modFolder);
+    for (className in PsychClasses.NAMES) vars.set(className, classes.find(className));
     vars.set('setVar', (name:String, value:Dynamic) ->
     {
       MultiSlice.setGlobal('lua:$name', value);
       return value;
     });
-    vars.set('getVar', (name:String) -> MultiSlice.getGlobal('lua:$name', null));
-    vars.set('removeVar', (name:String) ->
+    vars.set('getVar', (name:String) -> manager.variable(name));
+    vars.set('removeVar', (name:String) -> manager.removeVariable(name));
+    vars.set('debugPrint', (text:Dynamic, ?color:FlxColor) ->
     {
-      final existed:Bool = MultiSlice.hasGlobal('lua:$name');
-      MultiSlice.setGlobal('lua:$name', null);
-      return existed;
-    });
-    vars.set('debugPrint', Reflect.makeVarArgs(args ->
-    {
-      LuaScriptManager.showMessage([for (arg in args) Std.string(arg)].join(', '), FlxColor.WHITE);
+      LuaScriptManager.showMessage(Std.string(text), color ?? FlxColor.WHITE);
       return null;
-    }));
+    });
     vars.set('createGlobalCallback', (name:String, func:Dynamic) ->
     {
-      for (other in manager.scripts) other.addCallback(name, args -> Reflect.callMethod(null, func, args));
+      final callback:Array<Dynamic>->Dynamic = args -> Reflect.callMethod(null, func, args);
+      manager.globalCallbacks.set(name, callback);
+      for (other in manager.scripts) if (!other.closed) other.addCallback(name, callback);
       return null;
     });
     vars.set('createCallback', (name:String, func:Dynamic, ?target:LuaScript) ->
@@ -139,22 +146,24 @@ class PsychHScript
       return null;
     });
     setInputHelpers(vars, game);
-    vars.set('getModSetting', (saveTag:String, ?modName:String) -> MultiSlice.getModOption(modName == null || modName == '' ? (script?.ownerMod ?? '') : modName,
-      saveTag, null));
-    vars.set('buildTarget', MultiSlice.getPlatform());
+    vars.set('getModSetting', (saveTag:String, ?modName:String) -> PsychLuaFunctions.modSetting(modName == null || modName == '' ? (modFolder ?? '') : modName,
+      saveTag));
+    vars.set('buildTarget', MultiSlice.getPlatform() == 'web' ? 'browser' : MultiSlice.getPlatform());
     vars.set('controls', funkin.PlayerSettings.player1.controls);
     vars.set('customSubstate', funkin.modding.lua.PsychExtraFunctions.PsychCustomSubstate.instance);
     vars.set('customSubstateName', funkin.modding.lua.PsychExtraFunctions.PsychCustomSubstate.instance == null ? 'unnamed' : Reflect.field(funkin.modding.lua.PsychExtraFunctions.PsychCustomSubstate.instance, 'name') ?? 'unnamed');
     vars.set('Countdown', {THREE: 0, TWO: 1, ONE: 2, GO: 3, START: 4});
     vars.set('scriptName', this.name);
-    vars.set('modFolder', '');
-    vars.set('callOnLuas', (funcName:String, ?args:Array<Dynamic>) -> manager.callLuaOnly(funcName, args ?? []));
-    vars.set('setOnLuas', (varName:String, value:Dynamic) ->
-    {
-      for (other in manager.scripts) other.set(varName, value);
-      return null;
-    });
-    vars.set('callOnHScript', (funcName:String, ?args:Array<Dynamic>) -> manager.callHScriptOnly(funcName, args ?? []));
+    vars.set('modFolder', modFolder);
+    vars.set('callOnLuas', (funcName:String, ?args:Array<Dynamic>, ?ignoreStops:Bool, ?exclusions:Array<String>, ?excludeValues:Array<Dynamic>) -> manager.callLuaOnly(funcName,
+      args ?? [], ignoreStops == true, exclusions, excludeValues, true));
+    vars.set('setOnLuas', (varName:String, value:Dynamic, ?exclusions:Array<String>) -> manager.setOnLuas(varName, value, exclusions));
+    vars.set('setOnScripts', (varName:String, value:Dynamic, ?exclusions:Array<String>) -> manager.setAll(varName, value, exclusions));
+    vars.set('setOnHScript', (varName:String, value:Dynamic, ?exclusions:Array<String>) -> manager.setOnHScripts(varName, value, exclusions));
+    vars.set('callOnHScript', (funcName:String, ?args:Array<Dynamic>, ?ignoreStops:Bool, ?exclusions:Array<String>, ?excludeValues:Array<Dynamic>) -> manager.callHScriptOnly(funcName,
+      args ?? [], ignoreStops == true, exclusions, excludeValues, true));
+    vars.set('callOnScripts', (funcName:String, ?args:Array<Dynamic>, ?ignoreStops:Bool, ?exclusions:Array<String>, ?excludeValues:Array<Dynamic>) -> manager.callScripts(funcName,
+      args ?? [], ignoreStops == true, exclusions, excludeValues));
     vars.set('addHaxeLibrary', (name:String, ?pkg:String) ->
     {
       addLibrary(name, pkg);
@@ -199,7 +208,7 @@ class PsychHScript
     });
     try
     {
-      interp.executeEx(parser.parseString(cleaned, name));
+      runProgram(interp, parser.parseString(cleaned, name));
       return true;
     }
     catch (e:Dynamic)
@@ -208,6 +217,29 @@ class PsychHScript
       closed = true;
       return false;
     }
+  }
+
+  public static function runProgram(interp:Interp, program:Expr):Dynamic
+  {
+    final list:Array<Expr> = switch (Tools.expr(program))
+    {
+      case EBlock(items): items;
+      default: [program];
+    };
+    final body:Array<Expr> = [];
+    for (item in list)
+    {
+      switch (Tools.expr(item))
+      {
+        case EFunction(_, _, funcName, _) if (funcName != null):
+          interp.variables.set(funcName, interp.executeEx(item));
+        case EVar(varName, _, value, _) | EFinal(varName, _, value, _):
+          body.push(Tools.mk(EBinop('=', Tools.mk(EIdent(varName), item), value ?? Tools.mk(EIdent('null'), item)), item));
+        default:
+          body.push(item);
+      }
+    }
+    return body.length == 0 ? null : interp.executeEx(Tools.mk(EBlock(body), program));
   }
 
   public function addLibrary(name:String, ?pkg:String):Bool
@@ -244,6 +276,19 @@ class PsychHScript
 
   function addImport(path:String, ?alias:String):Bool
   {
+    if (importType(path, alias)) return true;
+    final parts:Array<String> = path.split('.');
+    if (parts.length < 2) return false;
+    final module:String = parts[parts.length - 2];
+    if (module.charAt(0) == module.charAt(0).toLowerCase()) return false;
+    final name:String = parts.pop();
+    parts.pop();
+    return importType(parts.concat([name]).join('.'), alias ?? name);
+  }
+
+  function importType(path:String, ?alias:String):Bool
+  {
+    if (alias == null && PsychClasses.NAMES.contains(PsychClasses.simpleName(path))) return true;
     final mapped:String = polymod.Polymod.resolveModulePath(PsychLuaFunctions.CLASS_ALIASES.get(path) ?? path);
     final parts:Array<String> = mapped.split('.');
     final name:String = alias ?? path.split('.').pop();
@@ -284,9 +329,9 @@ class PsychHScript
     try
     {
       final program:Expr = parser.parseString(source, name + ':runHaxeCode');
-      final result:Dynamic = interp.executeEx(program);
-      if (funcName == null || funcName.length == 0) return result;
-      return call(funcName, funcArgs ?? []);
+      final result:Dynamic = runProgram(interp, program);
+      if (funcName != null && funcName.length > 0) return call(funcName, funcArgs ?? []);
+      return Reflect.isFunction(result) ? null : result;
     }
     catch (e:Dynamic)
     {
@@ -327,7 +372,7 @@ class PsychHScript
 @:access(funkin.modding.lua.PsychLuaFunctions)
 class PsychInterp extends Interp
 {
-  static final GROUP_FIELDS:Array<String> = ['playerStrums', 'opponentStrums', 'strumLineNotes', 'notes', 'unspawnNotes', 'grpNoteSplashes'];
+  static final GROUP_FIELDS:Array<String> = ['playerStrums', 'opponentStrums', 'strumLineNotes', 'notes', 'grpNoteSplashes'];
 
   final manager:LuaScriptManager;
 
@@ -337,13 +382,26 @@ class PsychInterp extends Interp
     this.manager = manager;
   }
 
+  static function isAlive(item:Dynamic):Bool
+  {
+    return item != null && Reflect.getProperty(item, 'alive') != false;
+  }
+
   static function wrapGroup(list:Array<Dynamic>):Dynamic
   {
+    final each = (callback:Dynamic->Void, wanted:Dynamic->Bool) -> for (item in list.copy()) if (item != null && wanted(item)) callback(item);
     return {
       members: list,
       length: list.length,
-      forEach: (callback:Dynamic->Void) -> for (item in list) if (item != null) callback(item),
-      forEachAlive: (callback:Dynamic->Void) -> for (item in list) if (item != null && Reflect.getProperty(item, 'alive') != false) callback(item)
+      iterator: () -> [for (item in list) if (item != null) item].iterator(),
+      keyValueIterator: () -> list.keyValueIterator(),
+      indexOf: (item:Dynamic) -> list.indexOf(item),
+      contains: (item:Dynamic) -> list.contains(item),
+      countLiving: () -> [for (item in list) if (isAlive(item)) item].length,
+      forEach: (callback:Dynamic->Void) -> each(callback, _ -> true),
+      forEachExists: (callback:Dynamic->Void) -> each(callback, item -> Reflect.getProperty(item, 'exists') != false),
+      forEachAlive: (callback:Dynamic->Void) -> each(callback, isAlive),
+      forEachDead: (callback:Dynamic->Void) -> each(callback, item -> !isAlive(item))
     };
   }
 
@@ -361,15 +419,10 @@ class PsychInterp extends Interp
     if (variablesFacade == null)
     {
       variablesFacade = {
-        get: (name:String) -> MultiSlice.getGlobal('lua:$name', null),
+        get: (name:String) -> manager.variable(name),
         set: (name:String, value:Dynamic) -> MultiSlice.setGlobal('lua:$name', value),
-        exists: (name:String) -> MultiSlice.hasGlobal('lua:$name'),
-        remove: (name:String) ->
-        {
-          final existed:Bool = MultiSlice.hasGlobal('lua:$name');
-          MultiSlice.setGlobal('lua:$name', null);
-          return existed;
-        }
+        exists: (name:String) -> manager.hasVariable(name),
+        remove: (name:String) -> manager.removeVariable(name)
       };
     }
     return variablesFacade;
@@ -420,6 +473,20 @@ class PsychInterp extends Interp
       final id:String = args.length > 2 && args[2] != null ? Std.string(args[2]) : 'bf';
       return PsychLuaFunctions.psychCharacter(x, y, id, args.length > 3 && args[3] == true);
     }
+    switch (cl)
+    {
+      case 'PlayState' | 'states.PlayState' if (args.length == 0):
+        return new funkin.modding.lua.PsychClasses.PsychNextSong();
+      case 'ErrorHandledRuntimeShader' | 'shaders.ErrorHandledShader.ErrorHandledRuntimeShader':
+        return new flixel.addons.display.FlxRuntimeShader(args[1], args[2]);
+      case 'ModchartSprite' | 'psychlua.ModchartSprite':
+        return new funkin.graphics.FunkinSprite(LuaFunctions.toFloat(args[0]), LuaFunctions.toFloat(args[1]));
+      case 'FlxAnimate' | 'PsychFlxAnimate' | 'flxanimate.FlxAnimate' | 'flxanimate.PsychFlxAnimate':
+        final sprite:funkin.graphics.FunkinSprite = new funkin.graphics.FunkinSprite(LuaFunctions.toFloat(args[0]), LuaFunctions.toFloat(args[1]));
+        if (args[2] != null) sprite.loadTextureAtlas(LuaFunctions.imageKey(Std.string(args[2])));
+        return sprite;
+      default:
+    }
     return super.cnew(cl, args);
   }
 
@@ -449,31 +516,27 @@ class PsychInterp extends Interp
       if (GROUP_FIELDS.contains(f) && Std.isOfType(alias, Array)) return wrapGroup(alias);
       return alias;
     }
+    final method:Dynamic = PsychGameMethods.find(manager, f);
+    if (method != null) return method;
     if (MultiSlice.hasGlobal('lua:$f')) return MultiSlice.getGlobal('lua:$f', null);
     return PsychLuaFunctions.NOT_FOUND;
   }
 
-  static function noteField(note:funkin.play.notes.NoteSprite, f:String):Dynamic
+  override function resolve(id:String):Null<Dynamic>
   {
-    final data = note.noteData;
-    return switch (f)
+    if (id == 'this' && variables.exists('this')) return variables.get('this');
+    if (id == 'super' || id == 'null' || id == 'this') return super.resolve(id);
+    if (variables.exists(id))
     {
-      case 'noteData': data == null ? 0 : data.getDirection();
-      case 'strumTime': data == null ? 0 : data.time;
-      case 'mustPress': data == null ? false : data.getMustHitNote();
-      case 'noteType': data == null ? '' : (data.kind ?? '');
-      case 'sustainLength': data == null ? 0 : data.length;
-      case 'isSustainNote': false;
-      case 'wasGoodHit' | 'hitByOpponent': note.hasBeenHit;
-      case 'tooLate': note.hasMissed;
-      case 'canBeHit': note.mayHit;
-      case 'ignoreNote' | 'hitCausesMiss' | 'noMissAnimation': funkin.modding.psych.PsychNoteFlags.bool(data, f);
-      case 'noAnimation': funkin.modding.psych.PsychNoteFlags.noAnimation(data);
-      case 'multAlpha': funkin.modding.psych.PsychNoteFlags.has(data, f) ? funkin.modding.psych.PsychNoteFlags.get(data, f) : 1;
-      case 'gfNote': funkin.modding.psych.PsychNoteFlags.isGfNote(data);
-      case 'rgbShader': data == null ? null : new funkin.modding.psych.PsychRGBReference(note);
-      default: PsychLuaFunctions.NOT_FOUND;
-    };
+      final own:Dynamic = variables.get(id);
+      return Std.isOfType(own, PsychClass) ? own : super.resolve(id);
+    }
+    final decl = getClassDecl();
+    if (decl != null && decl.imports.exists(id)) return super.resolve(id);
+    final value:Dynamic = gameField(id);
+    if (value != PsychLuaFunctions.NOT_FOUND) return value;
+    if (LuaFunctions.gameHasField(manager.game, id)) return Reflect.getProperty(manager.game, id);
+    return super.resolve(id);
   }
 
   public static function cameraField(camera:flixel.FlxCamera, f:String):Dynamic
@@ -496,15 +559,23 @@ class PsychInterp extends Interp
         final value:Dynamic = gameField(f);
         if (value != PsychLuaFunctions.NOT_FOUND) return value;
       }
-      else if (Std.isOfType(o, funkin.play.notes.NoteSprite))
+      else if (PsychNoteAccess.isNote(o))
       {
-        final value:Dynamic = noteField(cast o, f);
-        if (value != PsychLuaFunctions.NOT_FOUND) return value;
+        final value:Dynamic = PsychNoteAccess.get(o, f);
+        if (value != PsychNoteAccess.NOT_FOUND) return value;
       }
       else if (Std.isOfType(o, flixel.FlxCamera))
       {
         final value:Dynamic = cameraField(cast o, f);
         if (value != PsychLuaFunctions.NOT_FOUND) return value;
+      }
+      else if (Std.isOfType(o, PsychClass)) return (cast o : PsychClass).get(f);
+      else if (Std.isOfType(o, flixel.FlxSprite))
+      {
+        final value:Dynamic = PsychObjectAccess.get(o, f);
+        if (value != PsychObjectAccess.NOT_FOUND) return value;
+        final method:Dynamic = PsychObjectAccess.method(o, f);
+        if (method != null) return method;
       }
       else if (o == funkin.play.PlayState)
       {
@@ -532,7 +603,9 @@ class PsychInterp extends Interp
       if (!PsychLuaFunctions.setAlias(manager, f, v)) MultiSlice.setGlobal('lua:$f', v);
       return v;
     }
-    if (o != null && Std.isOfType(o, funkin.play.notes.NoteSprite) && noteField(cast o, f) != PsychLuaFunctions.NOT_FOUND && f != 'multAlpha') return v;
+    if (o == funkin.play.PlayState && PsychLuaFunctions.setEmulatedClassProperty(manager, 'PlayState', f, v)) return v;
+    if (PsychNoteAccess.isNote(o) && PsychNoteAccess.set(o, f, v)) return v;
+    if (PsychObjectAccess.set(o, f, v)) return v;
     if (o != null && f == '_filters' && Std.isOfType(o, flixel.FlxCamera))
     {
       (o : flixel.FlxCamera).filters = v;
