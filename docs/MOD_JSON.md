@@ -71,3 +71,7 @@ A `_merge/` file can also be a plain array of operations:
 | `removeWhere` / `mergeWhere` / `replaceWhere` | `path`, `where`, `value` |
 
 The old Polymod format `{ "merge": [{ "target": "...", "payload": ... }] }` keeps working.
+
+## Starting from another file
+
+A JSON file with `"$extends": "path"` starts from another file of the game or of a mod and only changes what is different. See [ADVANCED_MODS.md](ADVANCED_MODS.md#json-that-starts-from-another-file).

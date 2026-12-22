@@ -57,7 +57,7 @@ class PsychModConverter
     if (!FileSystem.exists(modRoot) || !FileSystem.isDirectory(modRoot)) return;
     for (entry in FileSystem.readDirectory(modRoot))
     {
-      if (entry.startsWith('.')) continue;
+      if (entry.startsWith('.') || entry.toLowerCase() == 'easy') continue;
       final dir:String = Path.join([modRoot, entry]);
       if (!FileSystem.isDirectory(dir)) continue;
       convertSafely(entry, new DirectoryStorage(dir));

@@ -234,7 +234,7 @@
 			{
 				"name": "lime",
 				"link": "https://github.com/MultiSliceCrew/lime",
-				"branch": "e7f59a75626bbf54252d4f2d0a3c24466eb73537"
+				"branch": "4611626e9a921bf4b70ac1405806d36205c3f9ef"
 			},
 			{
 				"name": "multiscript",
@@ -284,7 +284,7 @@
 			{
 				"name": "polymod",
 				"link": "https://github.com/MultiSliceCrew/polymod",
-				"branch": "bf1c902a99597f9f36f91225c5cfca6e35a85629"
+				"branch": "7eb66cd4cc220ae1fd1900f1d12119bf16b26c3e"
 			},
 			{
 				"name": "thx.core",

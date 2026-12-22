@@ -205,6 +205,7 @@ class ModOptions
     if (options == null) options = {};
     Reflect.setField(options, optionId, value);
     Save.instance.setModOptions(modId, options);
+    GameConditions.onSettingChanged(modId, optionId, value);
   }
 
   public static function getCurrent(definition:ModOptionDefinition):Dynamic

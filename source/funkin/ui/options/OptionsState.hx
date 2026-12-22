@@ -197,7 +197,13 @@ class OptionsState extends MusicBeatState
   function exitToMainMenu():Void
   {
     optionsCodex.currentPage.enabled = false;
+    if (funkin.modding.core.GameConditions.refresh()) FlxG.switchState(() -> new funkin.ui.transition.preload.hotreload.HotReloadState({onComplete: leave}));
+    else
+      leave();
+  }
 
+  static function leave():Void
+  {
     final playParams:Null<funkin.play.PlayState.PlayStateParams> = returnToPlayState;
     returnToPlayState = null;
     if (playParams != null && playParams.targetSong != null)

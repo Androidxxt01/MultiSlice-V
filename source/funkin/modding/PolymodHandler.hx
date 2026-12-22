@@ -351,6 +351,7 @@ class PolymodHandler
   public static function loadModsById(modIds:Array<String>):Void
   {
     ScriptImports.build();
+    funkin.modding.core.GameConditions.register();
 
     funkin.assets.paths.AssetVariants.refresh();
     funkin.assets.loading.MissingAssets.clear();
@@ -530,6 +531,13 @@ class PolymodHandler
     #end
   }
 
+  static function loadModData():Void
+  {
+    funkin.modding.core.GameConditions.syncSettings();
+    polymod.mods.ModRegistry.reload();
+    funkin.modding.rules.GameRules.reload();
+  }
+
   public static function loadScripts(async:Bool = true):lime.app.Future<
     {success:Int, total:Int}>
   {
@@ -550,6 +558,7 @@ class PolymodHandler
     #end
 
     funkin.assets.cache.FunkinAssetCache.instance.clearCoreAssetCache();
+    loadModData();
 
     if (async)
     {
@@ -617,11 +626,13 @@ class PolymodHandler
     final picked = androidmanager.content.FileManager.getUriInfo(uri);
     final pickedName:String = picked != null && picked.name != null ? picked.name : '';
     final pickedExtension:String = haxe.io.Path.extension(pickedName).toLowerCase();
-    if (pickedExtension == '7z' || pickedExtension == 'rar')
+    if (pickedExtension == '7z' || pickedExtension == 'rar' || pickedExtension == 'fnfc')
     {
       var archiveName:String = ~/[^A-Za-z0-9 _.\-]/g.replace(haxe.io.Path.withoutExtension(pickedName), '_');
       if (archiveName.length == 0 || archiveName == '.' || archiveName == '..') archiveName = 'imported-mod';
-      final archiveTarget:String = haxe.io.Path.join([Sys.getCwd(), MOD_FOLDER, '$archiveName.$pickedExtension']);
+      final archiveFolder:String = pickedExtension == 'fnfc' ? haxe.io.Path.join([Sys.getCwd(), MOD_FOLDER, archiveName]) : haxe.io.Path.join([Sys.getCwd(), MOD_FOLDER]);
+      if (!sys.FileSystem.exists(archiveFolder)) sys.FileSystem.createDirectory(archiveFolder);
+      final archiveTarget:String = haxe.io.Path.join([archiveFolder, '$archiveName.$pickedExtension']);
       if (onProgress != null) onProgress(0);
       final copied:Bool = androidmanager.content.FileManager.copyUriToFile(uri, archiveTarget);
       if (onProgress != null) onProgress(1);

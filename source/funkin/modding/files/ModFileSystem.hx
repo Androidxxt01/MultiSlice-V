@@ -8,6 +8,8 @@ import polymod.PolymodConfig;
 #if sys
 import funkin.modding.archive.ArchiveMods;
 import funkin.modding.archive.ArchiveMount;
+import funkin.modding.easy.EasyLayout;
+import funkin.modding.easy.EasyLayout.EasyEntry;
 #end
 
 using StringTools;
@@ -30,6 +32,7 @@ class ModFileSystem extends #if sys polymod.fs.SysFileSystem #else polymod.fs.Me
   public function refreshArchives(force:Bool = false):Void
   {
     legacyLayouts.clear();
+    easyLayouts.clear();
     ArchiveMods.refresh(modRoot, force);
   }
 
@@ -62,6 +65,7 @@ class ModFileSystem extends #if sys polymod.fs.SysFileSystem #else polymod.fs.Me
   {
     if (realExists(path)) return true;
     if (legacyTarget(path) != null || legacyFolder(path)) return true;
+    if (easyEntry(path) != null || easyFolder(path)) return true;
     return virtualMetadataDir(path) != null || virtualIconSource(path) != null;
   }
 
@@ -136,6 +140,109 @@ class ModFileSystem extends #if sys polymod.fs.SysFileSystem #else polymod.fs.Me
     final layout = legacyLayoutOf(dir);
     if (layout == null) return [];
     return layout.children(slash < 0 ? '' : rest.substr(slash + 1));
+  }
+
+  final easyLayouts:Map<String, EasyLayout> = [];
+
+  static final NO_EASY_CONTENT:EasyLayout = new EasyLayout('', [], null);
+
+  function splitEasyPath(path:String):Null<{dir:String, relative:String}>
+  {
+    final clean:String = cleanPath(path);
+    final root:String = cleanPath(modRoot) + '/';
+    if (!clean.startsWith(root)) return null;
+    final rest:String = clean.substr(root.length);
+    final slash:Int = rest.indexOf('/');
+    final dir:String = slash < 0 ? rest : rest.substr(0, slash);
+    if (dir.length == 0 || dir.startsWith('.') || dir.startsWith('_')) return null;
+    return {dir: dir, relative: slash < 0 ? '' : rest.substr(slash + 1)};
+  }
+
+  function easyLayoutOf(dir:String):Null<EasyLayout>
+  {
+    var layout:Null<EasyLayout> = easyLayouts.get(dir);
+    if (layout == null)
+    {
+      layout = NO_EASY_CONTENT;
+      easyLayouts.set(dir, layout);
+      final base:String = cleanPath(modRoot) + '/' + dir;
+      if (hasEasyContent(base))
+      {
+        final files:Array<String> = [];
+        listRealFiles(base, '', files);
+        layout = new EasyLayout(dir == RootMod.DIR ? RootMod.TITLE : dir, files, {
+          read: (file) -> readRealBytes(base + '/' + file),
+          openZip: (file) -> openRealZip(base + '/' + file)
+        });
+        easyLayouts.set(dir, layout);
+      }
+    }
+    return layout.isEmpty() ? null : layout;
+  }
+
+  function hasEasyContent(base:String):Bool
+  {
+    if (!realIsDirectory(base)) return false;
+    if (realIsDirectory(base + '/' + EasyLayout.FOLDER)) return true;
+    for (folder in [base, base + '/songs'])
+    {
+      if (!realIsDirectory(folder)) continue;
+      for (name in realReadDirectory(folder)) if (name.toLowerCase().endsWith('.fnfc')) return true;
+    }
+    return false;
+  }
+
+  function easyEntry(path:String):Null<EasyEntry>
+  {
+    final parts = splitEasyPath(path);
+    return parts == null ? null : easyLayoutOf(parts.dir)?.resolve(parts.relative);
+  }
+
+  function easyFolder(path:String):Bool
+  {
+    final parts = splitEasyPath(path);
+    return parts != null && (easyLayoutOf(parts.dir)?.isFolder(parts.relative) ?? false);
+  }
+
+  function easyChildren(path:String):Array<String>
+  {
+    final parts = splitEasyPath(path);
+    return parts == null ? [] : (easyLayoutOf(parts.dir)?.children(parts.relative) ?? []);
+  }
+
+  function easyBytes(path:String):Null<haxe.io.Bytes>
+  {
+    final parts = splitEasyPath(path);
+    final layout:Null<EasyLayout> = parts == null ? null : easyLayoutOf(parts.dir);
+    final entry:Null<EasyEntry> = layout == null ? null : layout.resolve(parts.relative);
+    return entry == null ? null : layout.getBytes(entry);
+  }
+
+  function readRealBytes(path:String):Null<haxe.io.Bytes>
+  {
+    if (!realExists(path)) return null;
+    path = mapRoot(path);
+    final target = ArchiveMods.resolve(path);
+    if (target != null) return target.mount.getBytes(target.relative);
+    final resolved:Null<String> = ModTreeCache.resolve(path);
+    return resolved == null ? null : super.getFileBytes(resolved);
+  }
+
+  function openRealZip(path:String):Null<lime.vfs.ZipLayer>
+  {
+    final mapped:String = mapRoot(path);
+    if (ArchiveMods.resolve(mapped) == null)
+    {
+      final resolved:Null<String> = ModTreeCache.resolve(mapped);
+      if (resolved != null && sys.FileSystem.exists(resolved)) return lime.vfs.ZipLayer.fromFile(resolved);
+    }
+    final bytes:Null<haxe.io.Bytes> = readRealBytes(path);
+    return bytes == null ? null : lime.vfs.ZipLayer.fromBytes(bytes);
+  }
+
+  public function easyContentOf(dir:String):Null<EasyLayout>
+  {
+    return easyLayoutOf(dir);
   }
 
   public function isLegacyMod(dir:String):Bool
@@ -233,7 +340,7 @@ class ModFileSystem extends #if sys polymod.fs.SysFileSystem #else polymod.fs.Me
   public override function isDirectory(path:String):Bool
   {
     if (realIsDirectory(path)) return true;
-    return legacyFolder(path);
+    return legacyFolder(path) || easyFolder(path);
   }
 
   function realIsDirectory(path:String):Bool
@@ -252,7 +359,7 @@ class ModFileSystem extends #if sys polymod.fs.SysFileSystem #else polymod.fs.Me
   {
     final result:Array<String> = realIsDirectory(path) ? realReadDirectory(path) : [];
     final lower:Array<String> = [for (name in result) name.toLowerCase()];
-    for (name in legacyChildren(path))
+    for (name in legacyChildren(path).concat(easyChildren(path)))
     {
       if (lower.contains(name.toLowerCase())) continue;
       result.push(name);
@@ -290,7 +397,12 @@ class ModFileSystem extends #if sys polymod.fs.SysFileSystem #else polymod.fs.Me
   {
     final iconSource:Null<String> = virtualIconSource(path);
     if (iconSource != null) path = iconSource;
-    if (!realExists(path)) path = legacyTarget(path) ?? path;
+    if (!realExists(path))
+    {
+      final legacy:Null<String> = legacyTarget(path);
+      if (legacy == null && easyEntry(path) != null) return easyBytes(path);
+      path = legacy ?? path;
+    }
     path = mapRoot(path);
     if (path == BLOCKED) return null;
     final target = ArchiveMods.resolve(path);
@@ -303,6 +415,7 @@ class ModFileSystem extends #if sys polymod.fs.SysFileSystem #else polymod.fs.Me
   public override function onLoadMod(modId:String):Void
   {
     legacyLayouts.remove(modMetadataLocations.get(modId) ?? modId);
+    easyLayouts.remove(modMetadataLocations.get(modId) ?? modId);
     if (isArchiveMod(modId)) return;
     if (!hasRealMetadata(modId)) return;
     super.onLoadMod(modId);
@@ -340,7 +453,12 @@ class ModFileSystem extends #if sys polymod.fs.SysFileSystem #else polymod.fs.Me
     #if sys
     final virtualDir:Null<String> = virtualMetadataDir(path);
     if (virtualDir != null) return normalizeMetadata(buildVirtualMetadata(virtualDir));
-    if (!realExists(path)) path = legacyTarget(path) ?? path;
+    if (!realExists(path))
+    {
+      final legacy:Null<String> = legacyTarget(path);
+      if (legacy == null && easyEntry(path) != null) return easyBytes(path)?.toString();
+      path = legacy ?? path;
+    }
     path = mapRoot(path);
     if (path == BLOCKED) return null;
     final target = ArchiveMods.resolve(path);

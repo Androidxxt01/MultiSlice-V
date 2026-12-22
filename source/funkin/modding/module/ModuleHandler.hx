@@ -435,6 +435,7 @@ class ModuleHandler
         ScriptEventDispatcher.callEvent(module, event);
       }
     }
+    funkin.modding.rules.GameRules.onEvent(event);
   }
 
   static function canReceive(module:Module):Bool

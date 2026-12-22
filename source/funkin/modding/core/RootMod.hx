@@ -13,7 +13,7 @@ class RootMod
 
   public static final FOLDERS:Array<String> = [
     'scripts', 'images', 'songs', 'data', 'characters', 'stages', 'weeks', 'custom_events', 'custom_notetypes', 'music', 'sounds', 'shaders', 'fonts',
-    'videos', 'notetypes', 'events', 'gameplay', 'ui'
+    'videos', 'notetypes', 'events', 'gameplay', 'ui', 'easy'
   ];
 
   public static final FILES:Array<String> = [
@@ -22,13 +22,13 @@ class RootMod
 
   static final CONTENT_FOLDERS:Array<String> = [
     'scripts', 'images', 'songs', 'data', 'characters', 'stages', 'weeks', 'custom_events', 'custom_notetypes', 'music', 'sounds', 'shaders', 'fonts',
-    'videos', 'notetypes', 'events'
+    'videos', 'notetypes', 'events', 'easy'
   ];
 
   public static function isRootEntry(name:String):Bool
   {
     final lower:String = name.toLowerCase();
-    return FOLDERS.contains(lower) || FILES.contains(lower);
+    return FOLDERS.contains(lower) || FILES.contains(lower) || lower.endsWith('.fnfc');
   }
 
   public static function hasContent(modRoot:String):Bool
@@ -38,6 +38,7 @@ class RootMod
       if (!FileSystem.exists(modRoot) || !FileSystem.isDirectory(modRoot)) return false;
       for (entry in FileSystem.readDirectory(modRoot))
       {
+        if (entry.toLowerCase().endsWith('.fnfc')) return true;
         if (!CONTENT_FOLDERS.contains(entry.toLowerCase())) continue;
         final path:String = haxe.io.Path.join([modRoot, entry]);
         if (FileSystem.isDirectory(path) && FileSystem.readDirectory(path).length > 0) return true;

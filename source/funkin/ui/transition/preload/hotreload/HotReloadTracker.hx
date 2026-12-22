@@ -284,7 +284,7 @@ class HotReloadTracker
 
       if (isMod)
       {
-        if (relativePath == polymod.PolymodConfig.modMetadataFile) critical = true;
+        if (relativePath == polymod.PolymodConfig.modMetadataFile || funkin.modding.easy.EasyLayout.isCandidate(relativePath)) critical = true;
 
         // A patch changes the asset it applies to.
         for (folder in [polymod.PolymodConfig.mergeFolder, polymod.PolymodConfig.appendFolder])
