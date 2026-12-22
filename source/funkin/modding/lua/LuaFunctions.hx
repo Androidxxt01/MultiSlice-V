@@ -670,9 +670,18 @@ class LuaFunctions
   static function addToGame(game:PlayState, sprite:FunkinSprite, inFront:Bool):Void
   {
     final stage = game.currentStage;
+    final owner:Null<LuaScriptManager> = LuaScriptManager.current;
     if (inFront || stage == null)
     {
-      game.add(sprite);
+      if (owner == null) game.add(sprite);
+      else
+        owner.addInFront(sprite);
+      return;
+    }
+    @:privateAccess final cameras:Null<Array<flixel.FlxCamera>> = sprite._cameras;
+    if (owner != null && cameras != null && cameras.length > 0 && !cameras.contains(game.camGame))
+    {
+      owner.addBehind(sprite);
       return;
     }
     var lowest:Int = 1000;

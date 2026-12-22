@@ -88,6 +88,12 @@ class Assets implements ConsoleClass
     animate.FlxAnimateAssets.getText = (path) -> Assets.getText(Paths.raw(path));
     animate.FlxAnimateAssets.getBytes = (path) -> Assets.getBytes(Paths.raw(path));
     animate.FlxAnimateAssets.getBitmapData = (path) -> Assets.getBitmapData(Paths.raw(path));
+    final listAtlasFiles = animate.FlxAnimateAssets.list;
+    animate.FlxAnimateAssets.list = (path, ?type, ?library, includeSubDirectories = false) ->
+    {
+      if (path.indexOf(polymod.backends.PolymodAssetLibrary.SCOPE_MARK) < 0) return listAtlasFiles(path, type, library, includeSubDirectories);
+      return [for (assetPath in listInPath('$path/')) assetPath.toString().substr(path.length + 1)];
+    };
 
     FlxG.assets.getAssetUnsafe = flxGetAssetUnsafe;
     FlxG.assets.loadAsset = flxLoadAsset;
@@ -1350,10 +1356,30 @@ class Assets implements ConsoleClass
     var results:Array<AssetPath> = list(type);
 
     var prefix:String = (defaultPrefix && !path.startsWith('assets/')) ? 'assets/$path' : path;
+    final scope = polymod.backends.PolymodAssetLibrary.scopeOf(prefix);
+    if (scope != null) return listInScope(results, prefix, scope.id);
     return results.filter((assetPath:AssetPath) ->
     {
       return assetPath.toString().startsWith(prefix) && assetPath.exists();
     });
+  }
+
+  static function listInScope(results:Array<AssetPath>, prefix:String, unscoped:String):Array<AssetPath>
+  {
+    final at:Int = prefix.indexOf(polymod.backends.PolymodAssetLibrary.SCOPE_MARK);
+    final tag:String = prefix.substring(at, prefix.indexOf('/', at) + 1);
+    final owner:String = tag.substring(polymod.backends.PolymodAssetLibrary.SCOPE_MARK.length, tag.length - 1);
+    final own:Array<AssetPath> = [];
+    final others:Array<AssetPath> = [];
+    for (assetPath in results)
+    {
+      final file:String = assetPath.toString();
+      if (!file.startsWith(unscoped)) continue;
+      final scoped:String = file.substr(0, at) + tag + file.substr(at);
+      if (funkin.modding.core.ModScope.ownerOf(scoped) == owner) own.push(Paths.raw(scoped));
+      else if (assetPath.exists()) others.push(Paths.raw(scoped));
+    }
+    return own.length > 0 ? own : others;
   }
 
   /**

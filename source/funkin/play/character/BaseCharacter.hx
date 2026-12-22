@@ -162,6 +162,16 @@ class BaseCharacter extends Bopper implements IRegistryEntry<CharacterData>
 
   public var psychGroupShift:Null<FlxPoint> = null;
 
+  public function hasSymbolOrigin():Bool
+  {
+    return false;
+  }
+
+  public function psychGrowth(scale:Float, horizontal:Bool):Float
+  {
+    return hasSymbolOrigin() ? 0 : (scale - 1) * (horizontal ? frameWidth : frameHeight) / 2;
+  }
+
   /**
    * If the x position changes, other than via changing the animation offset,
    *  then we need to update the camera focus point.

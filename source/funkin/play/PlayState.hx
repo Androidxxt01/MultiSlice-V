@@ -1345,7 +1345,6 @@ class PlayState extends MusicBeatSubState
     {
       luaScripts = new funkin.modding.lua.LuaScriptManager(this);
       luaScripts.loadForSong();
-      luaScripts.callAll('onCreate');
       luaScripts.callAll('onCreatePost');
       luaScripts.pushEvents(songEvents);
     }
@@ -1402,6 +1401,9 @@ class PlayState extends MusicBeatSubState
 
     // This step ensures z-indexes are applied properly,
     // and it's important to call it last so all elements get affected.
+    #if FEATURE_LUA
+    luaScripts?.settleOrder();
+    #end
     refresh();
   }
 
@@ -1866,6 +1868,7 @@ class PlayState extends MusicBeatSubState
     #end
 
     #if FEATURE_LUA
+    luaScripts?.updateIcons(elapsed);
     luaScripts?.callAll('onUpdatePost', [elapsed]);
     luaScripts?.syncNoteAlpha();
     luaScripts?.syncHealthBar();
@@ -3820,7 +3823,7 @@ class PlayState extends MusicBeatSubState
                 if (vocals.legacyVoiceSystem && !vocals.legacyVoiceUsesPlayer) vocals.opponentVolume = 0;
                 vocals.playerVolume = 0;
               }
-              FunkinSound.playSoundOnce(Paths.soundRandom('gameplay/general/sounds/miss-note-', 1, 3), {
+              FunkinSound.playSoundOnce(funkin.modding.psych.PsychUI.missSound() ?? Paths.soundRandom('gameplay/general/sounds/miss-note-', 1, 3), {
                 volume: FlxG.random.float(0.5, 0.6)
               });
             }
@@ -4146,7 +4149,7 @@ class PlayState extends MusicBeatSubState
     {
       var tempVocals:Bool = currentStage != null && currentStage.getBoyfriend()?.tempVocals;
       if (vocals != null && !tempVocals) vocals.playerVolume = 0;
-      FunkinSound.playSoundOnce(Paths.soundRandom('gameplay/general/sounds/miss-note-', 1, 3), {
+      FunkinSound.playSoundOnce(funkin.modding.psych.PsychUI.missSound() ?? Paths.soundRandom('gameplay/general/sounds/miss-note-', 1, 3), {
         volume: FlxG.random.float(0.5, 0.6)
       });
     }
@@ -4194,7 +4197,7 @@ class PlayState extends MusicBeatSubState
     {
       var tempVocals:Bool = currentStage != null && currentStage.getBoyfriend()?.tempVocals;
       if (vocals != null && !tempVocals) vocals.playerVolume = 0;
-      FunkinSound.playSoundOnce(Paths.soundRandom('gameplay/general/sounds/miss-note-', 1, 3), {
+      FunkinSound.playSoundOnce(funkin.modding.psych.PsychUI.missSound() ?? Paths.soundRandom('gameplay/general/sounds/miss-note-', 1, 3), {
         volume: FlxG.random.float(0.1, 0.2)
       });
     }

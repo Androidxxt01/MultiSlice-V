@@ -33,9 +33,49 @@ class ModIdClaims
     {kind: NOTE_STYLE, regex: ~/^gameplay\/notestyles\/([^\/]+)\/[^\/]+\.json$/}
   ];
 
+  static final sources:Map<String, {id:String, owner:Null<String>}> = [];
+
   public static function reset():Void
   {
     claims.clear();
+    sources.clear();
+  }
+
+  public static function sourceOf(kind:ModIdKind, id:String):{id:String, owner:Null<String>}
+  {
+    final known = sources.get(key(kind, id));
+    if (known != null) return known;
+    final owner:Null<String> = funkin.modding.core.ModScope.ownerOf('assets/${pathFor(kind, id)}');
+    var original:String = id;
+    if (owner != null)
+    {
+      final marker:String = '-${slug(owner)}';
+      final at:Int = id.lastIndexOf(marker);
+      if (at > 0 && ~/^(-[0-9]+)?$/.match(id.substr(at + marker.length))) original = id.substr(0, at);
+    }
+    final result = {id: original, owner: owner};
+    sources.set(key(kind, id), result);
+    return result;
+  }
+
+  public static function originalId(kind:ModIdKind, id:Null<String>):String
+  {
+    return id == null || id.length == 0 ? '' : sourceOf(kind, id).id;
+  }
+
+  public static function resolveFor(kind:ModIdKind, id:String, modId:Null<String>):String
+  {
+    if (modId == null || id.length == 0) return id;
+    final renamed:String = '$id-${slug(modId)}';
+    return funkin.modding.core.ModScope.ownerOf('assets/${pathFor(kind, renamed)}') == modId ? renamed : id;
+  }
+
+  public static function ownFile(kind:ModIdKind, id:String, path:String):String
+  {
+    final owner:Null<String> = sourceOf(kind, id).owner;
+    if (owner == null) return path;
+    final scoped:String = polymod.backends.PolymodAssetLibrary.scoped(path, owner);
+    return funkin.modding.core.ModScope.ownerOf(scoped) == owner ? scoped : path;
   }
 
   public static function emptyRenames():ModIdRenames

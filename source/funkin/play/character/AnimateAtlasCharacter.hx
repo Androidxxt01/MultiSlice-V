@@ -24,6 +24,7 @@ import funkin.assets.paths.ValidatedPaths as Paths;
  * BaseCharacter has game logic, AnimateAtlasCharacter has only rendering logic.
  * KEEP THEM SEPARATE!
  */
+@:access(animate.internal.Timeline)
 class AnimateAtlasCharacter extends BaseCharacter
 {
   /**
@@ -81,10 +82,26 @@ class AnimateAtlasCharacter extends BaseCharacter
     loadAtlas();
     loadAnimations();
     this.cullSymbols = true;
-    this.anim.autoCrossfade = Constants.ATLAS_CHARACTER_CROSSFADE;
+    if (!hasSymbolOrigin() && !funkin.modding.psych.PsychUI.isPsychSong()) this.anim.autoCrossfade = Constants.ATLAS_CHARACTER_CROSSFADE;
 
     log('Successfully loaded texture atlas for ${characterId} with ${_data.animations.length} animations.');
     super.onCreate(event);
+  }
+
+  override public function hasSymbolOrigin():Bool
+  {
+    return _data?.atlasSettings?.symbolOrigin == true && isAnimate && timeline != null;
+  }
+
+  override function getScreenPosition(?result:flixel.math.FlxPoint, ?camera:flixel.FlxCamera):flixel.math.FlxPoint
+  {
+    final output:flixel.math.FlxPoint = super.getScreenPosition(result, camera);
+    if (hasSymbolOrigin())
+    {
+      output.x += (checkFlipX() ? -1 : 1) * timeline._bounds.x * scale.x;
+      output.y += (checkFlipY() ? -1 : 1) * timeline._bounds.y * scale.y;
+    }
+    return output;
   }
 
   function loadAtlas():Void

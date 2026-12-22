@@ -22,6 +22,7 @@ class PsychDataConverter
     else if (hasAtlas('images/$image.txt') && !hasAtlas('images/$image.xml')) renderType = 'packer';
     else if (images.length > 1) renderType = 'multisparrow';
 
+    final symbols:Array<String> = renderType == 'animateatlas' && readText != null ? atlasSymbols(readText('images/$image/Animation.json')) : [];
     final animations:Array<Dynamic> = [];
     final rawAnimations:Dynamic = Reflect.field(raw, 'animations');
     if (Std.isOfType(rawAnimations, Array))
@@ -49,7 +50,12 @@ class PsychDataConverter
           final atlas:Null<String> = findAtlasFor(images, PsychChartConverter.stringField(anim, 'name', name), readText);
           if (atlas != null && atlas != image) Reflect.setField(entry, 'assetPath', scope != null ? scope(atlas) : atlas);
         }
-        if (renderType == 'animateatlas') Reflect.setField(entry, 'animType', 'framelabel');
+        if (renderType == 'animateatlas')
+        {
+          final symbol:Null<String> = findSymbol(symbols, entry.prefix, Reflect.hasField(entry, 'frameIndices'));
+          Reflect.setField(entry, 'animType', symbol == null ? 'framelabel' : 'symbol');
+          if (symbol != null) Reflect.setField(entry, 'prefix', symbol);
+        }
         animations.push(entry);
       }
     }
@@ -83,7 +89,45 @@ class PsychDataConverter
     };
     final healthColor:Null<String> = healthBarColor(Reflect.field(raw, 'healthbar_colors'));
     if (healthColor != null) Reflect.setField(result, 'healthBarColor', healthColor);
+    if (renderType == 'animateatlas')
+    {
+      Reflect.setField(result, 'atlasSettings', {
+        swfMode: true,
+        cacheOnLoad: false,
+        filterQuality: 1,
+        applyStageMatrix: false,
+        useRenderTexture: false,
+        postStageMatrixApply: false,
+        symbolOrigin: true
+      });
+    }
     return Json.stringify(result, null, '  ');
+  }
+
+  public static function atlasSymbols(content:Null<String>):Array<String>
+  {
+    if (content == null) return [];
+    final data:Dynamic = try Json.parse(content.startsWith(String.fromCharCode(0xFEFF)) ? content.substr(1) : content) catch (e:Dynamic) null;
+    if (data == null) return [];
+    final dictionary:Dynamic = Reflect.field(data, 'SD') ?? Reflect.field(data, 'SYMBOL_DICTIONARY');
+    final list:Dynamic = dictionary == null ? null : (Reflect.field(dictionary, 'S') ?? Reflect.field(dictionary, 'Symbols'));
+    if (!Std.isOfType(list, Array)) return [];
+    final result:Array<String> = [];
+    for (symbol in (list : Array<Dynamic>))
+    {
+      final name:Dynamic = symbol == null ? null : (Reflect.field(symbol, 'SN') ?? Reflect.field(symbol, 'SYMBOL_name'));
+      if (name != null) result.push(Std.string(name));
+    }
+    return result;
+  }
+
+  static function findSymbol(symbols:Array<String>, name:String, exactOnly:Bool):Null<String>
+  {
+    if (name.endsWith('\\')) return symbols.contains(name.substr(0, name.length - 1)) ? name.substr(0, name.length - 1) : null;
+    if (symbols.contains(name)) return name;
+    if (exactOnly) return null;
+    for (symbol in symbols) if (symbol.startsWith(name)) return symbol;
+    return null;
   }
 
   static function healthBarColor(value:Dynamic):Null<String>
@@ -171,16 +215,18 @@ class PsychDataConverter
         final type:String = PsychChartConverter.stringField(object, 'type', 'sprite');
         switch (type)
         {
-          case 'gf' | 'girlfriend':
+          case 'gf' | 'girlfriend' | 'gfGroup':
             gfIndex = order;
             continue;
-          case 'dad' | 'opponent':
+          case 'dad' | 'opponent' | 'dadGroup':
             dadIndex = order;
             continue;
-          case 'boyfriend' | 'bf':
+          case 'boyfriend' | 'bf' | 'boyfriendGroup':
             bfIndex = order;
             continue;
+          case 'sprite' | 'square' | 'animatedSprite':
           default:
+            continue;
         }
         final prop:Null<Dynamic> = stageProp(object, type, order, props.length);
         if (prop != null) props.push(prop);

@@ -196,7 +196,7 @@ class PsychApi
     }
     if (Std.isOfType(object, FlxSprite)) LuaFunctions.addToGame(manager.game, cast object, inFront);
     else
-      manager.game.add(object);
+      manager.addInFront(object);
   }
 
   static function basePath(key:String):String
@@ -446,7 +446,7 @@ class PsychApi
       if (camera != game.camGame && stage != null && Std.isOfType(object, FlxSprite) && stage.members.contains(cast object))
       {
         stage.remove(cast object, true);
-        game.add(object);
+        manager.addBehind(object);
       }
       object.cameras = [camera];
       return true;
@@ -488,7 +488,7 @@ class PsychApi
     });
     script.addCallback('setRatingPercent', function(args:Array<Dynamic>):Dynamic
     {
-      manager.setAll('rating', LuaFunctions.toFloat(args[0], 0));
+      PsychLuaFunctions.setRating(manager, 'ratingPercent', LuaFunctions.toFloat(args[0], 0));
       return null;
     });
   }
@@ -520,7 +520,7 @@ class PsychApi
       final gameOver:Null<funkin.play.GameOverSubState> = funkin.play.GameOverSubState.instance;
       if (gameOver != null && gameOver.exists) gameOver.add(text);
       else
-        game.add(text);
+        manager.addInFront(text);
       return true;
     });
     script.addCallback('removeLuaText', function(args:Array<Dynamic>):Dynamic

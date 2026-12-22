@@ -88,7 +88,7 @@ class PsychObjectAccess
   static function lineOf(strum:StrumlineNote):Null<funkin.play.notes.Strumline>
   {
     final game:Null<funkin.play.PlayState> = funkin.play.PlayState.instance;
-    return game == null ? null : (strum.isPlayer ? game.playerStrumline : game.opponentStrumline);
+    return game == null ? null : (funkin.modding.psych.PsychNoteSkin.isPlayerStrum(strum) ? game.playerStrumline : game.opponentStrumline);
   }
 
   static function strumField(strum:StrumlineNote, field:String):Dynamic
@@ -101,7 +101,7 @@ class PsychObjectAccess
       case 'useRGBShader': NoteColors.enabled && !strum.colorsDisabled;
       case 'rgbShader': new PsychStrumColors(strum);
       case 'noteData': (strum.direction : Int);
-      case 'player': strum.isPlayer ? 1 : 0;
+      case 'player': funkin.modding.psych.PsychNoteSkin.isPlayerStrum(strum) ? 1 : 0;
       default: NOT_FOUND;
     };
   }

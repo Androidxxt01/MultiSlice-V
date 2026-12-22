@@ -122,10 +122,10 @@ class PsychSong
     fallback('speed', chart?.scrollSpeed ?? 1.0);
     fallback('offset', 0);
     fallback('needsVoices', true);
-    fallback('player1', chart?.characters?.player ?? 'bf');
-    fallback('player2', chart?.characters?.opponent ?? 'dad');
-    fallback('gfVersion', chart?.characters?.girlfriend ?? 'gf');
-    fallback('stage', game.currentStageId);
+    fallback('player1', ModIdClaims.originalId(CHARACTER, chart?.characters?.player ?? 'bf'));
+    fallback('player2', ModIdClaims.originalId(CHARACTER, chart?.characters?.opponent ?? 'dad'));
+    fallback('gfVersion', ModIdClaims.originalId(CHARACTER, chart?.characters?.girlfriend ?? 'gf'));
+    fallback('stage', ModIdClaims.originalId(STAGE, game.currentStageId));
     fallback('events', []);
     fallback('notes', []);
     fallback('format', 'psych_v1');

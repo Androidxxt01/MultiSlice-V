@@ -212,6 +212,7 @@ class Strumline extends FlxSpriteGroup
       for (note in strumlineNotes.members) note == null ? {alpha: 1.0, visible: true, angle: 0.0} : {alpha: note.alpha, visible: note.visible, angle: note.angle}
     ];
     final cameras = strumlineNotes.members.length > 0 && strumlineNotes.members[0] != null ? strumlineNotes.members[0].cameras : null;
+    final fades:Array<Null<Float>> = [for (i in 0...strumlineNotes.members.length) introTweens[i]?.active == true ? introTweens[i].percent : null];
     this.noteStyle = style;
     for (i in 0...strumlineNotes.members.length)
     {
@@ -223,6 +224,7 @@ class Strumline extends FlxSpriteGroup
         note.visible = previous[i].visible;
         note.angle = previous[i].angle;
       }
+      if (fades[i] != null) resumeFade(i, note, fades[i]);
       if (cameras != null) note.cameras = cameras;
     }
     strumlineScaleCallback(strumlineScale);
@@ -1889,13 +1891,27 @@ class Strumline extends FlxSpriteGroup
   {
     arrow.y -= 10;
     arrow.alpha = 0.0;
-    FlxTween.tween(arrow, {
+    introTweens[index] = FlxTween.tween(arrow, {
       y: arrow.y + 10,
       alpha: 1
     }, 1, {
       ease: FlxEase.circOut,
-      startDelay: 0.5 + (0.2 * index)
+      startDelay: 0.5 + (0.2 * index),
+      onComplete: _ -> introTweens[index] = null
     });
+  }
+
+  final introTweens:Array<Null<FlxTween>> = [];
+
+  function resumeFade(index:Int, arrow:StrumlineNote, progress:Float):Void
+  {
+    introTweens[index]?.cancel();
+    if (progress <= 0)
+    {
+      fadeInArrow(index, arrow);
+      return;
+    }
+    introTweens[index] = FlxTween.tween(arrow, {alpha: 1}, Math.max(0.05, 1 - progress), {ease: FlxEase.circOut, onComplete: _ -> introTweens[index] = null});
   }
 
   /**

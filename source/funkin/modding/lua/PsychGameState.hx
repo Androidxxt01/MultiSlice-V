@@ -15,6 +15,13 @@ class PsychGameState
 {
   public static final NOT_FOUND:Dynamic = PsychLuaFunctions.NOT_FOUND;
 
+  public static final DEFAULT_RATINGS:Array<Dynamic> = [
+    ['You Suck!', 0.2], ['Shit', 0.4], ['Bad', 0.5], ['Bruh', 0.6], ['Meh', 0.69], ['Nice', 0.7], ['Good', 0.8], ['Great', 0.9], ['Sick!', 1],
+    ['Perfect!!', 1]
+  ];
+
+  public var ratingStuff:Array<Dynamic> = [for (entry in DEFAULT_RATINGS) (entry : Array<Dynamic>).copy()];
+
   final manager:LuaScriptManager;
 
   final game:PlayState;
@@ -127,6 +134,25 @@ class PsychGameState
         if (gf != null) gf.danceEvery = gfSpeed;
       });
     for (name in STATIC_FIELDS) fields.getter(name, () -> PsychLuaFunctions.emulatedClassProperty(manager, 'PlayState', name));
+  }
+
+  public function syncRatings():Void
+  {
+    final list:Dynamic = values.get('ratingsData');
+    if (!Std.isOfType(list, Array)) return;
+    final tallies = funkin.Highscore.tallies;
+    for (entry in (list : Array<Dynamic>))
+    {
+      if (entry == null) continue;
+      switch (Std.string(entry.name))
+      {
+        case 'sick': entry.hits = tallies.sick;
+        case 'good': entry.hits = tallies.good;
+        case 'bad': entry.hits = tallies.bad;
+        case 'shit': entry.hits = tallies.shit;
+        default:
+      }
+    }
   }
 
   static function rating(name:String, score:Int, mod:Float, window:Float):Dynamic

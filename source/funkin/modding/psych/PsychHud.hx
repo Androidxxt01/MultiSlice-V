@@ -151,6 +151,9 @@ class PsychBar extends FlxSpriteGroup
   }
 }
 
+@:access(funkin.play.components.HealthIcon)
+@:access(funkin.modding.lua.PsychLuaFunctions)
+@:access(funkin.modding.lua.LuaFunctions)
 class PsychHud
 {
   public static var timeBarType:String = 'Time Left';
@@ -164,9 +167,13 @@ class PsychHud
 
   public var botplaySine:Float = 0;
 
-  public function new(game:PlayState)
+  public final ownsIcons:Bool;
+
+  public function new(game:PlayState, ownsIcons:Bool = false)
   {
     this.game = game;
+    this.ownsIcons = ownsIcons;
+    if (ownsIcons && game.healthBar != null) game.healthBar.y = Preferences.downscroll ? FlxG.height * 0.11 : FlxG.height * 0.89;
     final downscroll:Bool = Preferences.downscroll;
     final fontPath:String = funkin.assets.Paths.font('vcr');
 
@@ -179,13 +186,12 @@ class PsychHud
     timeBar.scrollFactor.set();
     timeBar.screenCenter(X);
 
-    botplayTxt = new FlxText(400, timeBar.y + 55, FlxG.width - 800, 'BOTPLAY', 32);
+    final healthBarY:Float = game.healthBar?.y ?? (downscroll ? FlxG.height * 0.11 : FlxG.height * 0.89);
+    botplayTxt = new FlxText(400, healthBarY + (downscroll ? 70 : -90), FlxG.width - 800, 'BOTPLAY', 32);
     botplayTxt.setFormat(fontPath, 32, FlxColor.WHITE, CENTER, OUTLINE, FlxColor.BLACK);
     botplayTxt.scrollFactor.set();
     botplayTxt.borderSize = 1.25;
-    if (downscroll) botplayTxt.y = timeBar.y - 78;
 
-    final healthBarY:Float = downscroll ? FlxG.height * 0.11 : FlxG.height * 0.89;
     scoreTxt = new FlxText(0, healthBarY + 40, FlxG.width, '', 20);
     scoreTxt.setFormat(fontPath, 20, FlxColor.WHITE, CENTER, OUTLINE, FlxColor.BLACK);
     scoreTxt.scrollFactor.set();
@@ -206,21 +212,86 @@ class PsychHud
     game.hideScoreText = true;
     @:privateAccess game.scoreText.visible = false;
     refreshVisibility();
-    updateScore();
+    updateScore(null);
     update(0);
   }
 
-  public function updateScore():Void
+  public function updateScore(manager:Null<funkin.modding.lua.LuaScriptManager>):Void
   {
     final tallies = funkin.Highscore.tallies;
-    final name:String = funkin.modding.lua.PsychLuaFunctions.currentRatingName();
-    var rating:String = name;
-    if (name != '?')
+    final read = (name:String) -> Std.string(funkin.modding.lua.PsychLuaFunctions.ratingValue(manager, name));
+    var rating:String = read('ratingName');
+    if (tallies.totalNotesHit + tallies.missed > 0)
     {
-      final percent:Float = Math.floor(funkin.modding.lua.PsychLuaFunctions.currentRating() * 10000) / 100;
-      rating += ' ($percent%) - ' + funkin.modding.lua.PsychLuaFunctions.ratingFC(tallies);
+      final percent:Float = Math.floor(funkin.modding.lua.LuaFunctions.toFloat(funkin.modding.lua.PsychLuaFunctions.ratingValue(manager, 'ratingPercent')) * 10000) / 100;
+      rating += ' ($percent%) - ' + read('ratingFC');
     }
     scoreTxt.text = 'Score: ${Std.int(game.songScore)} | Misses: ${tallies.missed} | Rating: $rating';
+  }
+
+  var scoreTween:Null<flixel.tweens.FlxTween> = null;
+
+  public function scoreBop():Void
+  {
+    scoreTween?.cancel();
+    scoreTxt.scale.set(1.075, 1.075);
+    scoreTween = flixel.tweens.FlxTween.tween(scoreTxt.scale, {x: 1, y: 1}, 0.2, {onComplete: _ -> scoreTween = null});
+  }
+
+  static final ICON_SIZE:Float = 150;
+
+  static final ICON_OFFSET:Float = 26;
+
+  inline function icons():Array<funkin.play.components.HealthIcon>
+  {
+    return [for (icon in [game.iconP1, game.iconP2]) if (icon != null) icon];
+  }
+
+  public function prepareIcons():Void
+  {
+    for (icon in icons())
+    {
+      if (icon.autoUpdate)
+      {
+        icon.autoUpdate = false;
+        icon.bopEvery = 0;
+        if (icon.followBarY && game.healthBar != null) icon.y = game.healthBar.y - ICON_SIZE / 2;
+      }
+      if (icon.iconOffset.x != 0 || icon.iconOffset.y != 0)
+      {
+        icon.iconOffset.set(0, 0);
+        icon.updateHitbox();
+      }
+      icon.updateHealthIcon(icon == game.iconP1 ? game.health : funkin.util.Constants.HEALTH_MAX - game.health);
+    }
+  }
+
+  public function bopIcons():Void
+  {
+    if (!ownsIcons || !Preferences.iconBop) return;
+    for (icon in icons())
+    {
+      icon.scale.set(1.2, 1.2);
+      icon.updateHitbox();
+    }
+  }
+
+  public function scaleIcons(elapsed:Float):Void
+  {
+    for (icon in icons())
+    {
+      final scale:Float = FlxMath.lerp(1, icon.scale.x, Math.exp(-elapsed * 9));
+      icon.scale.set(scale, scale);
+      icon.updateHitbox();
+    }
+  }
+
+  public function placeIcons():Void
+  {
+    if (game.healthBar == null) return;
+    final center:Float = PsychHealthBar.center(game.healthBar);
+    if (game.iconP1 != null) game.iconP1.x = center + (ICON_SIZE * game.iconP1.scale.x - ICON_SIZE) / 2 - ICON_OFFSET;
+    if (game.iconP2 != null) game.iconP2.x = center - (ICON_SIZE * game.iconP2.scale.x) / 2 - ICON_OFFSET * 2;
   }
 
   public function refreshVisibility():Void

@@ -25,8 +25,6 @@ class PsychCharacterAccess
     'missingCharacter' => false,
     'missingText' => null,
     'animationNotes' => [],
-    'atlas' => null,
-    'isAnimateAtlas' => false,
     'editorIsPlayer' => null
   ];
 
@@ -65,12 +63,15 @@ class PsychCharacterAccess
       {
         case 'x': return PsychLuaFunctions.psychX(character);
         case 'y': return PsychLuaFunctions.psychY(character);
+        case 'width' | 'height' if (character.hasSymbolOrigin()): return 0.0;
         case 'offset': return flixel.math.FlxPoint.get(character.animOffsets[0] * character.scale.x, character.animOffsets[1] * character.scale.y);
         default:
       }
     }
     switch (field)
     {
+      case 'isAnimateAtlas': return character.isAnimate;
+      case 'atlas': return character.isAnimate ? character : null;
       case 'singDuration': return character.singTimeSteps / SING_FACTOR;
       case 'animOffsets': return character.animationOffsets;
       case 'danced': return character.hasDanced;

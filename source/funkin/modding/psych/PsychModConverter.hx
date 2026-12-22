@@ -27,7 +27,7 @@ class PsychModConverter
 {
   public static final MARKER_FILE:String = '_multislice_psych.json';
 
-  static final MARKER_VERSION:Int = 19;
+  static final MARKER_VERSION:Int = 20;
 
   static final DIFFICULTY_ORDER:Array<String> = ['easy', 'normal', 'hard', 'erect', 'nightmare'];
 
@@ -834,12 +834,15 @@ class PsychModConverter
       break;
     }
 
+    final ownColors:Bool = !keepColors || (!rgbTemplate && Path.withoutDirectory(skin) != 'NOTE_assets');
+    if (ownColors) Reflect.setField(assets, 'holdNoteCover', {assetPath: '', data: {enabled: false}});
+
     return Json.stringify({
       version: '1.1.0',
       name: '$modId Notes',
       author: modId,
       fallback: Constants.DEFAULT_NOTE_STYLE,
-      disableNoteColors: !keepColors || (!rgbTemplate && Path.withoutDirectory(skin) != 'NOTE_assets'),
+      disableNoteColors: ownColors,
       psychRGB: keepColors && rgbTemplate,
       psychSplashRGB: keepColors && rgbTemplate && splashTemplate,
       assets: assets

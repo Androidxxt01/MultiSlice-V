@@ -120,7 +120,7 @@ class MultiAnimateAtlasCharacter extends BaseCharacter
     loadAtlases();
     loadAnimations();
     this.cullSymbols = true;
-    this.anim.autoCrossfade = Constants.ATLAS_CHARACTER_CROSSFADE;
+    if (!funkin.modding.psych.PsychUI.isPsychSong()) this.anim.autoCrossfade = Constants.ATLAS_CHARACTER_CROSSFADE;
 
     log('Successfully loaded texture atlases for ${characterId} with ${_data.animations.length} animations.');
     super.onCreate(event);

@@ -13,6 +13,7 @@ import funkin.data.song.SongData.SongEventData;
 import funkin.play.PlayState;
 
 @:access(funkin.modding.lua.LuaFunctions)
+@:access(funkin.play.PlayState)
 class LuaScriptManager
 {
   public static final EXTENSIONS:Array<String> = ['.lua', '.luau'#if FEATURE_PYTHON , '.py'#end #if FEATURE_JAVASCRIPT , '.js'#end];
@@ -73,6 +74,7 @@ class LuaScriptManager
     funkin.modding.psych.PsychHud.PsychHud.timeBarType = 'Time Left';
     this.game = game;
     PsychObjectAccess.clear();
+    funkin.modding.psych.PsychUI.reset();
     psychState = new PsychGameState(this);
     if (!restarting) seenCutscene = false;
     restarting = false;
@@ -142,29 +144,29 @@ class LuaScriptManager
     return result;
   }
 
+  public function songOwner():Null<String>
+  {
+    return funkin.modding.core.ModScope.songOwner(game.currentSong?.id);
+  }
+
   public function loadForSong():Void
   {
     final songId:String = game.currentSong?.id ?? '';
     funkin.modding.psych.PsychNoteRules.prepare(game.currentChart?.notes);
     final stageId:String = game.currentStageId;
-    final folders:Array<String> = ['scripts', 'data/scripts'];
+    final folders:Array<String> = [];
     if (songId != '')
     {
       folders.push('scripts/songs/$songId');
       folders.push('data/songs/$songId');
       folders.push('data/songs/$songId/scripts');
+      folders.push('data/$songId');
     }
-    if (songId != '') folders.push('data/$songId');
     final originalFolder:String = funkin.modding.codename.CodenameSongs.originalFolder(songId);
     if (songId != '' && originalFolder != songId)
     {
       folders.push('data/$originalFolder');
       folders.push('data/songs/$originalFolder');
-    }
-    if (stageId != '')
-    {
-      folders.push('scripts/stages/$stageId');
-      folders.push('data/stages/$stageId');
     }
     final nightmareVision:Bool = funkin.modding.nightmarevision.NightmareVisionMod.anyLoaded();
     if (nightmareVision && songId != '')
@@ -172,28 +174,138 @@ class LuaScriptManager
       folders.push('songs/$songId');
       if (originalFolder != songId) folders.push('songs/$originalFolder');
     }
-    final paths:Array<String> = listScriptPaths(folders);
-    for (extension in EXTENSIONS)
-    {
-      if (stageId != '') addUnique(paths, 'assets/stages/$stageId$extension');
-      for (name in usedEventNames()) addUnique(paths, 'assets/custom_events/$name$extension');
-      for (name in usedNoteTypes()) addUnique(paths, 'assets/custom_notetypes/$name$extension');
-    }
-    for (path in funkin.modding.core.ModScope.filterGlobalScripts(paths, songId)) load(path);
 
-    final hxPaths:Array<String> = listScriptPaths(folders, HSCRIPT_EXTENSIONS);
-    for (extension in HSCRIPT_EXTENSIONS)
+    final early:Array<String> = ['scripts', 'data/scripts'];
+    if (stageId != '')
     {
-      if (stageId != '') addUnique(hxPaths, 'assets/stages/$stageId$extension');
-      for (name in usedEventNames()) addUnique(hxPaths, 'assets/custom_events/$name$extension');
-      for (name in usedNoteTypes()) addUnique(hxPaths, 'assets/custom_notetypes/$name$extension');
-      if (!nightmareVision) continue;
-      for (name in usedEventNames()) addUnique(hxPaths, 'assets/${funkin.modding.nightmarevision.NightmareVisionMod.EVENT_FOLDER}/$name$extension');
-      for (name in usedNoteTypes()) addUnique(hxPaths, 'assets/${funkin.modding.nightmarevision.NightmareVisionMod.NOTETYPE_FOLDER}/$name$extension');
-      for (id in characterIds()) addUnique(hxPaths, 'assets/${funkin.modding.nightmarevision.NightmareVisionMod.CHARACTER_FOLDER}/$id$extension');
+      early.push('scripts/stages/$stageId');
+      early.push('data/stages/$stageId');
     }
-    for (path in funkin.modding.core.ModScope.filterGlobalScripts(hxPaths, songId)) loadHScript(path);
-    if ((scripts.length > 0 || hscripts.length > 0) && psychHud == null) createHud();
+    final earlyFiles:Array<String> = [];
+    if (stageId != '') addStageFile(earlyFiles, stageId);
+    final earlyLua:Array<String> = songScripts(early, earlyFiles, EXTENSIONS, songId);
+    final earlyHx:Array<String> = songScripts(early, earlyFiles, HSCRIPT_EXTENSIONS, songId);
+
+    final lateFiles:Array<String> = [];
+    for (name in usedNoteTypes()) lateFiles.push('custom_notetypes/$name');
+    for (name in usedEventNames()) lateFiles.push('custom_events/$name');
+    final lateLua:Array<String> = songScripts(folders, lateFiles, EXTENSIONS, songId);
+    if (nightmareVision)
+    {
+      for (name in usedNoteTypes()) lateFiles.push('${funkin.modding.nightmarevision.NightmareVisionMod.NOTETYPE_FOLDER}/$name');
+      for (name in usedEventNames()) lateFiles.push('${funkin.modding.nightmarevision.NightmareVisionMod.EVENT_FOLDER}/$name');
+      for (id in characterIds()) lateFiles.push('${funkin.modding.nightmarevision.NightmareVisionMod.CHARACTER_FOLDER}/$id');
+    }
+    final lateHx:Array<String> = songScripts(folders, lateFiles, HSCRIPT_EXTENSIONS, songId);
+
+    if (earlyLua.length + earlyHx.length + lateLua.length + lateHx.length > 0) game.refresh();
+    loadingEarly = true;
+    for (path in earlyLua) startScript(load(path));
+    for (path in earlyHx) loadHScript(path, true);
+    for (id in songCharacters()) loadCharacterScripts(id);
+    if ((scripts.length > 0 || hscripts.length > 0 || lateLua.length > 0 || lateHx.length > 0) && psychHud == null) createHud();
+    loadingEarly = false;
+    for (path in lateLua) startScript(load(path));
+    for (path in lateHx) loadHScript(path, true);
+    if (psychHud != null) refreshScore(false, false);
+  }
+
+  var loadingEarly:Bool = false;
+
+  function startScript(script:Null<LuaScript>):Void
+  {
+    if (script != null && !script.closed) script.call('onCreate');
+  }
+
+  function songScripts(folders:Array<String>, files:Array<String>, extensions:Array<String>, songId:String):Array<String>
+  {
+    final folderPaths:Array<String> = listScriptPaths(folders, extensions);
+    final paths:Array<String> = [];
+    final isEarly:Bool = folders.contains('scripts');
+    if (isEarly) for (path in folderPaths) paths.push(path);
+    for (file in files)
+      for (extension in extensions) addUnique(paths, 'assets/$file$extension');
+    if (!isEarly) for (path in folderPaths) if (!paths.contains(path)) paths.push(path);
+    return funkin.modding.core.ModScope.filterGlobalScripts(paths, songId);
+  }
+
+  function addStageFile(files:Array<String>, stageId:String):Void
+  {
+    files.push('stages/$stageId');
+    #if sys
+    final original:String = funkin.modding.psych.ModIdClaims.originalId(STAGE, stageId);
+    if (original != stageId) files.push(funkin.modding.psych.ModIdClaims.ownFile(STAGE, stageId, 'assets/stages/$original').substr('assets/'.length));
+    #end
+  }
+
+  function songCharacters():Array<String>
+  {
+    final stage = game.currentStage;
+    final result:Array<String> = [];
+    final push = (id:Null<String>) -> if (id != null && id.length > 0 && !result.contains(id)) result.push(id);
+    if (stage != null) for (character in [stage.getGirlfriend(), stage.getDad(), stage.getBoyfriend()]) push(character?.characterId);
+    final events = game.currentChart?.events;
+    if (events != null) for (event in events) if (event.eventKind == 'ChangeCharacter' && event.value != null) push(Reflect.field(event.value, 'char'));
+    return result;
+  }
+
+  public function loadCharacterScripts(id:Null<String>):Void
+  {
+    if (id == null || id.length == 0) return;
+    final name:String = funkin.modding.psych.ModIdClaims.originalId(CHARACTER, id);
+    final lua:Array<String> = [];
+    final hx:Array<String> = [];
+    for (extension in EXTENSIONS) addUnique(lua, funkin.modding.psych.ModIdClaims.ownFile(CHARACTER, id, 'assets/characters/$name$extension'));
+    for (extension in HSCRIPT_EXTENSIONS) addUnique(hx, funkin.modding.psych.ModIdClaims.ownFile(CHARACTER, id, 'assets/characters/$name$extension'));
+    final songId:String = game.currentSong?.id ?? '';
+    for (path in lua) if (funkin.modding.core.ModScope.canRunGlobalScript(path, songId) && findScript(path) == null) startScript(load(path));
+    for (path in hx) if (funkin.modding.core.ModScope.canRunGlobalScript(path, songId) && findHScript(path) == null) loadHScript(path, true);
+  }
+
+  function hudIndex():Int
+  {
+    var lowest:Int = game.members.length;
+    final parts:Array<FlxBasic> = [
+      game.healthBarBG, game.healthBar, game.iconP1, game.iconP2, game.scoreText, game.opponentStrumline, game.playerStrumline, psychHud?.scoreTxt,
+      psychHud?.timeBar, psychHud?.timeTxt, psychHud?.botplayTxt
+    ];
+    for (part in parts)
+    {
+      final index:Int = part == null ? -1 : game.members.indexOf(part);
+      if (index >= 0 && index < lowest) lowest = index;
+    }
+    return lowest;
+  }
+
+  public function addInFront(object:FlxBasic):Void
+  {
+    if (!loadingEarly)
+    {
+      game.add(object);
+      return;
+    }
+    game.remove(object, true);
+    game.insert(hudIndex(), object);
+  }
+
+  public function addBehind(object:FlxBasic):Void
+  {
+    game.remove(object, true);
+    final stage = game.currentStage;
+    final index:Int = stage == null ? -1 : game.members.indexOf(stage);
+    game.insert(index < 0 ? 0 : index, object);
+  }
+
+  public function settleOrder():Void
+  {
+    if (psychHud == null) return;
+    var highest:Null<Int> = null;
+    for (member in game.members)
+    {
+      if (member == null) continue;
+      if (highest != null && member.zIndex < highest) member.zIndex = highest;
+      highest = member.zIndex;
+    }
   }
 
   public function needsFreshState():Bool
@@ -205,7 +317,7 @@ class LuaScriptManager
 
   function createHud():Void
   {
-    final hud = new funkin.modding.psych.PsychHud.PsychHud(game);
+    final hud = new funkin.modding.psych.PsychHud.PsychHud(game, funkin.modding.psych.PsychDataConverter.isPsychOwner(songOwner()));
     hud.shouldUpdateTime = () -> psychState.flag('updateTime');
     hud.songLength = () -> LuaFunctions.toFloat(psychState.get('songLength'));
     psychHud = hud;
@@ -223,7 +335,7 @@ class LuaScriptManager
     funkin.modding.psych.PsychHealthBar.attach(game.healthBar, game.healthBarBG, healthBarBGOwned);
   }
 
-  public function loadHScript(path:String):Null<PsychHScript>
+  public function loadHScript(path:String, start:Bool = false):Null<PsychHScript>
   {
     var source:Null<String> = null;
     try
@@ -239,6 +351,11 @@ class LuaScriptManager
     for (name => value in hscriptGlobals) script.set(name, value);
     if (!script.execute(source)) return null;
     hscripts.push(script);
+    if (start)
+    {
+      if (funkin.modding.nightmarevision.NightmareVisionMod.anyLoaded() && script.exists('onLoad')) script.call('onLoad', []);
+      if (script.exists('onCreate')) script.call('onCreate', []);
+    }
     return script;
   }
 
@@ -262,13 +379,9 @@ class LuaScriptManager
     {
       if (!openfl.utils.Assets.exists(candidate)) continue;
       if (findHScript(candidate) != null) return false;
-      final script:Null<PsychHScript> = loadHScript(candidate);
+      final script:Null<PsychHScript> = loadHScript(candidate, true);
       if (script == null) return false;
-      if (started)
-      {
-        script.call('onCreate', []);
-        script.call('onCreatePost', []);
-      }
+      if (started && !script.isPsych) script.call('onCreatePost', []);
       return true;
     }
     return false;
@@ -498,11 +611,8 @@ class LuaScriptManager
     if (!allowDuplicate && findScript(resolved) != null) return false;
     final script:Null<LuaScript> = load(resolved);
     if (script == null || script.closed) return false;
-    if (started)
-    {
-      script.call('onCreate');
-      script.call('onCreatePost');
-    }
+    script.call('onCreate');
+    if (started && !script.isPsych) script.call('onCreatePost');
     return true;
   }
 
@@ -578,7 +688,6 @@ class LuaScriptManager
 
   public function callAll(name:String, ?args:Array<Dynamic>, ?hscriptArgs:Array<Dynamic>):Dynamic
   {
-    if (name == 'onCreate' && hscripts.length > 0 && funkin.modding.nightmarevision.NightmareVisionMod.anyLoaded()) callHScriptOnly('onLoad', []);
     if (name == 'onCreatePost')
     {
       for (script in scripts) PsychLuaFunctions.updatePositions(script, game);
@@ -684,6 +793,7 @@ class LuaScriptManager
       case SONG_BEAT_HIT:
         final time:SongTimeScriptEvent = cast event;
         setAll('curBeat', time.beat);
+        psychHud?.bopIcons();
         result = callAll('onBeatHit', [time.beat]);
         updateSection(time.beat);
       case SONG_STEP_HIT:
@@ -899,16 +1009,74 @@ class LuaScriptManager
     if (moved) haxe.ds.ArraySort.sort(events, (a, b) -> Reflect.compare(a.time, b.time));
   }
 
-  function refreshScore(miss:Bool):Void
+  public static final REPLACEABLE:Array<String> = ['updateScore', 'updateScoreText', 'fullComboFunction', 'updateIconsScale', 'updateIconsPosition'];
+
+  public final replaced:Map<String, Dynamic> = [];
+
+  public final ratings:Map<String, Dynamic> = [];
+
+  function callReplaced(name:String, args:Array<Dynamic>):Bool
+  {
+    final func:Dynamic = replaced.get(name);
+    if (func == null) return false;
+    try
+    {
+      Reflect.callMethod(null, func, args);
+    }
+    catch (e:Dynamic)
+    {
+      replaced.remove(name);
+      showMessage('$name: $e', FlxColor.RED);
+    }
+    return true;
+  }
+
+  public function pushScore():Void
+  {
+    psychState.syncRatings();
+    for (name => value in PsychLuaFunctions.scoreValues(this))
+    {
+      for (script in scripts) if (!script.closed) script.set(name, value);
+      for (script in hscripts) if (!script.closed) script.set(name, value);
+    }
+  }
+
+  public function refreshScore(miss:Bool, bop:Bool = true):Void
+  {
+    pushScore();
+    if (callAll('onRecalculateRating') != LuaScript.FUNCTION_STOP)
+    {
+      ratings.clear();
+      callReplaced('fullComboFunction', []);
+    }
+    pushScore();
+    if (!callReplaced('updateScore', [miss, bop])) updateScoreNow(miss, bop);
+  }
+
+  public function updateScoreNow(miss:Bool, bop:Bool = true):Void
   {
     if (callAll('preUpdateScore', [miss]) == LuaScript.FUNCTION_STOP) return;
-    for (script in scripts)
-    {
-      if (!script.closed) PsychLuaFunctions.updateScore(script);
-    }
-    psychHud?.updateScore();
+    updateScoreText();
+    if (!miss && bop && !game.isBotPlayMode) scoreBop();
     callAll('onUpdateScore', [miss]);
-    callAll('onRecalculateRating');
+  }
+
+  public function updateScoreText():Void
+  {
+    if (!callReplaced('updateScoreText', [])) psychHud?.updateScore(this);
+  }
+
+  public function scoreBop():Void
+  {
+    if (PsychLuaFunctions.emulatedClassProperty(this, 'ClientPrefs', 'data.scoreZoom') == true) psychHud?.scoreBop();
+  }
+
+  public function updateIcons(elapsed:Float):Void
+  {
+    if (psychHud == null || !psychHud.ownsIcons) return;
+    psychHud.prepareIcons();
+    if (!callReplaced('updateIconsScale', [elapsed])) psychHud.scaleIcons(elapsed);
+    if (!callReplaced('updateIconsPosition', [])) psychHud.placeIcons();
   }
 
   public function getCamera(name:Null<String>):FlxCamera
@@ -1001,6 +1169,7 @@ class LuaScriptManager
     texts.clear();
     shaders.clear();
     shaderSources.clear();
+    replaced.clear();
     messages = [];
     funkin.modding.psych.PsychSong.clear();
     if (current == this) current = null;

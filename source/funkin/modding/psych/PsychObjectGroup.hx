@@ -59,7 +59,16 @@ class PsychObjectGroup
       if (cams != null) object.cameras = cams;
       added.push(object);
     }
-    owner.add(object);
+    var last:Int = -1;
+    for (member in members)
+      if (member != object) last = Std.int(Math.max(last, owner.members.indexOf(member)));
+    final current:Int = owner.members.indexOf(object);
+    if (last < 0) owner.add(object);
+    else if (current < last)
+    {
+      if (current >= 0) owner.remove(object, true);
+      owner.insert(current >= 0 ? last : last + 1, object);
+    }
     return object;
   }
 

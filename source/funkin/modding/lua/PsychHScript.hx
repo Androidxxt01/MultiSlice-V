@@ -134,7 +134,11 @@ class PsychHScript
         for (other in manager.scripts) other.addCallback(name, args -> Reflect.callMethod(null, func, args));
       return null;
     });
-    vars.set('add', (object:flixel.FlxBasic) -> game.add(object));
+    vars.set('add', (object:flixel.FlxBasic) ->
+    {
+      manager.addInFront(object);
+      return object;
+    });
     vars.set('insert', (position:Int, object:flixel.FlxBasic) -> game.insert(position, object));
     vars.set('remove', (object:flixel.FlxBasic, splice:Bool = false) -> game.remove(object, splice));
     vars.set('addBehindGF', (object:flixel.FlxBasic) -> insertBehind(game.gf, object));
@@ -440,7 +444,7 @@ class PsychInterp extends Interp
       final value:Dynamic = PsychLuaFunctions.resolveAlias(manager, role);
       return value == PsychLuaFunctions.NOT_FOUND ? null : value;
     };
-    final idOf = (character:Dynamic) -> character == null ? null : Std.string(Reflect.getProperty(character, 'characterId'));
+    final idOf = (character:Dynamic) -> character == null ? null : funkin.modding.psych.ModIdClaims.originalId(CHARACTER, Std.string(Reflect.getProperty(character, 'characterId')));
     final facade:Dynamic = {
       get: (name:String) ->
       {
@@ -516,6 +520,7 @@ class PsychInterp extends Interp
       if (GROUP_FIELDS.contains(f) && Std.isOfType(alias, Array)) return wrapGroup(alias);
       return alias;
     }
+    if (manager.replaced.exists(f)) return manager.replaced.get(f);
     final method:Dynamic = PsychGameMethods.find(manager, f);
     if (method != null) return method;
     if (MultiSlice.hasGlobal('lua:$f')) return MultiSlice.getGlobal('lua:$f', null);
@@ -598,6 +603,13 @@ class PsychInterp extends Interp
 
   override function set(o:Dynamic, f:String, v:Dynamic):Null<Dynamic>
   {
+    if (o != null && o == manager.game && LuaScriptManager.REPLACEABLE.contains(f))
+    {
+      if (v == null || !Reflect.isFunction(v)) manager.replaced.remove(f);
+      else
+        manager.replaced.set(f, v);
+      return v;
+    }
     if (o != null && o == manager.game && !LuaFunctions.gameHasField(manager.game, f))
     {
       if (!PsychLuaFunctions.setAlias(manager, f, v)) MultiSlice.setGlobal('lua:$f', v);

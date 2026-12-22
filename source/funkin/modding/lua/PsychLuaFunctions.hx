@@ -1,6 +1,7 @@
 package funkin.modding.lua;
 
 #if FEATURE_LUA
+import funkin.modding.psych.ModIdClaims;
 import flixel.FlxBasic;
 import flixel.FlxCamera;
 import flixel.FlxSprite;
@@ -40,8 +41,8 @@ class PsychLuaFunctions
 
     final chart = game.currentChart;
     final difficulties:Array<String> = game.currentSong?.listDifficulties(game.currentVariation) ?? [];
-    script.set('songPath', game.currentSong?.id ?? '');
-    script.set('curStage', game.currentStageId);
+    script.set('songPath', funkin.modding.codename.CodenameSongs.originalFolder(game.currentSong?.id ?? ''));
+    script.set('curStage', stageName(game.currentStageId));
     script.set('difficultyName', game.currentDifficulty);
     script.set('difficulty', Std.int(Math.max(0, difficulties.indexOf(game.currentDifficulty))));
     script.set('difficultyPath', game.currentDifficulty);
@@ -175,7 +176,7 @@ class PsychLuaFunctions
       case 'opponent': game.currentStage?.getDad();
       default: game.currentStage?.getGirlfriend();
     };
-    if (character != null) return character.characterId;
+    if (character != null) return ModIdClaims.originalId(CHARACTER, character.characterId);
     final characters = game.currentChart?.characters;
     final fromChart:Null<String> = characters == null ? null : switch (slot)
     {
@@ -188,15 +189,43 @@ class PsychLuaFunctions
 
   public static function updateScore(script:LuaScript):Void
   {
+    for (name => value in scoreValues(LuaScriptManager.current)) script.set(name, value);
+  }
+
+  public static function scoreValues(manager:Null<LuaScriptManager>):Map<String, Dynamic>
+  {
     final tallies = Highscore.tallies;
     final game:Null<PlayState> = PlayState.instance;
-    script.set('score', game == null ? 0 : Std.int(game.songScore));
-    script.set('misses', tallies.missed);
-    script.set('hits', tallies.totalNotesHit);
-    script.set('combo', tallies.combo);
-    script.set('rating', currentRating());
-    script.set('ratingName', currentRatingName());
-    script.set('ratingFC', ratingFC(tallies));
+    return [
+      'score' => (game == null ? 0 : Std.int(game.songScore) : Dynamic),
+      'misses' => tallies.missed,
+      'hits' => tallies.totalNotesHit,
+      'combo' => tallies.combo,
+      'rating' => ratingValue(manager, 'ratingPercent'),
+      'ratingName' => ratingValue(manager, 'ratingName'),
+      'ratingFC' => ratingValue(manager, 'ratingFC'),
+      'totalPlayed' => tallies.totalNotesHit + tallies.missed,
+      'totalNotesHit' => tallies.sick + tallies.good * 0.67 + tallies.bad * 0.34
+    ];
+  }
+
+  public static function ratingValue(manager:Null<LuaScriptManager>, name:String):Dynamic
+  {
+    if (manager != null && manager.ratings.exists(name)) return manager.ratings.get(name);
+    return switch (name)
+    {
+      case 'ratingPercent': currentRating();
+      case 'ratingName':
+        final tallies = Highscore.tallies;
+        ratingName(manager, LuaFunctions.toFloat(ratingValue(manager, 'ratingPercent')), tallies.totalNotesHit + tallies.missed);
+      default: ratingFC(Highscore.tallies);
+    };
+  }
+
+  static function setRating(manager:LuaScriptManager, name:String, value:Dynamic):Void
+  {
+    manager.ratings.set(name, value);
+    manager.pushScore();
   }
 
   public static function currentRating():Float
@@ -206,25 +235,13 @@ class PsychLuaFunctions
     return total == 0 ? 0 : (tallies.sick + tallies.good * 0.67 + tallies.bad * 0.34) / total;
   }
 
-  public static function currentRatingName():String
-  {
-    final tallies = Highscore.tallies;
-    return ratingName(currentRating(), tallies.totalNotesHit + tallies.missed);
-  }
-
-  static function ratingName(rating:Float, total:Int):String
+  static function ratingName(manager:Null<LuaScriptManager>, rating:Float, total:Int):String
   {
     if (total == 0) return '?';
-    if (rating >= 1) return 'Perfect!!';
-    if (rating >= 0.9) return 'Sick!';
-    if (rating >= 0.8) return 'Great';
-    if (rating >= 0.7) return 'Good';
-    if (rating >= 0.69) return 'Nice';
-    if (rating >= 0.6) return 'Meh';
-    if (rating >= 0.5) return 'Bruh';
-    if (rating >= 0.4) return 'Bad';
-    if (rating >= 0.2) return 'Shit';
-    return 'You Suck!';
+    final names:Array<Dynamic> = manager?.psychState.ratingStuff ?? PsychGameState.DEFAULT_RATINGS;
+    if (names.length == 0) return '?';
+    if (rating < 1) for (i in 0...names.length - 1) if (rating < LuaFunctions.toFloat(names[i][1])) return Std.string(names[i][0]);
+    return Std.string(names[names.length - 1][0]);
   }
 
   public static function ratingFC(tallies:Highscore.Tallies):String
@@ -271,6 +288,7 @@ class PsychLuaFunctions
     if (Std.isOfType(object, BaseCharacter))
     {
       final character:BaseCharacter = cast object;
+      if (character.psychShift != null && character.hasSymbolOrigin()) return horizontal ? psychX(character) : psychY(character);
       if (character.psychShift != null)
       {
         return horizontal ? character.x + character.psychShift.x + (graphic ? character.frameWidth * Math.abs(character.scale.x) : character.width) / 2 : character.y
@@ -285,14 +303,14 @@ class PsychLuaFunctions
 
   public static function psychCharacter(x:Float, y:Float, id:String, isPlayer:Bool):Null<BaseCharacter>
   {
-    final character:Null<BaseCharacter> = funkin.modding.compat.CharacterDataParser.fetchCharacter(id);
+    final character:Null<BaseCharacter> = funkin.modding.compat.CharacterDataParser.fetchCharacter(ModIdClaims.resolveFor(CHARACTER, id, LuaScriptManager.current?.songOwner()));
     if (character == null) return null;
     character.characterType = OTHER;
     final scale:Float = character.getBaseScale();
     character.setScale(scale);
     character.flipX = isPlayer ? !character.getDataFlipX() : character.getDataFlipX();
-    final growX:Float = (scale - 1) * character.frameWidth / 2;
-    final growY:Float = (scale - 1) * character.frameHeight / 2;
+    final growX:Float = character.psychGrowth(scale, true);
+    final growY:Float = character.psychGrowth(scale, false);
     final offsetX:Float = character.globalOffsets[0] * character.scale.x;
     final offsetY:Float = character.globalOffsets[1] * character.scale.y;
     character.psychShift = flixel.math.FlxPoint.get(growX + offsetX, growY + offsetY);
@@ -570,16 +588,22 @@ class PsychLuaFunctions
     return value;
   }
 
+  public static function stageName(id:Null<String>):String
+  {
+    return ModIdClaims.originalId(STAGE, id);
+  }
+
   public static function stageFile(manager:LuaScriptManager, ?stageId:String):Dynamic
   {
     checkCache(manager);
     final game:PlayState = manager.game;
-    final id:String = stageId == null || stageId.length == 0 ? game.currentStageId : stageId;
+    final current:String = stageName(game.currentStageId);
+    final id:String = stageId == null || stageId.length == 0 ? current : stageId;
     final cached:Dynamic = stageCache.get(id);
     if (cached != null) return cached;
     final result:Dynamic = {
       directory: '',
-      defaultZoom: id == game.currentStageId ? (game.currentStage?.camZoom ?? 1.05) : 1.05,
+      defaultZoom: id == current ? (game.currentStage?.camZoom ?? 1.05) : 1.05,
       isPixelStage: false,
       stageUI: 'normal',
       boyfriend: [770.0, 100.0],
@@ -591,7 +615,8 @@ class PsychLuaFunctions
       camera_girlfriend: [0.0, 0.0],
       camera_speed: 1.0
     };
-    final raw:Dynamic = readAssetJson(['assets/stages/$id.json', 'assets/data/stages/$id.json']);
+    final own:String = id == current ? ModIdClaims.ownFile(STAGE, game.currentStageId, 'assets/stages/$id.json') : 'assets/stages/$id.json';
+    final raw:Dynamic = readAssetJson([own, 'assets/data/stages/$id.json']);
     if (raw != null && Reflect.isObject(raw))
     {
       for (field in Reflect.fields(raw)) Reflect.setField(result, field, Reflect.field(raw, field));
@@ -606,7 +631,8 @@ class PsychLuaFunctions
     if (manager != null) checkCache(manager);
     final id:String = character.characterId;
     if (characterCache.exists(id)) return characterCache.get(id);
-    final raw:Dynamic = readAssetJson(['assets/characters/$id.json', 'assets/data/characters/$id.json']);
+    final name:String = ModIdClaims.originalId(CHARACTER, id);
+    final raw:Dynamic = readAssetJson([ModIdClaims.ownFile(CHARACTER, id, 'assets/characters/$name.json'), 'assets/data/characters/$name.json']);
     characterCache.set(id, raw);
     return raw;
   }
@@ -638,7 +664,7 @@ class PsychLuaFunctions
           [0, 0]) : [character.psychShift.x - character.psychGroupShift.x, character.psychShift.y - character.psychGroupShift.y];
       case 'singDuration': LuaFunctions.toFloat(rawField('sing_duration'), 4);
       case 'healthIcon': rawField('healthicon') ?? character._data.healthIcon?.id ?? character.characterId;
-      case 'curCharacter': character.characterId;
+      case 'curCharacter': ModIdClaims.originalId(CHARACTER, character.characterId);
       case 'isPlayer': Std.string(character.characterType) == 'BF';
       case 'jsonScale': LuaFunctions.toFloat(rawField('scale'), character._data.scale ?? 1);
       case 'imageFile': rawField('image') ?? character._data.assetPath;
@@ -728,6 +754,11 @@ class PsychLuaFunctions
           return true;
         }
         if (field == 'SONG' && PsychClasses.chooseSong(value)) return true;
+        if (field == 'ratingStuff' && Std.isOfType(value, Array))
+        {
+          manager.psychState.ratingStuff = value;
+          return true;
+        }
         if (!StringTools.startsWith(field, 'SONG.')) return false;
         LuaFunctions.setChain(funkin.modding.psych.PsychSong.of(manager.game), field.substr(5), value);
         if (field == 'SONG.disableNoteRGB' && value == true) funkin.modding.psych.PsychNoteSkin.disableColors(manager.game);
@@ -795,7 +826,7 @@ class PsychLuaFunctions
       case 'PlayState' | 'states.PlayState':
         return switch (field)
         {
-          case 'curStage': game.currentStageId;
+          case 'curStage': stageName(game.currentStageId);
           case 'isStoryMode': funkin.play.PlayStatePlaylist.isStoryMode;
           case 'chartingMode': game.isChartingMode;
           case 'storyDifficulty': game.currentDifficulty;
@@ -813,7 +844,7 @@ class PsychLuaFunctions
           case 'STRUM_X': 42;
           case 'STRUM_X_MIDDLESCROLL': -278;
           case 'daPixelZoom': 6;
-          case 'ratingStuff': [['You Suck!', 0.2], ['Shit', 0.4], ['Bad', 0.5], ['Bruh', 0.6], ['Meh', 0.69], ['Nice', 0.7], ['Good', 0.8], ['Great', 0.9], ['Sick!', 1], ['Perfect!!', 1]];
+          case 'ratingStuff': manager.psychState.ratingStuff;
           case 'uiPrefix' | 'uiPostfix':
             final ui:Dynamic = emulatedClassProperty(manager, className, 'stageUI');
             final part:String = ui == null || ui == 'normal' ? '' : Std.string(ui).split('-pixel')[0].trim();
@@ -856,9 +887,7 @@ class PsychLuaFunctions
       case 'timeTxt': manager.psychHud?.timeTxt;
       case 'botplayTxt': manager.psychHud?.botplayTxt;
       case 'songPercent': manager.psychHud?.songPercent ?? 0.0;
-      case 'ratingPercent': currentRating();
-      case 'ratingName': currentRatingName();
-      case 'ratingFC': ratingFC(Highscore.tallies);
+      case 'ratingPercent' | 'ratingName' | 'ratingFC': ratingValue(manager, name);
       case 'totalPlayed': Highscore.tallies.totalNotesHit + Highscore.tallies.missed;
       case 'totalNotesHit': Highscore.tallies.sick + Highscore.tallies.good * 0.67 + Highscore.tallies.bad * 0.34;
       case 'camFollow': game.cameraFollowPoint;
@@ -944,6 +973,8 @@ class PsychLuaFunctions
       case 'showComboNum' | 'showCombo':
         if (game.comboPopUps != null) game.comboPopUps.showComboNum = value != false;
         manager.psychState.set(name, value != false);
+      case 'ratingPercent' | 'ratingName' | 'ratingFC':
+        setRating(manager, name, value);
       case 'songSpeed':
         final speed:Float = LuaFunctions.toFloat(value, 1);
         if (game.playerStrumline != null) game.playerStrumline.scrollSpeed = speed;
@@ -1084,7 +1115,7 @@ class PsychLuaFunctions
       final field:String = Std.string(args[2]);
       if (PsychNoteAccess.isNote(item)) return noteField(item, field);
       if (field == 'downScroll' && Std.isOfType(item, funkin.play.notes.StrumlineNote))
-        return ((cast item : funkin.play.notes.StrumlineNote).isPlayer ? game.playerStrumline : game.opponentStrumline)?.isDownscroll ?? Preferences.downscroll;
+        return (funkin.modding.psych.PsychNoteSkin.isPlayerStrum(cast item) ? game.playerStrumline : game.opponentStrumline)?.isDownscroll ?? Preferences.downscroll;
       return LuaFunctions.getChain(item, field);
     });
     script.addCallback('setPropertyFromGroup', function(args:Array<Dynamic>):Dynamic
@@ -1108,7 +1139,7 @@ class PsychLuaFunctions
             Reflect.setProperty(strum, 'texture', value == null ? '' : Std.string(value));
             return value;
           case 'downScroll':
-            (strum.isPlayer ? game.playerStrumline : game.opponentStrumline)?.setDownscroll(value == true);
+            (funkin.modding.psych.PsychNoteSkin.isPlayerStrum(strum) ? game.playerStrumline : game.opponentStrumline)?.setDownscroll(value == true);
             return value;
           case 'useRGBShader' | 'rgbShader.enabled':
             if (value == false) strum.shader = null;
@@ -1167,12 +1198,12 @@ class PsychLuaFunctions
     script.addCallback('getHits', _ -> Highscore.tallies.totalNotesHit);
     script.addCallback('setRatingName', function(args:Array<Dynamic>):Dynamic
     {
-      manager.setAll('ratingName', Std.string(args[0]));
+      setRating(manager, 'ratingName', Std.string(args[0]));
       return null;
     });
     script.addCallback('setRatingFC', function(args:Array<Dynamic>):Dynamic
     {
-      manager.setAll('ratingFC', Std.string(args[0]));
+      setRating(manager, 'ratingFC', Std.string(args[0]));
       return null;
     });
 
@@ -1266,7 +1297,7 @@ class PsychLuaFunctions
 
     script.addCallback('addCharacterToList', function(args:Array<Dynamic>):Dynamic
     {
-      funkin.play.event.ChangeCharacterSongEvent.preload(Std.string(args[0]));
+      PsychGameMethods.find(manager, 'addCharacterToList')(Std.string(args[0]));
       return null;
     });
     script.addCallback('precacheImage', function(args:Array<Dynamic>):Dynamic

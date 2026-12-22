@@ -432,6 +432,9 @@ typedef TextureAtlasData =
    */
   @:optional
   var useRenderTexture:Bool;
+
+  @:optional
+  var symbolOrigin:Bool;
 };
 
 /**

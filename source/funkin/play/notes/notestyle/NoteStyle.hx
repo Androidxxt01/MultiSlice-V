@@ -643,6 +643,9 @@ class NoteStyle implements IRegistryEntry<NoteStyleData>
    */
   public function buildCountdownSprite(step:Countdown.CountdownStep):Null<FunkinSprite>
   {
+    final psych:Null<FunkinSprite> = funkin.modding.psych.PsychUI.countdownSprite(step);
+    if (psych != null) return psych;
+
     var result = new FunkinSprite();
 
     switch (step)
@@ -764,6 +767,9 @@ class NoteStyle implements IRegistryEntry<NoteStyleData>
 
   public function getCountdownSoundPath(step:Countdown.CountdownStep):Null<AssetPath>
   {
+    final psych:Null<AssetPath> = funkin.modding.psych.PsychUI.countdownSound(step);
+    if (psych != null) return psych;
+
     // TODO: figure out why ?. didn't work here
     var rawPath:Null<String> = switch (step)
     {
@@ -792,6 +798,9 @@ class NoteStyle implements IRegistryEntry<NoteStyleData>
 
   public function buildJudgementSprite(rating:String):Null<FunkinSprite>
   {
+    final psych:Null<FunkinSprite> = funkin.modding.psych.PsychUI.judgementSprite(rating);
+    if (psych != null) return psych;
+
     var result = new FunkinSprite();
 
     switch (rating)
@@ -919,6 +928,9 @@ class NoteStyle implements IRegistryEntry<NoteStyleData>
 
   public function buildComboNumSprite(digit:Int):Null<FunkinSprite>
   {
+    final psych:Null<FunkinSprite> = funkin.modding.psych.PsychUI.numberSprite(digit);
+    if (psych != null) return psych;
+
     var result = new FunkinSprite();
 
     switch (digit)

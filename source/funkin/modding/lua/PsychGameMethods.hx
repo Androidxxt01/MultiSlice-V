@@ -59,7 +59,8 @@ class PsychGameMethods
     final at:Float = time ?? Conductor.instance.songPosition;
     final first:String = value1 ?? '';
     final second:String = value2 ?? '';
-    final converted:Null<SongEventData> = funkin.modding.psych.PsychChartConverter.convertEvent(at, name, first, second, null);
+    final target:String = name == 'Change Character' ? funkin.modding.psych.ModIdClaims.resolveFor(CHARACTER, StringTools.trim(second), manager.songOwner()) : second;
+    final converted:Null<SongEventData> = funkin.modding.psych.PsychChartConverter.convertEvent(at, name, first, target, null);
     if (converted != null) funkin.data.event.SongEventRegistry.handleEvent(converted);
     manager.callAll('onEvent', [name, first, second, at]);
   }
@@ -82,7 +83,12 @@ class PsychGameMethods
           if (section != null) focus(section.gf ? 2 : (section.mustHit ? 0 : 1));
         };
       case 'addCharacterToList':
-        (id:String, ?type:Int) -> funkin.play.event.ChangeCharacterSongEvent.preload(id);
+        (id:String, ?type:Int) ->
+        {
+          final wanted:String = funkin.modding.psych.ModIdClaims.resolveFor(CHARACTER, id, manager.songOwner());
+          funkin.play.event.ChangeCharacterSongEvent.preload(wanted);
+          manager.loadCharacterScripts(wanted);
+        };
       case 'startCharacterPos':
         (character:Dynamic, ?isGf:Bool) -> null;
       case 'addBehindGF':
@@ -115,12 +121,24 @@ class PsychGameMethods
           return game.health <= funkin.util.Constants.HEALTH_MIN;
         };
       case 'updateScoreText':
-        () -> manager.refreshScore(false);
-      case 'fullComboFunction' | 'cacheCountdown' | 'cachePopUpScore' | 'startCharacterScripts' | 'createCountdownSprite':
+        () -> manager.updateScoreText();
+      case 'startCharacterScripts':
+        (id:String) -> manager.loadCharacterScripts(funkin.modding.psych.ModIdClaims.resolveFor(CHARACTER, id, manager.songOwner()));
+      case 'fullComboFunction':
+        () -> manager.ratings.remove('ratingFC');
+      case 'cacheCountdown' | 'cachePopUpScore' | 'createCountdownSprite':
         (?ignored:Dynamic) -> null;
-      case 'RecalculateRating' | 'updateScore':
-        (?miss:Bool, ?bop:Bool) -> manager.refreshScore(miss == true);
-      case 'doScoreBop' | 'updateIconsScale' | 'updateIconsPosition' | 'checkEventNote' | 'stagesFunc' | 'resetRPC':
+      case 'RecalculateRating':
+        (?miss:Bool, ?bop:Bool) -> manager.refreshScore(miss == true, bop != false);
+      case 'updateScore':
+        (?miss:Bool, ?bop:Bool) -> manager.updateScoreNow(miss == true, bop != false);
+      case 'doScoreBop':
+        () -> manager.scoreBop();
+      case 'updateIconsScale':
+        (elapsed:Float) -> manager.psychHud?.scaleIcons(elapsed);
+      case 'updateIconsPosition':
+        () -> manager.psychHud?.placeIcons();
+      case 'checkEventNote' | 'stagesFunc' | 'resetRPC':
         (?ignored:Dynamic) -> null;
       case 'characterBopper':
         (?beat:Int) -> for (character in characters(game)) character.dance(false);

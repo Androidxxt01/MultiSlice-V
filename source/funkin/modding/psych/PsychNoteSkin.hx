@@ -97,9 +97,18 @@ class PsychNoteSkin
     }
   }
 
+  public static function isPlayerStrum(strum:StrumlineNote):Bool
+  {
+    final game:Null<PlayState> = PlayState.instance;
+    if (game == null) return strum.isPlayer;
+    if (game.playerStrumline?.strumlineNotes.members.contains(strum) == true) return true;
+    if (game.opponentStrumline?.strumlineNotes.members.contains(strum) == true) return false;
+    return strum.isPlayer;
+  }
+
   public static function sideOf(target:Dynamic):String
   {
-    if (Std.isOfType(target, StrumlineNote)) return (cast target : StrumlineNote).isPlayer ? 'player' : 'opponent';
+    if (Std.isOfType(target, StrumlineNote)) return isPlayerStrum(cast target) ? 'player' : 'opponent';
     if (Std.isOfType(target, NoteSprite))
     {
       final note:NoteSprite = cast target;

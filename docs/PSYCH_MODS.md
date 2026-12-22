@@ -48,7 +48,7 @@ Images, sounds, music, songs, shaders, videos and fonts are read from the Psych 
 
 - Character positions, camera offsets, `defaultZoom`, `camera_speed` and `hide_girlfriend` work like in Psych Engine.
 - Girlfriend scrolls at 0.95, like in Psych Engine.
-- The `objects` list keeps its order. Characters missing from the list are drawn on top.
+- The `objects` list keeps its order, with the characters written as `gf`, `dad` and `boyfriend` or `gfGroup`, `dadGroup` and `boyfriendGroup`. Characters missing from the list are drawn on top.
 - `sprite`, `square` and `animatedSprite` objects support scale, scroll, color, alpha, angle, flip, blend, animations and `filters` (low quality, high quality, story mode and freeplay).
 - An opponent whose name starts with `gf` stands in Girlfriend's place and hides her.
 - Scripts see characters at the same `x`, `y`, `offset` and midpoint as in Psych Engine, so camera scripts that use `getMidpointX` and `cameraPosition` land in the right place. `boyfriendGroup`, `dadGroup` and `gfGroup` positions match the stage JSON, and so do `defaultBoyfriendX` and the others.
@@ -57,6 +57,7 @@ Images, sounds, music, songs, shaders, videos and fonts are read from the Psych 
 ## Characters
 
 - Sparrow, Packer, multi-atlas (`image` with commas) and Animate atlas characters all load. Each animation in a multi-atlas character uses the sheet that has its frames.
+- Animate atlas characters play the symbol named in each animation and are placed by its registration point, like in Psych Engine. Atlases that only have frame labels work too.
 - `position`, `camera_position`, `scale`, `flip_x`, `no_antialiasing`, `sing_duration`, animation offsets and indices work like in Psych Engine.
 - Characters with `danceLeft` and `danceRight` dance every beat. Other characters dance every two beats.
 - `healthbar_colors` colors the health bar.
@@ -82,6 +83,14 @@ Images, sounds, music, songs, shaders, videos and fonts are read from the Psych 
 - `runHaxeCode` can use `game.getLuaObject`, `game.createRuntimeShader`, `game.variables`, `game.modchartSprites` and `new Character(x, y, name, isPlayer)`.
 - Health icons in `images/icons/` can be named `icon-<name>.png` or `<name>.png`.
 
+## Interface
+
+- `images/ready.png`, `set.png` and `go.png`, the ratings (`sick.png`, `good.png`, `bad.png`, `shit.png`) and the numbers (`num0.png` to `num9.png`) of the mod replace the ones of the game in its songs. Pixel stages and custom `stageUI` names use the `<name>UI` folder.
+- `sounds/intro3.ogg`, `intro2.ogg`, `intro1.ogg`, `introGo.ogg` (with `introSoundsSuffix`) and `missnote1.ogg` to `missnote3.ogg` are used the same way.
+- In songs of Psych Engine mods the health bar and the icons have the positions and the bop of Psych Engine.
+- Note skins with their own colors have no hold covers, like in Psych Engine.
+- `PlayState.ratingStuff` changes the rating names, and `ratingsData[0].hits` to `ratingsData[3].hits` count the judgements.
+
 ## Events
 
 | Psych Engine event | Runs as |
@@ -104,11 +113,15 @@ These scripts are loaded:
 - `scripts/*.lua`
 - `data/<song>/*.lua`
 - `stages/<stage>.lua`
+- `characters/<name>.lua` for the characters of the song, including the ones from `Change Character` events
 - `custom_events/<name>.lua` for every event used by the song
 - `custom_notetypes/<name>.lua` for every note type used by the song
 
 Callbacks use the Psych Engine arguments, for example `goodNoteHit(id, direction, noteType, isSustainNote)` and `onCountdownTick(counter)`.
 
+- Scripts are loaded in the order of Psych Engine: `scripts`, stage, characters, note types, events and song. `onCreate` runs as soon as each file is loaded, so what the first three groups add stays below the HUD.
+- `onUpdateScore` is called once before `onCreatePost`, and then every time the score changes.
+- When two mods have a character or a stage with the same name, scripts still see the original name.
 - `Function_Stop` cancels what the game was about to do. `Function_StopLua`, `Function_StopHScript` and `Function_StopAll` only keep the next scripts from being called.
 - Lua scripts are called first, then HScript.
 - `callOnLuas`, `callOnHScript`, `callOnScripts` and `callScript` return what the function returned, and take the Psych Engine arguments (`ignoreStops`, `ignoreSelf`, `excludeScripts`, `excludeValues`).
@@ -120,7 +133,7 @@ Psych Engine variables (`curBpm`, `scrollSpeed`, `songLength`, `difficultyName`,
 
 ## HScript
 
-`.hx` files run from the same folders as Lua scripts, and `runHaxeCode` and `runHaxeFunction` work inside Lua. Both use the names from Psych Engine (`PlayState`, `Character`, `ClientPrefs`, `Conductor`, `CustomSubstate`, `game`, `controls`, `parentLua`, ...). Fields and functions of the game can be used without `game.`, and `createCallback` and `createGlobalCallback` add functions to Lua.
+`.hx` files run from the same folders as Lua scripts, and `runHaxeCode` and `runHaxeFunction` work inside Lua. Both use the names from Psych Engine (`PlayState`, `Character`, `ClientPrefs`, `Conductor`, `CustomSubstate`, `game`, `controls`, `parentLua`, ...). Fields and functions of the game can be used without `game.`, and `createCallback` and `createGlobalCallback` add functions to Lua. `game.updateScore`, `updateScoreText`, `fullComboFunction`, `updateIconsScale` and `updateIconsPosition` can be replaced with your own functions.
 
 Functions and variables declared in the file stay available to callbacks, `callOnHScript` and `runHaxeFunction`.
 

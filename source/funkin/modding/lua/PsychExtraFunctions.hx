@@ -205,7 +205,7 @@ class PsychExtraFunctions
     {
       final group:Dynamic = LuaFunctions.getPath(manager, Std.string(args[0]));
       final object:Null<FlxBasic> = LuaFunctions.getBasic(manager, Std.string(args[1]));
-      if (group == null || object == null || !Reflect.hasField(group, 'members') && !Std.isOfType(group, FlxTypedGroup)) return false;
+      if (group == null || object == null || Reflect.getProperty(group, 'members') == null) return false;
       final index:Int = Std.int(LuaFunctions.toFloat(args[2], -1));
       try
       {
