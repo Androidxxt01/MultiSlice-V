@@ -106,7 +106,33 @@ class ModTreeCache
   static var rootRel:String = '';
   static var rootAbs:String = '';
 
+  static final mutex:sys.thread.Mutex = new sys.thread.Mutex();
+
+  static function locked<T>(work:Void->T):T
+  {
+    mutex.acquire();
+    try
+    {
+      final result:T = work();
+      mutex.release();
+      return result;
+    }
+    catch (e:Dynamic)
+    {
+      mutex.release();
+      throw e;
+    }
+  }
+
   public static function setRoot(modRoot:String):Void
+  {
+    locked(() -> {
+      setRootLocked(modRoot);
+      return true;
+    });
+  }
+
+  static function setRootLocked(modRoot:String):Void
   {
     final rel:String = clean(modRoot);
     var abs:String = rel;
@@ -147,7 +173,7 @@ class ModTreeCache
       final stored:Map<String, Map<String, ModTreeDir>> = data.trees;
       for (top => dirs in stored)
       {
-        final tree:ModTree = new ModTree(top);
+        final tree:ModTree = new ModTree(rootRel + '/' + top);
         tree.dirs = dirs;
         tree.index();
         trees.set(top, tree);
@@ -162,6 +188,14 @@ class ModTreeCache
   }
 
   public static function save():Void
+  {
+    locked(() -> {
+      saveLocked();
+      return true;
+    });
+  }
+
+  static function saveLocked():Void
   {
     if (!dirty || !enabled) return;
     dirty = false;
@@ -185,12 +219,28 @@ class ModTreeCache
 
   public static function revalidate():Void
   {
+    locked(() -> {
+      revalidateLocked();
+      return true;
+    });
+  }
+
+  static function revalidateLocked():Void
+  {
     for (tree in trees)
       tree.verified = false;
     missing = [];
   }
 
   public static function clear():Void
+  {
+    locked(() -> {
+      clearLocked();
+      return true;
+    });
+  }
+
+  static function clearLocked():Void
   {
     trees = [];
     missing = [];
@@ -206,11 +256,24 @@ class ModTreeCache
 
   public static function getExtra(key:String):Dynamic
   {
+    return locked(() -> getExtraLocked(key));
+  }
+
+  static function getExtraLocked(key:String):Dynamic
+  {
     ensureLoaded();
     return extra.get(key);
   }
 
   public static function setExtra(key:String, value:Dynamic):Void
+  {
+    locked(() -> {
+      setExtraLocked(key, value);
+      return true;
+    });
+  }
+
+  static function setExtraLocked(key:String, value:Dynamic):Void
   {
     ensureLoaded();
     extra.set(key, value);
@@ -218,6 +281,14 @@ class ModTreeCache
   }
 
   public static function notifyChanged(path:String):Void
+  {
+    locked(() -> {
+      notifyChangedLocked(path);
+      return true;
+    });
+  }
+
+  static function notifyChangedLocked(path:String):Void
   {
     final found = locate(path, false);
     if (found == null || found.rel.length == 0) return;
@@ -246,12 +317,22 @@ class ModTreeCache
 
   public static function exists(path:String, exact:Bool = false):Null<Bool>
   {
+    return locked(() -> existsLocked(path, exact));
+  }
+
+  static function existsLocked(path:String, exact:Bool):Null<Bool>
+  {
     final found = locate(path);
     if (found == null) return null;
     return found.tree.actual(found.rel, exact) != null;
   }
 
   public static function isDirectory(path:String, exact:Bool = false):Null<Bool>
+  {
+    return locked(() -> isDirectoryLocked(path, exact));
+  }
+
+  static function isDirectoryLocked(path:String, exact:Bool):Null<Bool>
   {
     final found = locate(path);
     if (found == null) return null;
@@ -260,6 +341,11 @@ class ModTreeCache
   }
 
   public static function readDirectory(path:String, exact:Bool = false):Null<Array<String>>
+  {
+    return locked(() -> readDirectoryLocked(path, exact));
+  }
+
+  static function readDirectoryLocked(path:String, exact:Bool):Null<Array<String>>
   {
     final found = locate(path);
     if (found == null) return null;
@@ -270,6 +356,11 @@ class ModTreeCache
 
   public static function resolve(path:String):Null<String>
   {
+    return locked(() -> resolveLocked(path));
+  }
+
+  static function resolveLocked(path:String):Null<String>
+  {
     final found = locate(path);
     if (found == null) return path;
     final rel:Null<String> = found.tree.actual(found.rel);
@@ -279,12 +370,22 @@ class ModTreeCache
 
   public static function listFiles(root:String):Null<Array<String>>
   {
+    return locked(() -> listFilesLocked(root));
+  }
+
+  static function listFilesLocked(root:String):Null<Array<String>>
+  {
     final found = locate(root);
     if (found == null || found.rel.length > 0) return null;
     return found.tree.files();
   }
 
   public static function stamp(root:String):Null<String>
+  {
+    return locked(() -> stampLocked(root));
+  }
+
+  static function stampLocked(root:String):Null<String>
   {
     final found = locate(root);
     if (found == null || found.rel.length > 0) return null;

@@ -20,10 +20,58 @@ class PolymodErrorHandler
    */
   public static function printQueuedErrors():Void
   {
+    while (queuedProblems.length > 0)
+    {
+      @:nullSafety(Off)
+      onModProblem(queuedProblems.shift());
+    }
+
     while (queuedErrors.length > 0)
     {
       @:nullSafety(Off)
       onPolymodError(queuedErrors.shift());
+    }
+  }
+
+  static final NOTICE_LINES:Int = 4;
+
+  static var told:Array<String> = [];
+
+  static var noticeLines:Array<String> = [];
+
+  static var noticeTime:Float = -10;
+
+  static function tell(message:String):Void
+  {
+    if (told.contains(message)) return;
+    told.push(message);
+
+    final now:Float = haxe.Timer.stamp();
+    if (now - noticeTime > 3) noticeLines = [];
+    noticeTime = now;
+    noticeLines.push(message);
+
+    var text:String = noticeLines.slice(0, NOTICE_LINES).join('\n');
+    if (noticeLines.length > NOTICE_LINES) text += '\nand ${noticeLines.length - NOTICE_LINES} more';
+    funkin.util.logging.AntiCrash.notify(text);
+  }
+
+  static var queuedProblems:Array<polymod.mods.ModProblems.ModProblem> = [];
+
+  public static function onModProblem(problem:polymod.mods.ModProblems.ModProblem):Void
+  {
+    if (!funkin.util.tasks.TaskHandler.isMainThread())
+    {
+      queuedProblems.push(problem);
+      return;
+    }
+
+    lime.utils.Log.warn('Mod "${problem.modId}": ${problem.message}');
+    switch (problem.kind)
+    {
+      case METADATA | DUPLICATE:
+        tell('Mod "${problem.modId}" was left out. ${problem.message}');
+      default:
     }
   }
 
@@ -45,14 +93,12 @@ class PolymodErrorHandler
       case MOD_MISSING_DIRECTORY:
         // A mod directory was included in the list of mods to load, but it isn't installed.
         trace(' WARNING '.warning() + 'Tried to load a mod that was not installed: ${error.message}');
-        // Notify the user via popup.
-        funkin.util.system.WindowUtil.showError('Mod Load Error', error.message);
+        tell(error.message);
 
       case MOD_MISSING_ID:
         // A mod ID was included in the list of mods to load, but it isn't installed.
         trace(' WARNING '.warning() + ' Tried to load a mod that was not installed: ${error.message}');
-        // Notify the user via popup.
-        funkin.util.system.WindowUtil.showError('Mod Load Error', error.message);
+        tell(error.message);
 
       case MOD_MISSING_METADATA:
         // A mod ID was included in the list of mods to load, but the mod folder doesn't have metadata.
@@ -61,20 +107,14 @@ class PolymodErrorHandler
       case MOD_METADATA_PARSE_FAILED:
         // Polymod tries to load the mod's metadata, but it could not be parsed.
         trace(' ERROR '.error() + ' Failed to parse mod metadata: ${error.message}');
-        // Notify the user via popup.
-        funkin.util.system.WindowUtil.showError('Mod Metadata Parse Error', error.message);
 
       case MOD_VERSION_PARSE_FAILED:
         // Polymod tries to load the mod's version, but it could not be parsed.
         trace(' ERROR '.error() + ' Failed to parse mod version: ${error.message}');
-        // Notify the user via popup.
-        funkin.util.system.WindowUtil.showError('Mod Version Parse Error', error.message);
 
       case MOD_API_VERSION_PARSE_FAILED:
         // Polymod tries to load the mod's API version, but it could not be parsed.
         trace(' ERROR '.error() + ' Failed to parse mod API version: ${error.message}');
-        // Notify the user via popup.
-        funkin.util.system.WindowUtil.showError('Mod API Version Parse Error', error.message);
 
       case MOD_MISSING_ICON:
         // A mod is missing an icon.
@@ -146,14 +186,12 @@ class PolymodErrorHandler
             // Polymod looked at the list of available mods, and one of them was missing a dependency.
             // This is an important warning that should be shown to the user.
             trace(' WARNING '.warning() + ' Installed mod is missing a dependency: ${error.message}');
-            // Notify the user via popup.
-            funkin.util.system.WindowUtil.showError('Mod Dependency Error', error.message);
+            tell(error.message);
           default:
             // Polymod tried to load a mod, but failed because it has a dependency that wasn't met.
             // This is a major error that should be shown to the user.
             trace(' ERROR '.error() + ' Failed to load mod due to missing dependency: ${error.message}');
-            // Notify the user via popup.
-            funkin.util.system.WindowUtil.showError('Mod Dependency Error', error.message);
+            tell(error.message);
         }
 
       case MOD_DEPENDENCY_VERSION_MISMATCH:
@@ -164,22 +202,19 @@ class PolymodErrorHandler
             // but the mod has the wrong version.
             // This is an important warning that should be shown to the user.
             trace(' WARNING '.warning() + ' Installed mod has a mismatched dependency: ${error.message}');
-            // Notify the user via popup.
-            funkin.util.system.WindowUtil.showError('Mod Dependency Error', error.message);
+            tell(error.message);
           default:
             // Polymod tried to load a mod, but failed because one of its dependencies was the wrong version.
             // This is a major error that should be shown to the user.
             trace(' ERROR '.error() + ' Failed to load mod due to mismatched dependency: ${error.message}');
-            // Notify the user via popup.
-            funkin.util.system.WindowUtil.showError('Mod Dependency Error', error.message);
+            tell(error.message);
         }
 
       case MOD_DEPENDENCY_CYCLICAL:
         // Polymod tried to load a mod, but failed because one of its dependencies depends on that mod.
         // This is a major error that should be shown to the user.
         trace(' ERROR '.error() + ' Failed to load mod due to cyclical dependency: ${error.message}');
-        // Notify the user via popup.
-        funkin.util.system.WindowUtil.showError('Mod Dependency Error', error.message);
+        tell(error.message);
 
       //
       // Script Parsing Errors

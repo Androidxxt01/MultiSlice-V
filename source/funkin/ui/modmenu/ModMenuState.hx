@@ -549,9 +549,9 @@ class ModMenuState extends MusicBeatState
     installer.hideDropOverlay();
   }
 
-  function rescanFolder():Void
+  function rescanFolder(everything:Bool = false):Void
   {
-    if (lists.hasFolderChanged())
+    if (lists.hasFolderChanged(everything))
     {
       trace(' MOD MENU '.bold().bg_orange() + ' Mod folder changed, refreshing list.');
       refreshModList();
@@ -725,7 +725,7 @@ class ModMenuState extends MusicBeatState
   override public function onFocus():Void
   {
     super.onFocus();
-    rescanFolder();
+    rescanFolder(true);
   }
 
   // INPUT //
@@ -2187,11 +2187,6 @@ class ModMenuState extends MusicBeatState
         results.push(Paths.image('ui/mods/fallback-icon'));
         results.push(Paths.image('ui/mods/bgwires'));
         results.push(Paths.image('ui/mods/drop-hover'));
-        results.push(Paths.image('ui/options/prompt/box'));
-        results.push(Paths.image('ui/options/prompt/buttonBig'));
-        results.push(Paths.image('ui/options/prompt/buttonSmall'));
-        results.push(Paths.image('ui/options/prompt/icons/question'));
-        results.push(Paths.image('ui/options/prompt/icons/warning'));
         results.append(Paths.animateAtlas('ui/mods/smoke-cloud').image());
         results.append(Paths.animateAtlas('ui/mods/back-arrow').image());
         results.append(Paths.animateAtlas('ui/mods/foreground-wires-bottom').image());

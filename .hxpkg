@@ -234,7 +234,7 @@
 			{
 				"name": "lime",
 				"link": "https://github.com/MultiSliceCrew/lime",
-				"branch": "4611626e9a921bf4b70ac1405806d36205c3f9ef"
+				"branch": "088579c0b5e13c3278f76012a8703f5306da7081"
 			},
 			{
 				"name": "multiscript",
@@ -279,12 +279,12 @@
 			{
 				"name": "openfl",
 				"link": "https://github.com/MultiSliceCrew/openfl",
-				"branch": "aab21c94e3d128bb0d3c91488c8eab2d7e900312"
+				"branch": "f6271ef08b355388b33b475e157e723a6dfc9705"
 			},
 			{
 				"name": "polymod",
 				"link": "https://github.com/MultiSliceCrew/polymod",
-				"branch": "7eb66cd4cc220ae1fd1900f1d12119bf16b26c3e"
+				"branch": "16583e1a2751e0aee14c6955fefbba4d80f6615c"
 			},
 			{
 				"name": "thx.core",

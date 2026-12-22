@@ -264,63 +264,94 @@ class ModMenuItem extends FunkinSpriteGroup
   }
 
   /**
-   * Loads the item's mod icon.
+   * The biggest size an icon is kept in memory with. Icons are drawn small, so a huge one would only waste memory.
+   */
+  static inline final MAX_ICON_PIXELS:Int = 384;
+
+  /**
+   * Loads the item's mod icon. An icon that can't be used never stops the menu, the mod gets the fallback icon.
    * @param mod The mod's meta data.
    */
-  @:privateAccess
   function loadModIcon(mod:ModMetadata, onIconLoaded:Void->Void):Void
   {
-    if (mod.id != null && funkin.assets.cache.FunkinBitmapFrontend.instance.exists(mod.id))
-    {
-      modIcon.loadGraphic(funkin.assets.cache.FunkinBitmapFrontend.instance.get(mod.id));
-      onIconLoaded();
-    }
-    else if (mod.icon != null)
-    {
-      if (lime.graphics.Image.__isGIF(mod.icon))
-      {
-        modIconDecoder = new FunkinAnimationDecoder(mod.icon, GIF);
-
-        modIcon.loadGraphic(modIconDecoder.bitmapData);
-        onIconLoaded();
-      }
-      else if (lime.graphics.Image.__isWebP(mod.icon))
-      {
-        modIconDecoder = new FunkinAnimationDecoder(mod.icon, WEBP);
-
-        modIcon.loadGraphic(modIconDecoder.bitmapData);
-        onIconLoaded();
-      }
-      else
-      {
-        #if sys
-        final iconBitmap:Null<openfl.display.BitmapData> = openfl.display.BitmapData.fromBytes(mod.icon, true);
-        if (iconBitmap != null && mod.id != null) modIcon.loadGraphic(funkin.assets.cache.FunkinAssetCache.instance.permaCacheFlxGraphic(mod.id, iconBitmap));
-        else
-          modIcon.loadGraphic(iconBitmap);
-        onIconLoaded();
-        #else
-        modIcon.makeGraphic(1, 1, FlxColor.TRANSPARENT);
-        openfl.display.BitmapData.loadFromBytes(mod.icon).onComplete((bitmap) ->
-        {
-          if (bitmap != null) modIcon.loadGraphic(bitmap);
-          onIconLoaded();
-        }).onError((error) ->
-          {
-            trace('Failed to load icon for mod ${mod.id}: $error');
-            modIcon.loadGraphic(Paths.image('ui/mods/fallback-icon'));
-            onIconLoaded();
-          });
-        #end
-      }
-    }
-    else
+    if (mod.icon == null || mod.icon.length == 0)
     {
       trace(' MOD MENU '.bold().bg_orange() + ' No icon found for mod ${mod.id}, using fallback');
-
-      modIcon.loadGraphic(Paths.image('ui/mods/fallback-icon'));
-      onIconLoaded();
+      showFallbackIcon(onIconLoaded);
+      return;
     }
+
+    try
+    {
+      if (!showIcon(mod, onIconLoaded)) throw 'The file is not a picture or is damaged.';
+    }
+    catch (e:Dynamic)
+    {
+      lime.utils.Log.warn('Could not use the icon of mod ${mod.id}, using the fallback: $e');
+      modIconDecoder = null;
+      showFallbackIcon(onIconLoaded);
+    }
+  }
+
+  function showFallbackIcon(onIconLoaded:Void->Void):Void
+  {
+    modIcon.loadGraphic(Paths.image('ui/mods/fallback-icon'));
+    onIconLoaded();
+  }
+
+  @:privateAccess
+  function showIcon(mod:ModMetadata, onIconLoaded:Void->Void):Bool
+  {
+    final format:Null<lime.graphics.AnimationDecoderType> = lime.graphics.Image.__isGIF(mod.icon) ? GIF : (lime.graphics.Image.__isWebP(mod.icon) ? WEBP : null);
+    if (format != null)
+    {
+      modIconDecoder = new FunkinAnimationDecoder(mod.icon, format);
+      if (!isUsable(modIconDecoder.bitmapData)) return false;
+      modIcon.loadGraphic(modIconDecoder.bitmapData);
+      onIconLoaded();
+      return true;
+    }
+
+    #if sys
+    final key:String = 'mod-icon:${mod.id}:${mod.icon.length}';
+    final cached:Null<flixel.graphics.FlxGraphic> = funkin.assets.cache.FunkinBitmapFrontend.instance.exists(key) ? funkin.assets.cache.FunkinBitmapFrontend.instance.get(key) : null;
+    if (cached != null && !cached.isDestroyed && isUsable(cached.bitmap))
+    {
+      modIcon.loadGraphic(cached);
+      onIconLoaded();
+      return true;
+    }
+
+    final image:Null<lime.graphics.Image> = lime.graphics.Image.fromBytes(mod.icon);
+    if (image == null || image.buffer == null || image.width <= 0 || image.height <= 0) return false;
+    while (image.width > MAX_ICON_PIXELS || image.height > MAX_ICON_PIXELS)
+    {
+      final scale:Float = Math.max(0.5, MAX_ICON_PIXELS / Math.max(image.width, image.height));
+      image.resize(Std.int(Math.max(1, Math.floor(image.width * scale))), Std.int(Math.max(1, Math.floor(image.height * scale))));
+    }
+    final bitmap:Null<openfl.display.BitmapData> = openfl.display.BitmapData.fromImage(image);
+    if (!isUsable(bitmap)) return false;
+    modIcon.loadGraphic(funkin.assets.cache.FunkinAssetCache.instance.permaCacheFlxGraphic(key, bitmap));
+    onIconLoaded();
+    return true;
+    #else
+    modIcon.makeGraphic(1, 1, FlxColor.TRANSPARENT);
+    openfl.display.BitmapData.loadFromBytes(mod.icon).onComplete((bitmap) ->
+    {
+      if (isUsable(bitmap)) modIcon.loadGraphic(bitmap);
+      onIconLoaded();
+    }).onError((error) ->
+      {
+        trace('Failed to load icon for mod ${mod.id}: $error');
+        showFallbackIcon(onIconLoaded);
+      });
+    return true;
+    #end
+  }
+
+  static function isUsable(bitmap:Null<openfl.display.BitmapData>):Bool
+  {
+    return bitmap != null && funkin.assets.cache.FunkinAssetCache.instance.validateBitmapData(bitmap);
   }
 
   /**

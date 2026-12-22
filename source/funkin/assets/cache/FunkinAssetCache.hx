@@ -1379,17 +1379,7 @@ class FunkinAssetCache implements OpenFLIAssetCache
     {
       if (type == null || AssetsUtil.guessTypeByExtension(assetPath) == type)
       {
-        var path:haxe.io.Path = new haxe.io.Path(assetPath);
-        var dir:String = path.dir ?? '';
-        var file:String = path.file;
-        var ext:String = path.ext ?? '';
-        var library:String = 'default';
-
-        if (dir == 'assets') dir = 'assets/';
-
-        if (dir.startsWith('assets/')) dir = dir.substring('assets/'.length);
-
-        results.push(Paths.file('$dir/$file', '$ext', true, library));
+        results.push(toListedPath(assetPath));
       }
     }
 
@@ -1422,13 +1412,47 @@ class FunkinAssetCache implements OpenFLIAssetCache
   {
     var perf = new funkin.util.logging.Perf('cacheAssetLists(${force})');
     // Cache the results of Assets.list(), forcibly clearing any previous cache.
-    FunkinAssetCache.instance.list(null, force);
+    if (force) rebuildAssetLists();
+    FunkinAssetCache.instance.list(null, false);
     @:privateAccess
     for (type in Assets.ASSET_TYPES)
     {
-      FunkinAssetCache.instance.list(type, force);
+      FunkinAssetCache.instance.list(type, false);
     }
     perf.print();
+  }
+
+  function rebuildAssetLists():Void
+  {
+    final allAssets:Array<String> = openfl.utils.Assets.list();
+    funkin.assets.paths.AssetVariants.remember(allAssets);
+
+    final everything:Array<AssetPath> = [];
+    final byType:Map<FunkinAssetType, Array<AssetPath>> = [];
+    @:privateAccess
+    for (type in Assets.ASSET_TYPES)
+      if (type != null) byType.set(type, []);
+
+    for (id in allAssets)
+    {
+      final path:AssetPath = toListedPath(id);
+      everything.push(path);
+      final type:FunkinAssetType = AssetsUtil.guessTypeByExtension(id);
+      final list:Null<Array<AssetPath>> = byType.get(type);
+      if (list != null) list.push(path);
+    }
+
+    assetListCaches = byType;
+    assetListBaseCache = everything;
+  }
+
+  static function toListedPath(id:String):AssetPath
+  {
+    final path:haxe.io.Path = new haxe.io.Path(id);
+    var dir:String = path.dir ?? '';
+    if (dir == 'assets') dir = 'assets/';
+    if (dir.startsWith('assets/')) dir = dir.substring('assets/'.length);
+    return Paths.file('$dir/${path.file}', path.ext ?? '', true, 'default');
   }
 
   /**

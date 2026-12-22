@@ -77,7 +77,11 @@ class ModLiveReload
     var structural:Bool = false;
     for (change in changes)
       if (change.kind != CHANGED) structural = true;
-    if (structural) funkin.modding.lua.LuaFunctions.imageIndex = null;
+    if (structural)
+    {
+      funkin.modding.lua.LuaFunctions.imageIndex = null;
+      funkin.assets.paths.AssetVariants.forget();
+    }
 
     final live:Array<String> = [];
     final later:Array<String> = [];

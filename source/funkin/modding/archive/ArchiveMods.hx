@@ -19,7 +19,7 @@ class ArchiveMods
 
   static var modRoot:String = '';
 
-  static final byId:Map<String, ArchiveMount> = [];
+  static var byId:Map<String, ArchiveMount> = [];
 
   static var lastSignature:Null<String> = null;
 
@@ -128,7 +128,7 @@ class ArchiveMods
   {
     mounts = [];
     errors = [];
-    byId.clear();
+    byId = [];
   }
 
   public static function invalidate():Void

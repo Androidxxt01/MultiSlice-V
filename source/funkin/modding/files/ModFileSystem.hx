@@ -5,6 +5,7 @@ import funkin.modding.PolymodHandler;
 import funkin.util.file.JsonUtil;
 import haxe.Json;
 import polymod.PolymodConfig;
+import polymod.util.ThreadSafety.SafeMap;
 #if sys
 import funkin.modding.archive.ArchiveMods;
 import funkin.modding.archive.ArchiveMount;
@@ -69,7 +70,7 @@ class ModFileSystem extends #if sys polymod.fs.SysFileSystem #else polymod.fs.Me
     return virtualMetadataDir(path) != null || virtualIconSource(path) != null;
   }
 
-  final legacyLayouts:Map<String, funkin.modding.legacy.LegacyLayout> = [];
+  final legacyLayouts:SafeMap<funkin.modding.legacy.LegacyLayout> = new SafeMap<funkin.modding.legacy.LegacyLayout>();
 
   function splitModPath(path:String):Null<{dir:String, relative:String}>
   {
@@ -142,7 +143,7 @@ class ModFileSystem extends #if sys polymod.fs.SysFileSystem #else polymod.fs.Me
     return layout.children(slash < 0 ? '' : rest.substr(slash + 1));
   }
 
-  final easyLayouts:Map<String, EasyLayout> = [];
+  final easyLayouts:SafeMap<EasyLayout> = new SafeMap<EasyLayout>();
 
   static final NO_EASY_CONTENT:EasyLayout = new EasyLayout('', [], null);
 

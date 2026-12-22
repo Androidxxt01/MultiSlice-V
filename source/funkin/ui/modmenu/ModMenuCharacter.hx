@@ -615,7 +615,7 @@ class ModMenuCharacter extends FunkinSprite
 
   function hasModdedAssets(modId:String):Bool
   {
-    var assetPath:String = Paths.json('ui/mods/characters/$currentCharacterId/Animation').toString();
+    var assetPath:String = Paths.json('ui/mods/characters/$currentCharacterId/Animation', false).toString();
     return PolymodAssets.existsInMod(assetPath, modId);
   }
 
@@ -688,7 +688,7 @@ class ModMenuCharacter extends FunkinSprite
     var modId:String = currentModId;
     if (modId == 'basegame') modId = '';
 
-    var assetPath = Paths.json('ui/mods/characters/$currentCharacterId');
+    var assetPath = Paths.json('ui/mods/characters/$currentCharacterId', false);
     var modExists:Bool = modId != '' && PolymodAssets.existsInMod(assetPath.toString(), modId);
     var tryBase:Bool = !modExists;
 

@@ -262,7 +262,7 @@ class PolymodHandler
 
   static function runUpdateCheck():Void
   {
-    if (flixel.FlxG.game == null || flixel.FlxG.state == null)
+    if (flixel.FlxG.game == null || flixel.FlxG.state == null || funkin.ui.transition.preload.hotreload.ModReloader.isReloading)
     {
       haxe.Timer.delay(runUpdateCheck, 5000);
       return;
@@ -601,6 +601,7 @@ class PolymodHandler
   static function buildFileSystem():PolymodFileSystem
   {
     polymod.Polymod.onError = PolymodErrorHandler.onPolymodError;
+    polymod.mods.ModProblems.onProblem = PolymodErrorHandler.onModProblem;
     return new ModFileSystem({
       modRoot: MOD_FOLDER,
       autoScan: true

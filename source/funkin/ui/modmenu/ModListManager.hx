@@ -10,7 +10,6 @@ import funkin.modding.PolymodHandler;
 import funkin.save.Save;
 import funkin.ui.modmenu.ModMenuState.ModMenuSelection;
 import funkin.ui.transition.preload.hotreload.ModReloader;
-import funkin.util.system.WindowUtil;
 import polymod.Polymod.ModDependencies;
 import polymod.Polymod.ModMetadata;
 
@@ -58,6 +57,10 @@ class ModListManager
    * The mods that are inside the mod folder currently.
    */
   var itemsInFolder:Array<String> = [];
+
+  #if sys
+  var folderState:Null<polymod.mods.ModFolderState> = null;
+  #end
 
   /**
    * The disabled mods that the list already held before syncing started.
@@ -112,6 +115,8 @@ class ModListManager
    */
   public function getEnabledModIds():Array<String>
   {
+    completeAllTransitions();
+
     var modIds:Array<String> = [];
 
     for (item in enabledList.modItems)
@@ -189,17 +194,42 @@ class ModListManager
     var dependencies:ModDependencies = mod.dependencies;
     for (dependencyId => version in dependencies)
     {
-      // hollyyy nest.
-      if (
-        !toEnable.contains(dependencyId)
-        && !enabledList.modItems.exists((item) -> item.getModId() == dependencyId && version.isSatisfiedBy(item.getModVersion()))
-      )
-      {
-        toEnable.push(dependencyId);
-      }
+      if (dependencyId == mod.id || toEnable.contains(dependencyId) || isEnabled(dependencyId, version)) continue;
+      toEnable.push(dependencyId);
     }
 
     return toEnable;
+  }
+
+  function isEnabled(modId:String, version:thx.semver.VersionRule):Bool
+  {
+    var matches = (item:ModMenuItem) -> item.getModId() == modId && (version == null || version.isSatisfiedBy(item.getModVersion()));
+    if (enabledList.modItems.exists(matches)) return true;
+    for (record in pending)
+      if (record.dest == enabledList && matches(record.item)) return true;
+    return false;
+  }
+
+  function getEnabledDependents(mod:Null<ModMetadata>):Array<ModMenuItem>
+  {
+    if (mod == null) return [];
+    return enabledList.modItems.filter((item) -> item.mod != null && item.mod.id != mod.id && item.mod.dependencies != null && item.mod.dependencies.exists(mod.id));
+  }
+
+  function getUnavailableDependencies(mod:ModMetadata, ?seen:Array<String>):Array<String>
+  {
+    seen ??= [];
+    seen.push(mod.id);
+    var result:Array<String> = [];
+    for (id in getMissingDependencies(mod))
+    {
+      if (seen.contains(id)) continue;
+      var item = disabledList.modItems.find((it) -> it.getModId() == id);
+      if (item == null || item.mod == null || !PolymodHandler.isModCompatible(item.mod)) result.push(id);
+      else
+        for (other in getUnavailableDependencies(item.mod, seen)) if (!result.contains(other)) result.push(other);
+    }
+    return result;
   }
 
   /**
@@ -270,11 +300,8 @@ class ModListManager
     seen.push(id);
 
     var total:Int = 1; // this item
-    for (depTitle in getEnabledDependencies(item.mod))
-    {
-      var depItem = enabledList.modItems.find((it) -> it.getModTitle() == depTitle);
-      if (depItem != null) total += countDisableBatch(depItem, seen);
-    }
+    for (depItem in getEnabledDependents(item.mod))
+      total += countDisableBatch(depItem, seen);
     return total;
   }
 
@@ -358,13 +385,18 @@ class ModListManager
   }
 
   /**
-   * Check if the mod folder had any changes
+   * Check if the mod folder had any changes: mods that were added, removed or replaced.
+   * @param everything Check every mod now, instead of a few of them each time.
    * @return Bool Whether it had changes or not
    */
-  public function hasFolderChanged():Bool
+  public function hasFolderChanged(everything:Bool = false):Bool
   {
-    var newItems:Array<String> = PolymodHandler.readModDirectory();
-    return newItems.length != itemsInFolder.length;
+    #if sys
+    if (folderState == null) return true;
+    return everything ? folderState.changed() : folderState.poll(#if mobile 4 #else 24 #end);
+    #else
+    return PolymodHandler.readModDirectory().length != itemsInFolder.length;
+    #end
   }
 
   /**
@@ -373,8 +405,18 @@ class ModListManager
   public function syncWithDisk():
     {newDisabled:Array<ModMenuItem>, newEnabled:Array<ModMenuItem>}
   {
+    completeAllTransitions();
+
+    #if sys
+    if (folderState == null) folderState = new polymod.mods.ModFolderState(PolymodHandler.MOD_FOLDER);
+    else
+      folderState.capture();
+    #end
     PolymodHandler.getDisabledModsIncludingIncompatible(true);
     itemsInFolder = PolymodHandler.readModDirectory();
+
+    replaceUpdatedItems(disabledList);
+    replaceUpdatedItems(enabledList);
 
     carriedDisabledMods = disabledList.modItems.map((item) -> item.mod);
     carriedEnabledMods = enabledList.modItems.map((item) -> item.mod).filter((m) -> m != null && m.id != ModMenuState.BASE_GAME_MOD_ID);
@@ -389,6 +431,31 @@ class ModListManager
       newDisabled: newDisabled,
       newEnabled: newEnabled
     };
+  }
+
+  function replaceUpdatedItems(list:ModMenuItemList):Void
+  {
+    var installed:Array<ModMetadata> = PolymodHandler.getAllModsIncludingIncompatible();
+    for (item in list.modItems.copy())
+    {
+      if (item.mod == null || item.locked) continue;
+      var current:Null<ModMetadata> = installed.find((mod) -> mod.id == item.mod.id);
+      if (current == null || current == item.mod || !isUpdated(item.mod, current)) continue;
+
+      var index:Int = list.modItems.indexOf(item);
+      list.removeMod(item);
+      var updated:ModMenuItem = new ModMenuItem(current);
+      if (!PolymodHandler.isModCompatible(current)) updated.setIncompatible();
+      list.addMod(updated, index);
+    }
+  }
+
+  static function isUpdated(before:ModMetadata, after:ModMetadata):Bool
+  {
+    if (before.title != after.title || before.description != after.description || Std.string(before.modVersion) != Std.string(after.modVersion)) return true;
+    if (Std.string(before.apiVersion) != Std.string(after.apiVersion)) return true;
+    if (before.icon == null || after.icon == null) return before.icon != after.icon;
+    return before.icon.length != after.icon.length || before.icon.compare(after.icon) != 0;
   }
 
   /**
@@ -507,12 +574,14 @@ class ModListManager
    * @param forcedInsertIndex If not -1, will insert that mod into the index at the list. Optional.
    * @param batchFutureCount The amount of mods (if there is any) the enabled list will hold, used for dependencies.
    * @param shouldUpdateSelection Whether to update the menu's selection after enabling it.
+   * @param chain The mods that are already being enabled, so mods that need each other don't go around forever.
    * @return Bool Whether or not it was successfully enabled.
    */
   public function enable(item:Null<ModMenuItem>,
     ?forcedInsertIndex:Int = -1,
     ?batchFutureCount:Int = -1,
-    shouldUpdateSelection:Bool = true):Bool
+    shouldUpdateSelection:Bool = true,
+    ?chain:Array<String>):Bool
   {
     if (item == null) return false;
     if (!disabledList.modItems.contains(item)) return false;
@@ -526,9 +595,25 @@ class ModListManager
       return false;
     }
 
+    if (chain == null)
+    {
+      var unavailable:Array<String> = getUnavailableDependencies(item.mod);
+      if (unavailable.length > 0)
+      {
+        FunkinSound.playSoundOnce(Paths.sound('ui/quick-panel/sounds/menu-deny'), {
+          volume: 0.7
+        });
+        item.flashBackground();
+        funkin.util.logging.AntiCrash.notify('${item.getModTitle()} needs a mod that is not installed, or that has another version: ${unavailable.join(', ')}');
+        return false;
+      }
+      chain = [];
+    }
+    chain.push(item.getModId());
+
     item.selected = false;
 
-    var dependenciesToEnable:Array<String> = getMissingDependencies(item.mod);
+    var dependenciesToEnable:Array<String> = getMissingDependencies(item.mod).filter((id) -> !chain.contains(id));
     trace(' MOD MENU '.bold().bg_orange() + ' Dependencies to enable for ${item.getModTitle()}: ${dependenciesToEnable}');
 
     // If there's no specified count, just look for it
@@ -540,25 +625,11 @@ class ModListManager
     var insertIndex:Int = forcedInsertIndex;
     if (insertIndex == -1) insertIndex = findEnableInsertIndex(item);
 
-    var nextInsertIndex = insertIndex;
     // Check if the dependencies are there or not, if not, YELL AT THEM! KILL THEM! ALL OF THEM!
     for (dependencyId in dependenciesToEnable)
     {
       var dependencyItem = disabledList.modItems.find((it) -> it.getModId() == dependencyId);
-      if (dependencyItem != null)
-      {
-        enable(dependencyItem, nextInsertIndex, batchFutureCount, false);
-        nextInsertIndex++;
-      }
-      else
-      {
-        WindowUtil.showError(
-          'Missing dependency',
-          'Could not find dependency mod with ID "${dependencyId}". Please make sure all required mods are installed.'
-        );
-
-        return false;
-      }
+      if (dependencyItem != null) enable(dependencyItem, insertIndex, batchFutureCount, false, chain);
     }
 
     var oldIndex:Int = flyBetweenLists(item, disabledList, enabledList, insertIndex, batchFutureCount);
@@ -587,12 +658,17 @@ class ModListManager
    * @param item The mod you want to disable.
    * @param batchFutureCount The amount of mods (if there is any) the disabled list will hold, used for dependencies.
    * @param shouldUpdateSelection Whether to update the menu's selection after disabling it.
+   * @param chain The mods that are already being disabled, so mods that need each other don't go around forever.
    */
   public function disable(item:Null<ModMenuItem>,
     ?batchFutureCount:Int = -1,
-    shouldUpdateSelection:Bool = true):Void
+    shouldUpdateSelection:Bool = true,
+    ?chain:Array<String>):Void
   {
     if (item == null) return;
+    chain ??= [];
+    if (chain.contains(item.getModId())) return;
+    chain.push(item.getModId());
 
     if (!enabledList.modItems.contains(item)) return;
     if (enabledList.isPinnedItem(item) || item.locked) return;
@@ -606,16 +682,11 @@ class ModListManager
     }
 
     // Disable any mods that depend on this mod as well.
-    var brokenDependencies = getEnabledDependencies(item.mod);
-    trace(' MOD MENU '.bold().bg_orange() + ' Broken dependencies for ${item.getModTitle()}: ${brokenDependencies}');
-    for (dependencyTitle in brokenDependencies)
+    for (dependent in getEnabledDependents(item.mod))
     {
-      var dependencyItem = enabledList.modItems.find((it) -> it.getModTitle() == dependencyTitle);
-      if (dependencyItem != null)
-      {
-        trace(' MOD MENU '.bold().bg_orange() + ' Disabling ${dependencyItem.getModTitle()} since it depends on ${item.getModTitle()}');
-        disable(dependencyItem, batchFutureCount, shouldUpdateSelection); // share denominator
-      }
+      if (chain.contains(dependent.getModId())) continue;
+      trace(' MOD MENU '.bold().bg_orange() + ' Disabling ${dependent.getModTitle()} since it depends on ${item.getModTitle()}');
+      disable(dependent, batchFutureCount, shouldUpdateSelection, chain);
     }
 
     // Always insert at the top of the disabled list; order there doesn't matter.
@@ -843,7 +914,7 @@ class ModListManager
   public function completeAllTransitions():Void
   {
     if (pending.length == 0) return;
-    for (record in pending) record.item.finishFlight();
+    for (record in pending.copy()) record.item.finishFlight();
   }
 
   /**

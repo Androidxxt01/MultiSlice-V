@@ -245,46 +245,44 @@ class ModMenuInstallPopup extends FunkinSpriteGroup
    */
   public function setIcon(bytes:openfl.utils.ByteArray):Void
   {
+    if (bytes == null || bytes.length == 0) return;
     modIconDecoder?.destroy();
+    modIconDecoder = null;
 
-    var onIconLoaded = () ->
-    {
-      modIcon.setGraphicSize(ICON_SIZE, ICON_SIZE);
-      modIcon.localScale.x = modIcon.scale.x;
-      modIcon.localScale.y = modIcon.scale.y;
-      modIcon.updateHitbox();
-      modIcon.localX = PADDING;
-      modIcon.localY = PADDING;
-    };
-
-    if (lime.graphics.Image.__isGIF(bytes))
-    {
-      modIconDecoder = new FunkinAnimationDecoder(bytes, GIF);
-
-      modIcon.loadGraphic(modIconDecoder.bitmapData);
-      onIconLoaded();
-    }
-    else if (lime.graphics.Image.__isWebP(bytes))
-    {
-      modIconDecoder = new FunkinAnimationDecoder(bytes, WEBP);
-
-      modIcon.loadGraphic(modIconDecoder.bitmapData);
-      onIconLoaded();
-    }
-    else
+    try
     {
       #if sys
-      modIcon.loadGraphic(openfl.display.BitmapData.fromBytes(bytes, true));
-      onIconLoaded();
+      showIcon(decodeIcon(bytes));
       #else
-      openfl.display.BitmapData.loadFromBytes(bytes).onComplete((bitmap) ->
-      {
-        modIcon.loadGraphic(bitmap);
-        onIconLoaded();
-      });
+      if (lime.graphics.Image.__isGIF(bytes) || lime.graphics.Image.__isWebP(bytes)) showIcon(decodeIcon(bytes));
+      else
+        openfl.display.BitmapData.loadFromBytes(bytes).onComplete((bitmap) -> showIcon(bitmap));
       #end
     }
+    catch (e:Dynamic)
+    {
+      lime.utils.Log.warn('Could not use the preview image: $e');
+    }
+  }
 
+  function decodeIcon(bytes:openfl.utils.ByteArray):Null<openfl.display.BitmapData>
+  {
+    final isGif:Bool = lime.graphics.Image.__isGIF(bytes);
+    if (!isGif && !lime.graphics.Image.__isWebP(bytes)) return openfl.display.BitmapData.fromBytes(bytes, true);
+
+    modIconDecoder = new FunkinAnimationDecoder(bytes, isGif ? GIF : WEBP);
+    return modIconDecoder.bitmapData;
+  }
+
+  function showIcon(bitmap:Null<openfl.display.BitmapData>):Void
+  {
+    if (bitmap == null || !funkin.assets.cache.FunkinAssetCache.instance.validateBitmapData(bitmap))
+    {
+      lime.utils.Log.warn('The preview image is not a picture or is damaged.');
+      return;
+    }
+
+    modIcon.loadGraphic(bitmap);
     modIcon.antialiasing = true;
     fitIcon();
   }

@@ -17,6 +17,8 @@ class FunkinAnimationDecoder
 {
   static var localThreadPool:ThreadPool;
 
+  static inline final MAX_FRAME_BYTES:Int = #if mobile 16 #else 64 #end * 1024 * 1024;
+
   var frameTimer:Float = 0.0;
   var currentFrameIndex:Int = 0;
   var decoder:AnimationDecoder;
@@ -156,9 +158,15 @@ class FunkinAnimationDecoder
 
     if (instance != null && instance.decoder != null)
     {
+      var used:Int = 0;
       while (instance.decoder != null && instance.decoder.getStatus() == OK)
       {
         final frame:AnimationDecoderFrame = instance.decoder.getFrame();
+        if (frame != null && frame.buffer != null)
+        {
+          used += frame.buffer.width * frame.buffer.height * 4;
+          if (used > MAX_FRAME_BYTES) break;
+        }
 
         if (frame != null && instance.decoder != null)
         {

@@ -1,5 +1,7 @@
 package funkin.assets.paths;
 
+import polymod.util.ThreadSafety.SafeMap;
+
 using StringTools;
 
 /**
@@ -31,7 +33,9 @@ class AssetVariants
   static final DATA_EXTENSIONS:Array<String> = ['xml', 'txt', 'json'];
 
   static var cachedTags:Null<Array<String>> = null;
-  static var picks:Map<String, String> = [];
+  static final picks:SafeMap<String> = new SafeMap<String>();
+
+  static var usedTags:Null<Map<String, Bool>> = null;
 
   /**
    * The tags tried right now, best first.
@@ -96,8 +100,10 @@ class AssetVariants
 
     var result:String = fileName;
     final lowerExt:String = ext.toLowerCase();
+    final used:Null<Map<String, Bool>> = usedTags;
     for (tag in tags())
     {
+      if (used != null && !used.exists(tag.toLowerCase())) continue;
       final candidate:String = '$fileName.$tag';
       if (!fileExists(candidate, ext, library)) continue;
       if (!companionsMatch(fileName, candidate, lowerExt, library)) continue;
@@ -106,6 +112,27 @@ class AssetVariants
     }
     picks.set(key, result);
     return result;
+  }
+
+  public static function remember(ids:Array<String>):Void
+  {
+    final found:Map<String, Bool> = [];
+    for (id in ids)
+    {
+      final end:Int = id.lastIndexOf('.');
+      if (end <= 0) continue;
+      final start:Int = id.lastIndexOf('.', end - 1);
+      if (start <= 0 || id.indexOf('/', start) >= 0) continue;
+      found.set(id.substring(start + 1, end).toLowerCase(), true);
+    }
+    usedTags = found;
+    picks.clear();
+  }
+
+  public static function forget():Void
+  {
+    usedTags = null;
+    picks.clear();
   }
 
   /**
