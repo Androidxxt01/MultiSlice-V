@@ -138,7 +138,9 @@ class EditorUI
   public static function labeled(text:String, component:haxe.ui.core.Component, labelWidth:Float = 120):HBox
   {
     final result:HBox = row();
-    result.addComponent(label(text, labelWidth));
+    final name:Label = label(text, labelWidth);
+    name.verticalAlign = 'center';
+    result.addComponent(name);
     result.addComponent(component);
     return result;
   }

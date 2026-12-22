@@ -34,6 +34,16 @@ MultiSlice runs Psych Engine Lua scripts and adds the functions below.
 | `jsonDecode(text)` | Lua table, or `nil` if the text is not valid JSON |
 | `getClipboard()` / `setClipboard(text)` | Reads or writes the clipboard |
 
+## Compiled scripts
+
+| Function | Result |
+| --- | --- |
+| `compiledClassExists(name)` | Whether a loaded compiled (cppia) script provides the class |
+| `callCompiled(name, function, {args})` | Calls a static function of that class and returns its result |
+| `getCompiledField(name, field)` / `setCompiledField(name, field, value)` | Reads or writes a static field |
+
+See [CPPIA.md](CPPIA.md) for how to make them.
+
 ## Device
 
 | Function | Result |

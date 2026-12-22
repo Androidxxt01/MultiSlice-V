@@ -89,7 +89,7 @@
 			{
 				"name": "flixel",
 				"link": "https://github.com/MultiSliceCrew/flixel",
-				"branch": "9832eb05b111ae47a0df426633f13fcafb2f95e9"
+				"branch": "47e99801cbc61924dea704ad49ac21bdddda0180"
 			},
 			{
 				"name": "flixel-addons",
@@ -160,17 +160,17 @@
 			{
 				"name": "haxeui-core",
 				"link": "https://github.com/MultiSliceCrew/haxeui-core",
-				"branch": "386d7a6942a00abebec3709a0d6224d0ff1d799d"
+				"branch": "b5fa75e6894f2925d646e75c48d9ef4924041562"
 			},
 			{
 				"name": "haxeui-flixel",
 				"link": "https://github.com/MultiSliceCrew/haxeui-flixel",
-				"branch": "62dfe1ec1a0f2d55eb8467b613b63d9c30026c57"
+				"branch": "ef8ff8e57fbaa7f949912dfad41347a8da6e2a1a"
 			},
 			{
 				"name": "hxcpp",
 				"link": "https://github.com/MultiSliceCrew/hxcpp",
-				"branch": "1520679091354f56d323237304491d2fa1a1448e"
+				"branch": "5116eea2dc1bb095446fca653298b30666f73d47"
 			},
 			{
 				"name": "hxcpp-debug-server",
@@ -181,7 +181,7 @@
 			{
 				"name": "hxdiscord_rpc",
 				"link": "https://github.com/MultiSliceCrew/hxdiscord_rpc",
-				"branch": "1d94000d6db303a16fe1920d779b43995a07d979"
+				"branch": "6483f0e2f2762e668e783e05a0e7f42d8386edef"
 			},
 			{
 				"name": "hxjsonast",
@@ -234,7 +234,7 @@
 			{
 				"name": "lime",
 				"link": "https://github.com/MultiSliceCrew/lime",
-				"branch": "088579c0b5e13c3278f76012a8703f5306da7081"
+				"branch": "2af1cc37e1b6d694297a5f225c3070105312c1e0"
 			},
 			{
 				"name": "multiscript",
@@ -259,7 +259,7 @@
 			{
 				"name": "miniaudio",
 				"link": "https://github.com/MultiSliceCrew/miniaudio",
-				"branch": "ce3a95318f08cb3c8caff4bfff34925c18f2ff4c"
+				"branch": "c9ec35ba8f18dff7085b02178a03b75f4afb3645"
 			},
 			{
 				"name": "moonchart",
@@ -279,12 +279,12 @@
 			{
 				"name": "openfl",
 				"link": "https://github.com/MultiSliceCrew/openfl",
-				"branch": "f6271ef08b355388b33b475e157e723a6dfc9705"
+				"branch": "dd8e504fd210877acb45d291e2ef2373f62e56b7"
 			},
 			{
 				"name": "polymod",
 				"link": "https://github.com/MultiSliceCrew/polymod",
-				"branch": "16583e1a2751e0aee14c6955fefbba4d80f6615c"
+				"branch": "c90d4f253dc73e1f382c7c8212dc66308b1dd612"
 			},
 			{
 				"name": "thx.core",

@@ -39,6 +39,55 @@ class CppiaScripts
     #end
   }
 
+  public static function listImplementing(interfacePath:String):Array<String>
+  {
+    #if (hxcpp && POLYMOD_CPPIA)
+    return polymod.hscript._internal.PolymodCppiaClassReference.listCppiaClassesImplementing(interfacePath);
+    #else
+    return [];
+    #end
+  }
+
+  public static function modules():Array<polymod.hscript._internal.PolymodCppiaClassReference.CppiaModuleInfo>
+  {
+    #if (hxcpp && POLYMOD_CPPIA)
+    return polymod.hscript._internal.PolymodCppiaClassReference.listModules();
+    #else
+    return [];
+    #end
+  }
+
+  public static function supported():Bool
+  {
+    #if (hxcpp && POLYMOD_CPPIA)
+    return true;
+    #else
+    return false;
+    #end
+  }
+
+  public static function describe():String
+  {
+    if (!supported()) return 'This build can not load compiled scripts';
+    final loaded = modules();
+    if (loaded.length == 0) return 'No compiled scripts are loaded';
+    final lines:Array<String> = [];
+    for (module in loaded)
+    {
+      lines.push('${module.path}: ${polymod.mods.ModAssets.formatBytes(module.bytes)}, script version ${module.version}, loaded in ${Math.round(module.loadTime * 10) / 10} ms');
+      lines.push('  classes: ${module.classes.join(', ')}');
+      if (module.dependencies.length > 0) lines.push('  uses: ${module.dependencies.join(', ')}');
+    }
+    return lines.join('\n');
+  }
+
+  public static function hasFunction(clsName:String, funcName:String):Bool
+  {
+    final cls:Null<Class<Dynamic>> = resolve(clsName);
+    if (cls == null || !Type.getClassFields(cls).contains(funcName)) return false;
+    return Reflect.isFunction(Reflect.field(cls, funcName));
+  }
+
   /**
    * The class itself, for a type check or to hand to something that wants one.
    */

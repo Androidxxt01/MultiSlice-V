@@ -130,6 +130,7 @@ class DevConsole
     DC.registerCommand(args -> driveCommand(args), 'drive', 'gd',
       'Google Drive: status, client <id> [secret], signin, signout, backup, restore, mods [list|backup|restore]');
     #end
+    DC.registerCommand(args -> DC.logInfo(funkin.modding.core.CppiaScripts.describe()), 'cppia', 'cpp', 'Lists the compiled (cppia) scripts that are loaded and their classes');
     DC.registerCommand(args -> DC.logInfo(openfl.display.RenderStats.report()), 'render', 'gpu', 'Shows draw calls, render time and GPU memory');
     DC.registerCommand(args ->
     {

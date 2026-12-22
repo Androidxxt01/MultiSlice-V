@@ -7,6 +7,7 @@ import flixel.FlxCamera;
 import flixel.FlxSprite;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
+import funkin.modding.core.CppiaScripts;
 import funkin.play.PlayState;
 import funkin.modding.lua.LuaScript.LuaCallback;
 
@@ -46,6 +47,7 @@ class MultiSliceLuaFunctions
     registerMath(script);
     registerStrings(script);
     registerData(script);
+    registerCompiled(script);
     registerDevice(script);
     registerAudioEffects(script, manager);
     registerModData(script);
@@ -393,6 +395,18 @@ class MultiSliceLuaFunctions
       final fill:String = args[2] == null || Std.string(args[2]) == '' ? ' ' : Std.string(args[2]);
       return args[3] == true ? StringTools.rpad(text, fill, length) : StringTools.lpad(text, fill, length);
     });
+  }
+
+  static function registerCompiled(script:LuaScript):Void
+  {
+    script.addCallback('compiledClassExists', args -> CppiaScripts.exists(Std.string(args[0])));
+    script.addCallback('callCompiled', function(args:Array<Dynamic>):Dynamic
+    {
+      final values:Dynamic = args[2];
+      return CppiaScripts.call(Std.string(args[0]), Std.string(args[1]), Std.isOfType(values, Array) ? values : (values == null ? [] : [values]));
+    });
+    script.addCallback('getCompiledField', args -> CppiaScripts.getField(Std.string(args[0]), Std.string(args[1])));
+    script.addCallback('setCompiledField', args -> CppiaScripts.setField(Std.string(args[0]), Std.string(args[1]), args[2]));
   }
 
   static function registerData(script:LuaScript):Void

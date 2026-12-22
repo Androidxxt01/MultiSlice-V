@@ -1,6 +1,7 @@
 package funkin.ui.haxeui;
 
 #if FEATURE_HAXEUI
+import funkin.ui.haxeui.components.editors.code.CodeArea;
 import funkin.util.mobile.DeviceSupport;
 import haxe.ui.Toolkit;
 import haxe.ui.backend.flixel.MouseHelper;
@@ -312,7 +313,9 @@ class HaxeUITouch
       else
       {
         final area:TextArea = cast input;
-        area.text = (area.text ?? '') + clip;
+        if (Std.isOfType(area.parentComponent, CodeArea)) (cast area.parentComponent : CodeArea).insertText(clip);
+        else
+          area.text = (area.text ?? '') + clip;
       }
       DeviceSupport.haptic(LONG_PRESS);
       DeviceSupport.toast('Pasted');

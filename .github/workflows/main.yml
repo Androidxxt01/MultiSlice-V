@@ -212,6 +212,13 @@ jobs:
           if-no-files-found: error
           compression-level: 0
 
+      - name: Upload cppia SDK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MultiSlice-cppia-SDK-Linux
+          path: sdk/linux/release
+          if-no-files-found: ignore
+
       - name: Publish pre-release
         if: github.event_name != 'pull_request'
         uses: ./.github/actions/publish-prerelease
@@ -441,6 +448,17 @@ jobs:
           path: export/release/android/bin/app/build/outputs/apk/**/*.apk
           if-no-files-found: error
           compression-level: 0
+
+      - name: Make cppia SDK
+        continue-on-error: true
+        run: bash scripts/cppia/sdk/build_cppia_sdk.sh --target android --config release . sdk/android/release
+
+      - name: Upload cppia SDK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MultiSlice-cppia-SDK-Android
+          path: sdk/android/release
+          if-no-files-found: ignore
 
       - name: Package pre-release
         if: github.event_name != 'pull_request'

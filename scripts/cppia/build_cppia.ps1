@@ -1,5 +1,5 @@
 # Compiles a mod's scripted classes to a single .cppia the game can load.
-# Usage: ./build_cppia.ps1 [--sdk <sdk-dir>] [--target <platform>] [--config <debug|release>] <game-root> <script-dir> <output.cppia> [Class ...]
+# Usage: ./build_cppia.ps1 [--sdk <sdk-dir>] [--target <platform>] [--with <other-script-dir>] [--config <debug|release>] <game-root> <script-dir> <output.cppia> [Class ...]
 
 # Always built with -debug. That is what keeps haxe emitting the text cppia container rather than the
 # binary one, and the game refuses the binary form because its bytecode cannot be walked to check it
@@ -21,6 +21,7 @@ $Sdk = $null
 $Target = 'windows'
 $Config = 'release'
 $KeepResources = $false
+$With = @()
 $positional = @()
 for ($i = 0; $i -lt $Arguments.Count; $i++) {
 	if ($Arguments[$i] -in @('--keep-resources', '-keep-resources', '-KeepResources')) {
@@ -29,6 +30,11 @@ for ($i = 0; $i -lt $Arguments.Count; $i++) {
 	elseif ($Arguments[$i] -in @('--sdk', '-sdk', '-Sdk')) {
 		if ($i + 1 -ge $Arguments.Count) { Write-Error "--sdk needs a directory after it." }
 		$Sdk = $Arguments[$i + 1]
+		$i++
+	}
+	elseif ($Arguments[$i] -in @('--with', '-with', '-With')) {
+		if ($i + 1 -ge $Arguments.Count) { Write-Error "--with needs a script directory after it." }
+		$With += $Arguments[$i + 1]
 		$i++
 	}
 	elseif ($Arguments[$i] -in @('--target', '-target', '-Target')) {
@@ -71,6 +77,7 @@ if (-not (Test-Path $ScriptDir -PathType Container)) {
 }
 
 $generated = Join-Path ([System.IO.Path]::GetTempPath()) ("cppia-" + [System.Guid]::NewGuid().ToString('N') + ".hxml")
+$external = Join-Path ([System.IO.Path]::GetTempPath()) ("cppia-" + [System.Guid]::NewGuid().ToString('N') + ".info")
 
 try {
 	if ($Sdk) {
@@ -116,6 +123,23 @@ try {
 		Write-Error "No .hx files found under $ScriptDir"
 	}
 
+	if ($With.Count -gt 0) {
+		$known = @(Get-Content $hostClasses)
+		foreach ($dir in $With) {
+			$full = (Resolve-Path $dir).Path.TrimEnd('\', '/')
+			$kept = @($kept) + "-cp $full"
+			foreach ($file in (Get-ChildItem -Path $full -Recurse -Filter '*.hx' | Where-Object { $_.Name -ne 'import.hx' })) {
+				$folder = $file.DirectoryName.Substring($full.Length).TrimStart('\', '/') -replace '[\\/]', '.'
+				$pack = if ($folder) { "$folder." } else { '' }
+				foreach ($line in (Get-Content $file.FullName)) {
+					if ($line -match '^\s*(@\S+ )*(final |private |extern |abstract )*(class|interface|enum) (\w+)') { $known += "$($Matches[3]) $pack$($Matches[4])" }
+				}
+			}
+		}
+		[System.IO.File]::WriteAllLines($external, $known, (New-Object System.Text.UTF8Encoding($false)))
+		$hostClasses = $external
+	}
+
 	$kept += "-cp $((Resolve-Path $ScriptDir).Path.TrimEnd('\', '/'))"
 
 	$kept += "cpp.cppia.HostClasses"
@@ -131,6 +155,8 @@ try {
 
 	# can only be CPPIA
 	$kept += "-debug"
+
+	$kept += "-w -WAll"
 
 	if (-not [System.IO.Path]::IsPathRooted($Output)) {
 		$Output = Join-Path (Get-Location).Path $Output
@@ -162,4 +188,5 @@ try {
 }
 finally {
 	Remove-Item $generated -ErrorAction SilentlyContinue
+	Remove-Item $external -ErrorAction SilentlyContinue
 }

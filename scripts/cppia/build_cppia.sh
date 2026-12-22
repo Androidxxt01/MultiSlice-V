@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Compiles a mod's scripted classes to a single .cppia the game can load.
-# Usage: ./build_cppia.sh [--sdk <sdk-dir>] [--target <platform>] <game-root> <script-dir> <output.cppia> [Class ...]
+# Usage: ./build_cppia.sh [--sdk <sdk-dir>] [--target <platform>] [--with <other-script-dir>] <game-root> <script-dir> <output.cppia> [Class ...]
 
 # Always built with -debug. That is what keeps haxe emitting the text cppia container rather than the
 # binary one, and the game refuses the binary form because its bytecode cannot be walked to check it
@@ -19,11 +19,14 @@ SDK=""
 TARGET="windows"
 CONFIG="release"
 KEEP_RESOURCES=0
+WITH=()
 while [ "$#" -gt 0 ]; do
 	if [ "$1" = "--keep-resources" ]; then
 		KEEP_RESOURCES=1; shift
 	elif [ "$1" = "--sdk" ]; then
 		SDK="$2"; shift 2
+	elif [ "$1" = "--with" ]; then
+		WITH+=("$2"); shift 2
 	elif [ "$1" = "--target" ]; then
 		TARGET="$2"; shift 2
 	elif [ "$1" = "--config" ]; then
@@ -69,7 +72,8 @@ towin() {
 }
 
 GENERATED="$(mktemp "${TMPDIR:-/tmp}/cppia-XXXXXX.hxml")"
-trap 'rm -f "$GENERATED"' EXIT
+EXTERNAL="$(mktemp "${TMPDIR:-/tmp}/cppia-XXXXXX.info")"
+trap 'rm -f "$GENERATED" "$EXTERNAL"' EXIT
 
 if [ -n "$SDK" ]; then
 	SDK_ABS="$(cd "$SDK" && pwd)" || exit 1
@@ -114,7 +118,29 @@ if [ "${#CLASSES[@]}" -eq 0 ]; then
 	exit 1
 fi
 
+if [ "${#WITH[@]}" -gt 0 ]; then
+	cat "$HOST_CLASSES" > "$EXTERNAL"
+	for dir in "${WITH[@]}"; do
+		if [ ! -d "$dir" ]; then
+			echo "No such script directory: $dir" >&2
+			exit 1
+		fi
+		full="$(cd "$dir" && pwd)"
+		while IFS= read -r f; do
+			rel="${f#"$full"/}"
+			pack="$(dirname "$rel" | tr '/' '.')."
+			if [ "$pack" = ".." ]; then pack=""; fi
+			grep -hoE '^[[:space:]]*(@[^ ]+ )*(final |private |extern |abstract )*(class|interface|enum) [A-Za-z0-9_]+' "$f" \
+				| sed -E "s/^.*(class|interface|enum) ([A-Za-z0-9_]+)$/\1 $pack\2/" >> "$EXTERNAL" || true
+		done < <(find "$full" -type f -name '*.hx' ! -name 'import.hx' | sort)
+	done
+	HOST_CLASSES="$(towin "$EXTERNAL")"
+fi
+
 {
+	if [ "${#WITH[@]}" -gt 0 ]; then
+		for dir in "${WITH[@]}"; do echo "-cp $(towin "$(cd "$dir" && pwd)")"; done
+	fi
 	echo "-cp $(towin "$SCRIPT_DIR")"
 
 	echo "cpp.cppia.HostClasses"
@@ -136,6 +162,8 @@ fi
 
 	# can only be CPPIA
 	echo "-debug"
+
+	echo "-w -WAll"
 
 	echo "-D dll_import=$HOST_CLASSES"
 	echo "--cppia $(towin "$OUTPUT")"
