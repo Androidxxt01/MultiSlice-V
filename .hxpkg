@@ -89,7 +89,7 @@
 			{
 				"name": "flixel",
 				"link": "https://github.com/MultiSliceCrew/flixel",
-				"branch": "41a412d6ef561d60142d4c2b25d2e8f7e77d8b48"
+				"branch": "8ee4d5759d26497f3f6d7160a147eeca4456708f"
 			},
 			{
 				"name": "flixel-addons",
@@ -170,7 +170,7 @@
 			{
 				"name": "hxcpp",
 				"link": "https://github.com/MultiSliceCrew/hxcpp",
-				"branch": "02408b4ee6a5734b4dd33700f4dd8a4aa593876c"
+				"branch": "e8966d31274bb115d8ff51d22164f308af0b7639"
 			},
 			{
 				"name": "hxcpp-debug-server",
@@ -234,7 +234,7 @@
 			{
 				"name": "lime",
 				"link": "https://github.com/MultiSliceCrew/lime",
-				"branch": "0be0c006ea6ffc30e05704c1987de6786a4232de"
+				"branch": "91fe7007f732491260da70dd2ef5d821d29f922a"
 			},
 			{
 				"name": "multiscript",
@@ -279,7 +279,7 @@
 			{
 				"name": "openfl",
 				"link": "https://github.com/MultiSliceCrew/openfl",
-				"branch": "72c1326d0691c85f11be01a330212ca047f57293"
+				"branch": "fac52e62872a99a400cc1b4c7ec80a03a1aaafcd"
 			},
 			{
 				"name": "polymod",

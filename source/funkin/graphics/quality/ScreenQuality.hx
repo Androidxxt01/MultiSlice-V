@@ -1,0 +1,48 @@
+package funkin.graphics.quality;
+
+import flixel.text.FlxText;
+import openfl.display.RenderQuality;
+
+/**
+ * Applies the options that change how the finished picture looks: sharpening, smooth edges and sharp text.
+ */
+@:nullSafety
+class ScreenQuality
+{
+  /**
+   * Texts are drawn at most this many times bigger. Above it the difference is hard to see and the memory grows fast.
+   */
+  public static inline final MAX_TEXT_RESOLUTION:Float = 2;
+
+  static var initialized:Bool = false;
+
+  public static function init():Void
+  {
+    if (initialized) return;
+    initialized = true;
+    FlxG.signals.gameResized.add((_, _) -> applyText());
+    apply();
+  }
+
+  public static function apply():Void
+  {
+    RenderQuality.mipmaps = Preferences.sharpDownscaling;
+    RenderQuality.sharpness = Preferences.sharpening / 100;
+    RenderQuality.antialiasing = Preferences.smoothEdges;
+    applyText();
+  }
+
+  /**
+   * Draws new texts with the pixels they really take on the screen. Texts already on screen change when they are drawn again.
+   */
+  public static function applyText():Void
+  {
+    var resolution:Float = 1;
+    if (Preferences.sharpText && !Preferences.lowQuality && !GraphicsQuality.emergency && FlxG.scaleMode != null)
+    {
+      final scale:Float = Math.min(FlxG.scaleMode.scale.x, FlxG.scaleMode.scale.y);
+      if (Math.isFinite(scale) && scale > 1.1) resolution = Math.min(scale, MAX_TEXT_RESOLUTION);
+    }
+    FlxText.defaultDrawResolution = resolution;
+  }
+}

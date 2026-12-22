@@ -124,7 +124,7 @@ class InitState extends FlxState
       funkin.util.logging.GpuRecovery.init();
       funkin.graphics.quality.GraphicsQuality.autoApplyOnce();
       funkin.graphics.quality.DynamicResolution.init();
-      openfl.display.RenderQuality.mipmaps = Preferences.sharpDownscaling;
+      funkin.graphics.quality.ScreenQuality.init();
 
       #if FEATURE_HAXEUI
       funkin.ui.haxeui.HaxeUITouch.init();

@@ -45,8 +45,6 @@ class DeviceSupport
 
   static var loadingDepth:Int = 0;
 
-  static var hintSession:Bool = false;
-
   public static final onThermalChange:FlxTypedSignal<Int->Void> = new FlxTypedSignal<Int->Void>();
 
   public static var thermalStatus(get, never):Int;
@@ -301,42 +299,21 @@ class DeviceSupport
     #end
   }
 
+  /**
+   * Lets the system follow the time each frame takes, so it raises the processor speed as soon as a song gets heavy.
+   */
   public static function startGameplayHint(targetFps:Float):Void
   {
     #if android
-    try
-    {
-      if (!Performance.hintSupported) return;
-      if (!hintSession) hintSession = Performance.startHintSession(targetFps);
-      else
-        Performance.setHintTarget(targetFps);
-    }
-    catch (e:Dynamic) {}
-    #end
-  }
-
-  public static function reportFrame(seconds:Float):Void
-  {
-    #if android
-    if (!hintSession) return;
-    try
-    {
-      Performance.reportWork(seconds);
-    }
-    catch (e:Dynamic) {}
+    if (!lime.system.PerformanceHint.supported) return;
+    lime.system.PerformanceHint.start(targetFps > 0 ? targetFps : lime.system.MobilePerformance.refreshRate);
     #end
   }
 
   public static function stopGameplayHint():Void
   {
     #if android
-    if (!hintSession) return;
-    hintSession = false;
-    try
-    {
-      Performance.closeHintSession();
-    }
-    catch (e:Dynamic) {}
+    lime.system.PerformanceHint.stop();
     #end
   }
 

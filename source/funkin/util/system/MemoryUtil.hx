@@ -184,12 +184,16 @@ class MemoryUtil
    * Perform major garbage collection repeatedly until less than 16kb of memory is freed in one operation.
    * Should only be called from the main thread.
    *
+   * Memory freed by native code, like the pixels of uploaded images, is then given back to the system,
+   * so the game is less likely to be closed in the background.
+   *
    * NOTE: This is DIFFERENT from actual compaction,
    */
   public static function compact():Void
   {
     #if cpp
     cpp.vm.Gc.compact();
+    hxcpp.Memory.trim();
     #else
     throw 'Not implemented!';
     #end

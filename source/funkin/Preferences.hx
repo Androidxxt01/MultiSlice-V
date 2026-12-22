@@ -1272,6 +1272,63 @@ class Preferences
   }
 
   /**
+   * How much the finished picture is sharpened, from 0 to 100.
+   */
+  public static var sharpening(get, set):Int;
+
+  static function get_sharpening():Int
+  {
+    return Save?.instance?.options?.sharpening ?? 0;
+  }
+
+  static function set_sharpening(value:Int):Int
+  {
+    var save:Save = Save.instance;
+    save.options.sharpening = value;
+    Save.system.flush();
+    funkin.graphics.quality.ScreenQuality.apply();
+    return value;
+  }
+
+  /**
+   * Smooths jagged edges on the finished picture.
+   */
+  public static var smoothEdges(get, set):Bool;
+
+  static function get_smoothEdges():Bool
+  {
+    return Save?.instance?.options?.smoothEdges ?? false;
+  }
+
+  static function set_smoothEdges(value:Bool):Bool
+  {
+    var save:Save = Save.instance;
+    save.options.smoothEdges = value;
+    Save.system.flush();
+    funkin.graphics.quality.ScreenQuality.apply();
+    return value;
+  }
+
+  /**
+   * Draws texts with as many pixels as they take on the screen, so they stay sharp on screens bigger than the game.
+   */
+  public static var sharpText(get, set):Bool;
+
+  static function get_sharpText():Bool
+  {
+    return Save?.instance?.options?.sharpText ?? true;
+  }
+
+  static function set_sharpText(value:Bool):Bool
+  {
+    var save:Save = Save.instance;
+    save.options.sharpText = value;
+    Save.system.flush();
+    funkin.graphics.quality.ScreenQuality.apply();
+    return value;
+  }
+
+  /**
    * The quality preset picked by the automatic detection, or `null` if it never ran.
    */
   public static var detectedQuality(get, set):Null<String>;
@@ -1334,6 +1391,7 @@ class Preferences
     save.options.lowQuality = value;
     Save.system.flush();
     funkin.assets.paths.AssetVariants.refresh();
+    funkin.graphics.quality.ScreenQuality.applyText();
     return value;
   }
 

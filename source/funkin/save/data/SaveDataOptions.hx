@@ -154,6 +154,24 @@ typedef SaveDataOptions =
   var ?sharpDownscaling:Bool;
 
   /**
+   * How much the finished picture is sharpened, from 0 to 100.
+   * @default `0`
+   */
+  var ?sharpening:Int;
+
+  /**
+   * Smooths jagged edges on the finished picture.
+   * @default `false`
+   */
+  var ?smoothEdges:Bool;
+
+  /**
+   * Draws texts with as many pixels as they take on the screen.
+   * @default `true`
+   */
+  var ?sharpText:Bool;
+
+  /**
    * Video quality preset: `auto`, `low`, `balanced`, `high` or `ultra`.
    */
   var ?videoQuality:String;

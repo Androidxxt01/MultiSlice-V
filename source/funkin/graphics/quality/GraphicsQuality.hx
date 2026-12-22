@@ -112,6 +112,7 @@ class GraphicsQuality implements ConsoleClass
     emergency = value;
     if (value) DynamicResolution.dropToMinimum();
     else DynamicResolution.enabled = Preferences.dynamicResolution;
+    ScreenQuality.applyText();
   }
 
   static function lower(preset:QualityPreset):QualityPreset

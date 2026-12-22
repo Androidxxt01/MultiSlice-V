@@ -226,6 +226,18 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
       {
         Preferences.sharpDownscaling = value;
       }, Preferences.sharpDownscaling);
+    createPrefItemCheckbox('Sharp Text', 'Draws texts at the resolution of your screen, so letters are not blurry on big screens.', function(value:Bool):Void
+    {
+      Preferences.sharpText = value;
+    }, Preferences.sharpText);
+    createPrefItemPercentage('Sharpening', 'Makes the whole picture crisper. 0% turns it off. Costs a little performance.', function(value:Int):Void
+    {
+      Preferences.sharpening = value;
+    }, Preferences.sharpening);
+    createPrefItemCheckbox('Smooth Edges', 'Smooths jagged edges on the whole picture. Costs a little performance.', function(value:Bool):Void
+    {
+      Preferences.smoothEdges = value;
+    }, Preferences.smoothEdges);
     #if lime_bgfx
     if (Preferences.getAvailableRenderers().length > 2)
     {
