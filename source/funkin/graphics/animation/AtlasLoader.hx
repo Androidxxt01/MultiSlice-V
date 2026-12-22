@@ -6,6 +6,7 @@ import flixel.graphics.frames.FlxAtlasFrames;
 import flixel.graphics.frames.FlxAtlasParser;
 import flixel.graphics.frames.FlxFramesCollection;
 import flixel.math.FlxPoint;
+import flixel.system.FlxAssets.FlxGraphicAsset;
 import openfl.display.BitmapData;
 
 using StringTools;
@@ -124,7 +125,12 @@ class AtlasLoader
     if (kind == LIBGDX ? FlxAtlasParser.libGdxPages(text).length < 2 : text.indexOf('"textures"') == -1) return null;
 
     final folder:String = key.substr(0, key.lastIndexOf('/') + 1);
-    final getPage:String->Null<FlxGraphic> = image -> loadGraphic(folder + haxe.io.Path.withoutExtension(image));
+    final getPage:String->FlxGraphicAsset = image ->
+    {
+      final page:Null<FlxGraphic> = loadGraphic(folder + haxe.io.Path.withoutExtension(image));
+      if (page == null) throw 'The atlas page $image is missing';
+      return page;
+    };
     try
     {
       return kind == LIBGDX ? FlxAtlasFrames.fromLibGdxPages(text, getPage) : FlxAtlasFrames.fromTexturePackerPages(text, getPage, true);
