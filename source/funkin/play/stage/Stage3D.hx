@@ -63,7 +63,7 @@ typedef Stage3DSprite =
 {
   var prop:flixel.FlxSprite;
   var hideSource:Bool;
-  var sprite:foxlite.flixel.FoxFlxSprite;
+  var sprite:foxlite.sprite.FoxSprite;
   var depth:Float;
   var rotation:Array<Float>;
   var parallax:Float;
@@ -288,7 +288,7 @@ class Stage3D
     for (prop in source)
     {
       order++;
-      if (prop == null || !prop.visible || (!canRender(prop) && !needsCapture(prop)) || hasPerspectiveSprite(prop)) continue;
+      if (prop == null || !prop.visible || !canRender(prop) || hasPerspectiveSprite(prop)) continue;
       if (Std.isOfType(prop, foxlite.FoxScene)) continue;
       final parallax:Float = Math.max(MIN_PARALLAX, Math.min(1.5, prop.scrollFactor.x));
       final depth:Float = cameraDistance(DEFAULT_FOV, FlxG.height) * (1 / parallax - 1) - order * 0.25;
@@ -298,13 +298,21 @@ class Stage3D
   }
 
   #if FEATURE_FOXLITE
+  static function createSprite(target:flixel.FlxSprite):foxlite.sprite.FoxSprite
+  {
+    final sprite:foxlite.sprite.FoxSprite = new foxlite.sprite.FoxSprite(target, NONE, 1 / PIXELS_PER_UNIT);
+    sprite.updateTarget = false;
+    sprite.ignoreVisible = true;
+    sprite.lit = true;
+    sprite.scattering = 0;
+    return sprite;
+  }
+
   function addDioramaSprite(prop:flixel.FlxSprite, depth:Float, parallax:Float):Void
   {
     final capture:Null<flixel.addons.display.FlxCaptureSprite> = createCapture(prop);
     final render:flixel.FlxSprite = capture ?? prop;
-    final sprite:foxlite.flixel.FoxFlxSprite = new foxlite.flixel.FoxFlxSprite(render, null, 1 / PIXELS_PER_UNIT);
-    sprite.flipX = capture == null && prop.flipX;
-    sprite.flipY = capture == null && prop.flipY;
+    final sprite:foxlite.sprite.FoxSprite = createSprite(render);
     final entry:Stage3DSprite = {
       prop: render,
       hideSource: true,
@@ -511,15 +519,9 @@ class Stage3D
     addPerspectiveSprite(prop, data.rotation3D ?? [0, 0, 0], data.depth ?? 0, data.zIndex, true);
   }
 
-  /**
-   * Whether a sprite can be shown in 3D. Texture atlas characters and sprites without a frame stay 2D, since the 3D copy would be empty or show the whole sheet.
-   */
-  /**
-   * Texture atlas animations have no single frame, so they are copied into a bitmap every frame to be shown in 3D.
-   */
   public static function needsCapture(prop:flixel.FlxSprite):Bool
   {
-    return prop != null && Std.isOfType(prop, animate.FlxAnimate) && cast(prop, animate.FlxAnimate).isAnimate;
+    return canRender(prop) && prop.shader != null;
   }
 
   static function createCapture(prop:flixel.FlxSprite):Null<flixel.addons.display.FlxCaptureSprite>
@@ -543,9 +545,9 @@ class Stage3D
 
   public static function canRender(prop:flixel.FlxSprite):Bool
   {
-    if (prop == null || prop.pixels == null || prop.frame == null || prop.frame.frame == null) return false;
-    if (Std.isOfType(prop, animate.FlxAnimate) && cast(prop, animate.FlxAnimate).isAnimate) return false;
-    return true;
+    if (prop == null) return false;
+    if (Std.isOfType(prop, animate.FlxAnimate) && cast(prop, animate.FlxAnimate).isAnimate) return true;
+    return prop.pixels != null && prop.frame != null && prop.frame.frame != null;
   }
 
   public function describe():String
@@ -553,11 +555,11 @@ class Stage3D
     final lines:Array<String> = ['Diorama: ${dioramaActive ? "on" : "off"}, ${sprites.length} sprites, ${characterModels.length} character models'];
     final skipped:Array<String> = [];
     if (collectSprites != null) for (prop in collectSprites())
-      if (prop != null && prop.visible && !canRender(prop) && !needsCapture(prop) && !Std.isOfType(prop, foxlite.FoxScene)) skipped.push(prop.toString());
+      if (prop != null && prop.visible && !canRender(prop) && !Std.isOfType(prop, foxlite.FoxScene)) skipped.push(prop.toString());
     var captured:Int = 0;
     for (entry in sprites)
       if (entry.capture != null) captured++;
-    if (captured > 0) lines.push('Atlas sprites copied into 3D: $captured');
+    if (captured > 0) lines.push('Sprites with shaders copied into 3D: $captured');
     if (skipped.length > 0) lines.push('Kept in 2D: ${skipped.length}');
     for (zIndex => layer in layers)
     {
@@ -570,12 +572,10 @@ class Stage3D
 
   public function addPerspectiveSprite(prop:flixel.FlxSprite, rotation:Array<Float>, depth:Float, zIndex:Int, hideSource:Bool):Void
   {
-    if (!canRender(prop) && !needsCapture(prop)) return;
+    if (!canRender(prop)) return;
     final capture:Null<flixel.addons.display.FlxCaptureSprite> = createCapture(prop);
     final render:flixel.FlxSprite = capture ?? prop;
-    final sprite:foxlite.flixel.FoxFlxSprite = new foxlite.flixel.FoxFlxSprite(render, null, 1 / PIXELS_PER_UNIT);
-    sprite.flipX = capture == null && prop.flipX;
-    sprite.flipY = capture == null && prop.flipY;
+    final sprite:foxlite.sprite.FoxSprite = createSprite(render);
     final entry:Stage3DSprite = {
       prop: render,
       hideSource: hideSource,
@@ -639,10 +639,9 @@ class Stage3D
     if (entry.diorama)
     {
       entry.sprite.visible = entry.wasVisible && source.alive && source.exists;
-      entry.sprite.flipX = entry.capture == null && prop.flipX;
     }
     entry.sprite.setPosition(centerX / PIXELS_PER_UNIT, -centerY / PIXELS_PER_UNIT, -entry.depth / PIXELS_PER_UNIT);
-    entry.sprite.setAngle(entry.rotation[0] ?? 0, entry.rotation[1] ?? 0, (entry.rotation[2] ?? 0) - (entry.capture == null ? prop.angle : 0));
+    entry.sprite.setAngle(entry.rotation[0] ?? 0, entry.rotation[1] ?? 0, entry.rotation[2] ?? 0);
   }
 
   function syncLayer(layer:Stage3DLayer):Void

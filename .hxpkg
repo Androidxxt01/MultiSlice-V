@@ -89,7 +89,7 @@
 			{
 				"name": "flixel",
 				"link": "https://github.com/MultiSliceCrew/flixel",
-				"branch": "8ee4d5759d26497f3f6d7160a147eeca4456708f"
+				"branch": "9832eb05b111ae47a0df426633f13fcafb2f95e9"
 			},
 			{
 				"name": "flixel-addons",
@@ -99,7 +99,7 @@
 			{
 				"name": "flixel-animate",
 				"link": "https://github.com/MultiSliceCrew/flixel-animate",
-				"branch": "b87aa1b1ff241e5e74e4f8acdaf5547586ac3fe0"
+				"branch": "dc615d8f67a77e88d1a058faffd83a41d6029284"
 			},
 			{
 				"name": "flixel-retrotools",
@@ -109,7 +109,7 @@
 			{
 				"name": "foxlite",
 				"link": "https://github.com/MultiSliceCrew/foxlite",
-				"branch": "10ed87c73eb98bd51d12d672f93fb20c0f39c213"
+				"branch": "c388c42dad114b5eed34dea18f66260d991f6bd7"
 			},
 			{
 				"name": "google-drive",
@@ -234,7 +234,7 @@
 			{
 				"name": "lime",
 				"link": "https://github.com/MultiSliceCrew/lime",
-				"branch": "91fe7007f732491260da70dd2ef5d821d29f922a"
+				"branch": "e7f59a75626bbf54252d4f2d0a3c24466eb73537"
 			},
 			{
 				"name": "multiscript",
@@ -279,7 +279,7 @@
 			{
 				"name": "openfl",
 				"link": "https://github.com/MultiSliceCrew/openfl",
-				"branch": "fac52e62872a99a400cc1b4c7ec80a03a1aaafcd"
+				"branch": "aab21c94e3d128bb0d3c91488c8eab2d7e900312"
 			},
 			{
 				"name": "polymod",

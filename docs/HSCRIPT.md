@@ -40,7 +40,7 @@ class MyStage extends Module
 | Debugging | `profile(true)` starts the script profiler, `profileReport()` lists the slowest script functions |
 | Shared data | `setVar(name, value)`, `getVar(name, fallback)`, `print(value)` |
 
-`sprite()` and `animated()` load any atlas format: Sparrow, Starling, TexturePacker XML or JSON, Aseprite, Sprite Sheet Packer, libGDX, Adobe Animate and plain images. Ease names are the `FlxEase` names, like `quadOut` or `elasticInOut`.
+`sprite()` and `animated()` load any atlas format: Sparrow, Starling, TexturePacker XML or JSON, Aseprite, Sprite Sheet Packer, libGDX and Spine, Cocos2d (`.plist`), Adobe Animate and plain images. libGDX and TexturePacker JSON atlases can have several images. Ease names are the `FlxEase` names, like `quadOut` or `elasticInOut`.
 
 ## Modules
 

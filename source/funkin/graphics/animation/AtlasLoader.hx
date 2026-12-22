@@ -3,6 +3,7 @@ package funkin.graphics.animation;
 import animate.FlxAnimateFrames.FilterQuality;
 import flixel.graphics.FlxGraphic;
 import flixel.graphics.frames.FlxAtlasFrames;
+import flixel.graphics.frames.FlxAtlasParser;
 import flixel.graphics.frames.FlxFramesCollection;
 import flixel.math.FlxPoint;
 import openfl.display.BitmapData;
@@ -17,6 +18,7 @@ enum abstract AtlasFormat(String) from String to String
   var ASEPRITE = 'aseprite';
   var PACKER = 'packer';
   var LIBGDX = 'libgdx';
+  var COCOS2D = 'cocos2d';
   var ANIMATE = 'animateatlas';
   var IMAGE = 'image';
   var NONE = 'none';
@@ -36,18 +38,35 @@ class AtlasQuality
 @:nullSafety
 class AtlasLoader
 {
+  static final DESCRIPTIONS:Array<String> = ['xml', 'json', 'atlas', 'plist', 'txt'];
+
   public static function detect(key:String):AtlasFormat
   {
     if (funkin.Paths.exists('$key/Animation.json')) return ANIMATE;
 
-    final xml:Null<String> = funkin.Paths.getText('$key.xml');
-    if (xml != null) return xml.indexOf('<sprite ') != -1 && xml.indexOf('<SubTexture') == -1 ? TEXTURE_PACKER_XML : SPARROW;
-
-    final json:Null<String> = funkin.Paths.getText('$key.json');
-    if (json != null && json.indexOf('"frames"') != -1) return json.indexOf('"aseprite"') != -1 ? ASEPRITE : TEXTURE_PACKER_JSON;
-
-    if (funkin.Paths.exists('$key.atlas')) return LIBGDX;
-    if (funkin.Paths.exists('$key.txt')) return PACKER;
+    for (extension in DESCRIPTIONS)
+    {
+      final text:Null<String> = funkin.Paths.getText('$key.$extension');
+      if (text == null) continue;
+      switch (FlxAtlasParser.detect(text))
+      {
+        case FlxAtlasTextFormat.SPARROW:
+          return SPARROW;
+        case FlxAtlasTextFormat.TEXTURE_PACKER_XML:
+          return TEXTURE_PACKER_XML;
+        case FlxAtlasTextFormat.TEXTURE_PACKER_JSON:
+          return TEXTURE_PACKER_JSON;
+        case FlxAtlasTextFormat.ASEPRITE:
+          return ASEPRITE;
+        case FlxAtlasTextFormat.LIBGDX:
+          return LIBGDX;
+        case FlxAtlasTextFormat.COCOS2D:
+          return COCOS2D;
+        case FlxAtlasTextFormat.SPRITE_SHEET_PACKER:
+          return PACKER;
+        case FlxAtlasTextFormat.UNKNOWN:
+      }
+    }
     if (funkin.Paths.imageExists(key)) return IMAGE;
     return NONE;
   }
@@ -56,6 +75,9 @@ class AtlasLoader
   {
     final kind:AtlasFormat = format ?? detect(key);
     if (kind == NONE || kind == ANIMATE) return null;
+
+    final pages:Null<FlxFramesCollection> = loadPages(key, kind);
+    if (pages != null) return applyInset(pages);
 
     final graphic:Null<FlxGraphic> = loadGraphic(key);
     if (graphic == null) return null;
@@ -75,6 +97,8 @@ class AtlasLoader
           FlxAtlasFrames.fromAseprite(graphic, clean(funkin.Paths.getText('$key.json')));
         case LIBGDX:
           FlxAtlasFrames.fromLibGdx(graphic, clean(funkin.Paths.getText('$key.atlas')));
+        case COCOS2D:
+          FlxAtlasFrames.fromCocos2d(graphic, clean(funkin.Paths.getText('$key.plist')));
         case PACKER:
           FlxAtlasFrames.fromSpriteSheetPacker(graphic, clean(funkin.Paths.getText('$key.txt')));
         case IMAGE:
@@ -90,6 +114,25 @@ class AtlasLoader
 
     if (frames == null) return null;
     return applyInset(frames);
+  }
+
+  static function loadPages(key:String, kind:AtlasFormat):Null<FlxFramesCollection>
+  {
+    if (kind != LIBGDX && kind != TEXTURE_PACKER_JSON) return null;
+
+    final text:String = clean(funkin.Paths.getText(kind == LIBGDX ? '$key.atlas' : '$key.json'));
+    if (kind == LIBGDX ? FlxAtlasParser.libGdxPages(text).length < 2 : text.indexOf('"textures"') == -1) return null;
+
+    final folder:String = key.substr(0, key.lastIndexOf('/') + 1);
+    final getPage:String->Null<FlxGraphic> = image -> loadGraphic(folder + haxe.io.Path.withoutExtension(image));
+    try
+    {
+      return kind == LIBGDX ? FlxAtlasFrames.fromLibGdxPages(text, getPage) : FlxAtlasFrames.fromTexturePackerPages(text, getPage, true);
+    }
+    catch (e:Dynamic)
+    {
+      return null;
+    }
   }
 
   public static function loadGraphic(key:String):Null<FlxGraphic>
