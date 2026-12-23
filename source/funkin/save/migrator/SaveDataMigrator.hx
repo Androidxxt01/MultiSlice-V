@@ -78,9 +78,13 @@ class SaveDataMigrator
     final controls = data?.options?.controls;
     if (controls == null) return;
 
-    final p1 = controls.p1;
-    final p2 = controls.p2;
-    if (p1 == null || p2 == null) return;
+    final p2:Null<PlayerControlData> = controls.p2;
+    if (p2 == null) return;
+
+    // An explicit `p1: null` overwrites the default entry during deepCombine, so rebuild it here.
+    final currentP1:Null<PlayerControlData> = controls.p1;
+    final p1:PlayerControlData = currentP1 != null ? currentP1 : {keyboard: {}, gamepad: {}};
+    if (currentP1 == null) controls.p1 = p1;
 
     if (!hasControlFields(p1.keyboard) && hasControlFields(p2.keyboard)) p1.keyboard = p2.keyboard;
     if (!hasControlFields(p1.gamepad) && hasControlFields(p2.gamepad)) p1.gamepad = p2.gamepad;
@@ -89,7 +93,15 @@ class SaveDataMigrator
     if (p2Profiles == null) return;
 
     final p1Profiles = p1.gamepadProfiles;
-    if (p1Profiles == null)
+    if (p1Profiles != null)
+    {
+      for (guid in p2Profiles.keys())
+      {
+        final profile = p2Profiles.get(guid);
+        if (profile != null && !p1Profiles.exists(guid)) p1Profiles.set(guid, profile);
+      }
+    }
+    else
     {
       final copied:Map<String, SaveControlsData> = new Map<String, SaveControlsData>();
       for (guid in p2Profiles.keys())
@@ -98,14 +110,6 @@ class SaveDataMigrator
         if (profile != null) copied.set(guid, profile);
       }
       p1.gamepadProfiles = copied;
-    }
-    else
-    {
-      for (guid in p2Profiles.keys())
-      {
-        final profile = p2Profiles.get(guid);
-        if (profile != null && !p1Profiles.exists(guid)) p1Profiles.set(guid, profile);
-      }
     }
   }
 
