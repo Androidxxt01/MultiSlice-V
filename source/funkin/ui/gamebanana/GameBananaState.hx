@@ -1310,7 +1310,8 @@ class GameBananaState extends MusicBeatState
     previewArrowRight.updateHitbox();
     previewArrowRight.setPosition(PREVIEW_X + PREVIEW_WIDTH - previewArrowRight.width - 8, previewArrowLeft.y);
     detailGroup.add(previewArrowRight);
-    previewCounter = makeText(PREVIEW_X, PREVIEW_Y + PREVIEW_HEIGHT + 8, PREVIEW_WIDTH, 16, 0xFFDDDDDD, CENTER);
+    // Sit inside the preview's bottom edge; below it there is no gap before the description panel.
+    previewCounter = makeText(PREVIEW_X, PREVIEW_Y + PREVIEW_HEIGHT - 28, PREVIEW_WIDTH, 16, 0xFFDDDDDD, CENTER);
     detailGroup.add(previewCounter);
 
     final descriptionBack:FlxSprite = new FlxSprite(PREVIEW_X - 6, DESCRIPTION_Y - 6).makeGraphic(PREVIEW_WIDTH + 12, DESCRIPTION_HEIGHT + 12, 0xC0000000);
