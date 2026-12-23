@@ -206,8 +206,8 @@ class AdaptiveSprites
 
   static function neededDetail(view:Float):Float
   {
-    final small:Bool = mode == LOW || memoryLevel >= 2;
-    return view * (small && screenScale > 1 ? 1 : screenScale) * sharpness();
+    final memoryFirst:Bool = mode == LOW || memoryLevel >= 2;
+    return view * (memoryFirst && screenScale > 1 ? 1 : screenScale) * sharpness();
   }
 
   static function stepFor(view:Float):Float
