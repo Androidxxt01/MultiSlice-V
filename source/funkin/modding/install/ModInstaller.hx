@@ -552,10 +552,87 @@ class ModInstaller
 
   #if sys
   /**
+   * Diagnostic log for GameBanana downloads, in the same working-directory `logs` folder as
+   * `logs/input-dup.txt`. Only stage names, hosts, HTTP statuses, byte counts and the full
+   * error string from `haxe.Http` are written; URLs, query strings, headers and tokens are
+   * not. `haxe.Http` exposes no per-check certificate verification flags, only that string.
+   */
+  static inline final DOWNLOAD_LOG_FILE:String = 'logs/download.txt';
+
+  static final downloadLogMutex:sys.thread.Mutex = new sys.thread.Mutex();
+
+  static function appendDownloadLog(line:String):Void
+  {
+    try
+    {
+      downloadLogMutex.acquire();
+      try
+      {
+        FileUtil.appendStringToPath(DOWNLOAD_LOG_FILE, '[${Date.now().toString()}] [DownloadDiag] ${line}\n');
+      }
+      catch (_:Dynamic) {}
+      downloadLogMutex.release();
+    }
+    catch (_:Dynamic) {}
+  }
+
+  static function logDownload(stage:String, details:String):Void
+  {
+    appendDownloadLog('stage=${stage} ${details}');
+  }
+
+  /**
+   * Keeps an error on one log line without dropping any of its text.
+   */
+  static function oneLine(value:String):String
+  {
+    return value.replace('\r', ' ').replace('\n', ' ');
+  }
+
+  /**
+   * Host only, so a logged redirect cannot carry a path, query string or token.
+   */
+  static function hostForLog(url:Null<String>):String
+  {
+    if (url == null) return 'invalid';
+
+    final schemeEnd:Int = url.indexOf('://');
+    if (schemeEnd == -1) return 'invalid';
+
+    var rest:String = url.substr(schemeEnd + 3);
+
+    for (terminator in ['/', '?', '#'])
+    {
+      final index:Int = rest.indexOf(terminator);
+      if (index != -1) rest = rest.substr(0, index);
+    }
+
+    final at:Int = rest.lastIndexOf('@');
+    if (at != -1) rest = rest.substr(at + 1);
+
+    final colon:Int = rest.indexOf(':');
+    if (colon != -1) rest = rest.substr(0, colon);
+
+    rest = rest.toLowerCase();
+
+    return rest == '' ? 'invalid' : rest;
+  }
+
+  static function logDownloadEnvironment():Void
+  {
+    final caFile:String = Sys.getEnv('HXCPP_SSL_CA_FILE') == null ? 'absent' : 'present';
+    final certFile:String = Sys.getEnv('SSL_CERT_FILE') == null ? 'absent' : 'present';
+
+    appendDownloadLog('env HXCPP_SSL_CA_FILE=${caFile} SSL_CERT_FILE=${certFile}');
+  }
+
+  /**
    * The body of the download thread. Follows redirects, transfers the archive, checks the hash.
    */
   static function runDownload(job:DownloadJob):Void
   {
+    logDownloadEnvironment();
+
     final probe:Null<DownloadProbe> = probeDownload(job.url);
 
     if (probe != null && probe.ranges && probe.size >= SEGMENT_MIN_SIZE)
@@ -573,7 +650,13 @@ class ModInstaller
 
     for (hop in 0...MAX_REDIRECTS)
     {
-      if (!isHostAllowed(current)) return null;
+      final host:String = hostForLog(current);
+
+      if (!isHostAllowed(current))
+      {
+        logDownload('HEAD', 'hop=${hop + 1} host=$host error=host not allowed');
+        return null;
+      }
 
       final http:DownloadHttp = new DownloadHttp(current);
       http.headOnly = true;
@@ -582,8 +665,13 @@ class ModInstaller
 
       var status:Int = 0;
       var failed:Bool = false;
+      var failureMessage:String = '';
       http.onStatus = value -> status = value;
-      http.onError = _ -> failed = true;
+      http.onError = message ->
+      {
+        failed = true;
+        failureMessage = message;
+      };
 
       try
       {
@@ -591,23 +679,40 @@ class ModInstaller
       }
       catch (e:Dynamic)
       {
+        logDownload('HEAD', 'hop=${hop + 1} host=$host status=$status error=${oneLine(Std.string(e))}');
         return null;
       }
 
-      if (failed) return null;
+      if (failed)
+      {
+        logDownload('HEAD', 'hop=${hop + 1} host=$host status=$status error=${oneLine(failureMessage)}');
+        return null;
+      }
 
       if (status >= 300 && status < 400)
       {
         final location:Null<String> = getResponseHeader(http, 'location');
-        if (location == null) return null;
-        current = location.startsWith('http') ? location : resolveRelative(current, location);
+        if (location == null)
+        {
+          logDownload('HEAD', 'hop=${hop + 1} host=$host status=$status error=redirect without Location');
+          return null;
+        }
+        final next:String = location.startsWith('http') ? location : resolveRelative(current, location);
+        logDownload('HEAD', 'hop=${hop + 1} host=$host status=$status redirect_host=${hostForLog(next)}');
+        current = next;
         continue;
       }
 
-      if (status < 200 || status >= 300) return null;
+      if (status < 200 || status >= 300)
+      {
+        logDownload('HEAD', 'hop=${hop + 1} host=$host status=$status error=unexpected HTTP status');
+        return null;
+      }
 
       final size:Null<Int> = Std.parseInt(getResponseHeader(http, 'content-length') ?? '');
       final ranges:Bool = (getResponseHeader(http, 'accept-ranges') ?? '').toLowerCase().indexOf('bytes') != -1;
+
+      logDownload('HEAD', 'hop=${hop + 1} host=$host status=$status size=${size ?? 0} ranges=$ranges');
 
       return {
         url: current,
@@ -616,6 +721,7 @@ class ModInstaller
       };
     }
 
+    logDownload('HEAD', 'error=redirect limit reached last_host=${hostForLog(current)}');
     return null;
   }
 
@@ -644,7 +750,9 @@ class ModInstaller
         }
         catch (e:Dynamic)
         {
-          error = Std.string(e);
+          final errorText:String = Std.string(e);
+          error = errorText;
+          logDownload('segment', 'range=${start}-${end} host=${hostForLog(probe.url)} error=${oneLine(errorText)}');
         }
         mutex.acquire();
         errors[i] = error;
@@ -704,7 +812,9 @@ class ModInstaller
     }
     catch (e:Dynamic)
     {
-      trace('Failed to join the download segments: ${e}');
+      final joinError:String = Std.string(e);
+      trace('Failed to join the download segments: ${joinError}');
+      logDownload('segment', 'error=${oneLine(joinError)}');
       for (path in paths) deleteTemp(path);
       deleteTemp(job.tempPath);
       return false;
@@ -714,6 +824,7 @@ class ModInstaller
     if (problem != null)
     {
       trace('Segmented download did not verify, retrying as a single stream: ${problem}');
+      logDownload('segment', 'error=${oneLine(problem)}');
       deleteTemp(job.tempPath);
       return false;
     }
@@ -724,6 +835,8 @@ class ModInstaller
 
   static function downloadSegment(job:DownloadJob, url:String, start:Int, end:Int, path:String):Null<String>
   {
+    final host:String = hostForLog(url);
+
     for (attempt in 0...SEGMENT_RETRIES)
     {
       if (activeDownload != job) return null;
@@ -751,13 +864,25 @@ class ModInstaller
 
       final written:Int = output.finish();
 
-      if (failure == null && status == 206 && written == end - start + 1) return null;
+      if (failure == null && status == 206 && written == end - start + 1)
+      {
+        logDownload('segment', 'range=${start}-${end} attempt=${attempt + 1} host=$host status=$status bytes=$written result=ok');
+        return null;
+      }
 
       job.advance(-written);
 
-      if (failure == null && status != 206) return 'The server ignored the byte range (HTTP ${status}).';
-      if (failure == null) failure = 'Segment came back with ${written} of ${end - start + 1} bytes.';
-      if (attempt == SEGMENT_RETRIES - 1) return failure;
+      if (failure == null && status != 206)
+      {
+        final reason:String = 'The server ignored the byte range (HTTP ${status}).';
+        logDownload('segment', 'range=${start}-${end} attempt=${attempt + 1} host=$host status=$status bytes=$written error=${oneLine(reason)}');
+        return reason;
+      }
+
+      final failureReason:String = failure ?? 'Segment came back with ${written} of ${end - start + 1} bytes.';
+      logDownload('segment', 'range=${start}-${end} attempt=${attempt + 1} host=$host status=$status bytes=$written error=${oneLine(failureReason)}');
+
+      if (attempt == SEGMENT_RETRIES - 1) return failureReason;
     }
 
     return 'Segment failed.';
@@ -769,8 +894,11 @@ class ModInstaller
 
     for (hop in 0...MAX_REDIRECTS)
     {
+      final host:String = hostForLog(current);
+
       if (!isHostAllowed(current))
       {
+        logDownload('single', 'hop=${hop + 1} host=$host error=host not allowed');
         job.fail('That download redirected somewhere we don\'t trust.');
         return;
       }
@@ -808,13 +936,16 @@ class ModInstaller
       {
         if (output != null) output.close2();
 
-        job.fail('The download failed. ${Std.string(e)}');
+        final reason:String = Std.string(e);
+        logDownload('single', 'hop=${hop + 1} host=$host status=$status error=${oneLine(reason)}');
+        job.fail('The download failed. ${reason}');
         return;
       }
 
       if (failure != null)
       {
         trace('Download error: ${failure}');
+        logDownload('single', 'hop=${hop + 1} host=$host status=$status error=${oneLine(failure)}');
         job.fail('The download failed. ${failure}');
         return;
       }
@@ -825,11 +956,15 @@ class ModInstaller
 
         if (location == null)
         {
+          logDownload('single', 'hop=${hop + 1} host=$host status=$status error=redirect without Location');
           job.fail('That download redirected without saying where to.');
           return;
         }
 
-        current = location.startsWith('http') ? location : resolveRelative(current, location);
+        final next:String = location.startsWith('http') ? location : resolveRelative(current, location);
+        logDownload('single', 'hop=${hop + 1} host=$host status=$status redirect_host=${hostForLog(next)}');
+
+        current = next;
 
         job.reset();
         continue;
@@ -837,12 +972,14 @@ class ModInstaller
 
       if (status < 200 || status >= 300)
       {
+        logDownload('single', 'hop=${hop + 1} host=$host status=$status error=unexpected HTTP status');
         job.fail('GameBanana refused the download (HTTP ${status}).');
         return;
       }
 
       if (written == 0)
       {
+        logDownload('single', 'hop=${hop + 1} host=$host status=$status bytes=0 error=empty response');
         job.fail('The download came back empty.');
         return;
       }
@@ -851,14 +988,17 @@ class ModInstaller
 
       if (problem != null)
       {
+        logDownload('single', 'hop=${hop + 1} host=$host status=$status bytes=$written error=${oneLine(problem)}');
         job.fail(problem);
         return;
       }
 
+      logDownload('single', 'hop=${hop + 1} host=$host status=$status bytes=$written result=ok');
       job.succeed(job.tempPath);
       return;
     }
 
+    logDownload('single', 'error=redirect limit reached last_host=${hostForLog(current)}');
     job.fail('That download redirected too many times.');
   }
 
