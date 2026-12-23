@@ -4,12 +4,15 @@ package funkin.ui.online;
 import flixel.FlxG;
 import flixel.FlxSprite;
 import flixel.FlxSubState;
+import flixel.input.gamepad.FlxGamepadInputID;
 import flixel.text.FlxText;
 import flixel.tweens.FlxEase;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
+import funkin.input.Controls.Control;
+import funkin.input.gamepad.GamepadSupport;
 import funkin.ui.text.AtlasText;
 import funkin.util.input.TouchUtil;
 import lime.ui.KeyCode;
@@ -44,6 +47,8 @@ class OnlineTextInput extends FlxSubState
   var box:FlxSprite;
 
   var blink:Float = 0;
+
+  var hintGamepad:Bool = false;
 
   var finished:Bool = false;
 
@@ -83,10 +88,11 @@ class OnlineTextInput extends FlxSubState
     field.scrollFactor.set();
     add(field);
 
-    hint = new FlxText(0, box.y + box.height + 18, FlxG.width, #if mobile 'Tap OK when you are done' #else 'ENTER to confirm, ESC to cancel, CTRL+V to paste' #end, 20);
+    hint = new FlxText(0, box.y + box.height + 18, FlxG.width, '', 20);
     hint.setFormat(Paths.font('ui/fonts/VCR OSD Mono'), 20, 0xFFCCCCCC, CENTER, OUTLINE, FlxColor.BLACK);
     hint.scrollFactor.set();
     add(hint);
+    refreshHint();
 
     okButton = new AtlasText(0, 520, 'OK', AtlasFont.BOLD);
     okButton.scrollFactor.set();
@@ -158,6 +164,15 @@ class OnlineTextInput extends FlxSubState
     }
   }
 
+  function refreshHint():Void
+  {
+    hintGamepad = GamepadSupport.usingGamepad;
+    if (hintGamepad)
+      hint.text = '${GamepadSupport.buttonName(Control.ACCEPT, 'A')} confirm, ${GamepadSupport.buttonName(Control.BACK, 'B')} cancel';
+    else
+      hint.text = #if mobile 'Tap OK when you are done' #else 'ENTER to confirm, ESC to cancel, CTRL+V to paste' #end;
+  }
+
   function redraw():Void
   {
     final shown:String = hidden ? [for (_ in 0...value.length) '*'].join('') : value;
@@ -171,7 +186,10 @@ class OnlineTextInput extends FlxSubState
     redraw();
 
     if (finished) return;
-    if (TouchUtil.pressAction(okButton, null, false)) finish(true);
+    if (GamepadSupport.usingGamepad != hintGamepad) refreshHint();
+    if (FlxG.gamepads.anyJustPressed(FlxGamepadInputID.A)) finish(true);
+    else if (FlxG.gamepads.anyJustPressed(FlxGamepadInputID.B)) finish(false);
+    else if (TouchUtil.pressAction(okButton, null, false)) finish(true);
     else if (TouchUtil.pressAction(cancelButton, null, false)) finish(false);
     else if (TouchUtil.pressAction(box, null, false)) FlxG.stage.window.textInputEnabled = true;
   }

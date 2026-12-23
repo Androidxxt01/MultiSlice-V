@@ -4,6 +4,9 @@ package funkin.ui.gamebanana;
 import flixel.FlxSprite;
 import flixel.effects.FlxBurst;
 import flixel.group.FlxSpriteGroup;
+import flixel.input.FlxInput.FlxInputState;
+import flixel.input.gamepad.FlxGamepad;
+import flixel.input.gamepad.FlxGamepadInputID;
 import flixel.math.FlxMath;
 import flixel.math.FlxRect;
 import flixel.system.FlxAssets.FlxGraphicAsset;
@@ -13,7 +16,10 @@ import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
 import funkin.assets.Paths;
 import funkin.audio.FunkinSound;
+import funkin.input.Controls.Action;
+import funkin.input.Controls.Control;
 import funkin.input.Cursor;
+import funkin.input.gamepad.GamepadSupport;
 import funkin.modding.install.ModInstallQueue;
 import funkin.modding.install.ModInstaller.OneClickRequest;
 import funkin.ui.text.AtlasText;
@@ -148,6 +154,8 @@ class GameBananaState extends MusicBeatState
   var statusText:FlxText;
 
   var hintText:FlxText;
+
+  var hintGamepad:Bool = false;
 
   var chips:Array<GameBananaChip> = [];
 
@@ -333,7 +341,12 @@ class GameBananaState extends MusicBeatState
     }
 
     #if FEATURE_TOUCH_CONTROLS
-    addBackButton(FlxG.width - 230, FlxG.height - 160, FlxColor.WHITE, goBack, 0.5);
+    addBackButton(230, 8, FlxColor.WHITE, goBack, 0.5);
+    if (backButton != null)
+    {
+      backButton.scale.set(0.35, 0.35);
+      backButton.updateHitbox();
+    }
     #end
 
     Cursor.show();
@@ -502,11 +515,61 @@ class GameBananaState extends MusicBeatState
 
   function updateHint():Void
   {
+    hintGamepad = GamepadSupport.usingGamepad;
+    if (hintGamepad)
+    {
+      final up:String = GamepadSupport.buttonName(Control.UI_UP, 'Up');
+      final down:String = GamepadSupport.buttonName(Control.UI_DOWN, 'Down');
+      final left:String = GamepadSupport.buttonName(Control.UI_LEFT, 'Left');
+      final right:String = GamepadSupport.buttonName(Control.UI_RIGHT, 'Right');
+      final accept:String = GamepadSupport.buttonName(Control.ACCEPT, 'A');
+      final back:String = GamepadSupport.buttonName(Control.BACK, 'B');
+      final prevTab:String = GamepadSupport.buttonName(Control.FREEPLAY_LEFT, 'LB');
+      final nextTab:String = GamepadSupport.buttonName(Control.FREEPLAY_RIGHT, 'RB');
+      final favorite:String = GamepadSupport.buttonName(Control.FREEPLAY_FAVORITE, 'Y');
+      final special:String = GamepadSupport.buttonName(Control.FREEPLAY_CHAR_SELECT, 'X');
+      final start:String = GamepadSupport.buttonName(Control.PAUSE, 'Start');
+      final select:String = GamepadSupport.buttonName(Control.RESET, 'Select');
+      final pad:Null<FlxGamepad> = GamepadSupport.current;
+      final lt:String = pad == null ? 'LT' : pad.buttonName(FlxGamepadInputID.LEFT_TRIGGER);
+      final rt:String = pad == null ? 'RT' : pad.buttonName(FlxGamepadInputID.RIGHT_TRIGGER);
+      final ls:String = pad == null ? 'LS' : pad.buttonName(FlxGamepadInputID.LEFT_STICK_CLICK);
+      final rs:String = pad == null ? 'RS' : pad.buttonName(FlxGamepadInputID.RIGHT_STICK_CLICK);
+      if (detailOpen)
+        hintText.text = '$up/$down choose  $accept confirm  $left/$right file  $prevTab/$nextTab pictures  $special gallery  R-stick scroll  $back back';
+      else if (tab == TAB_QUEUE)
+        hintText.text = '$up/$down choose  $accept retry/cancel  $special retry failed  $favorite clear  $start cancel all  $select remove  $prevTab/$nextTab tabs  $back back';
+      else
+      {
+        final browse:String = tab == TAB_BROWSE ? '  $special sort  $ls/$rs tag  $start search' : '';
+        hintText.text = '$up/$down/$left/$right select  $accept open  $prevTab/$nextTab tabs  $lt/$rt pages$browse  $favorite favorite  $select 18+  $back back';
+      }
+      return;
+    }
     #if mobile
     hintText.text = detailOpen ? 'Tap an option. Tap the picture sides to see more.' : (tab == TAB_QUEUE ? 'Tap a download to cancel or retry it.' : 'Tap a mod, tap it again to open it. Swipe to change pages, hold to favorite.');
     #else
     hintText.text = detailOpen ? 'UP/DOWN choose  ENTER confirm  LEFT/RIGHT file  Z/X pictures  G gallery  ESC back' : (tab == TAB_QUEUE ? 'UP/DOWN choose  ENTER cancel or retry  DELETE remove  Q/E tabs  ESC back' : 'ARROWS select  ENTER open  Q/E tabs  [ ] pages  / search  TAB sort  T tag  F favorite  ESC back');
     #end
+  }
+
+  function padAction(action:Action):Bool
+  {
+    return controls.check(action, FlxInputState.JUST_PRESSED, true);
+  }
+
+  function padTrigger(delta:Int):Bool
+  {
+    for (pad in GamepadSupport.connectedGamepads())
+      if (pad != null && (delta < 0 ? pad.justPressed.LEFT_TRIGGER : pad.justPressed.RIGHT_TRIGGER)) return true;
+    return false;
+  }
+
+  function padStickClick(right:Bool):Bool
+  {
+    for (pad in GamepadSupport.connectedGamepads())
+      if (pad != null && (right ? pad.justPressed.RIGHT_STICK_CLICK : pad.justPressed.LEFT_STICK_CLICK)) return true;
+    return false;
   }
 
   function updateQueueInfo():Void
@@ -739,7 +802,8 @@ class GameBananaState extends MusicBeatState
 
       group.alpha = 0;
       group.y = y + 20;
-      FlxTween.tween(group, {alpha: 1, y: y}, 0.25, {ease: FlxEase.quartOut, startDelay: index * 0.02});
+      FlxTween.tween(group, {alpha: 1}, 0.25, {ease: FlxEase.quartOut, startDelay: index * 0.02, owner: group});
+      FlxTween.tween(group, {y: y}, 0.25, {ease: FlxEase.quartOut, startDelay: index * 0.02, owner: group});
 
       if (mod.thumbnail != null)
       {
@@ -830,7 +894,7 @@ class GameBananaState extends MusicBeatState
       final card:GameBananaCard = cards[i];
       card.frame.visible = i == index;
       FlxTween.cancelTweensOf(card.group, ['y']);
-      FlxTween.tween(card.group, {y: card.y - (i == index ? 6 : 0)}, 0.12, {ease: FlxEase.quadOut});
+      FlxTween.tween(card.group, {y: card.y - (i == index ? 6 : 0)}, 0.12, {ease: FlxEase.quadOut, owner: card.group});
     }
     if (sound && changed)
     {
@@ -1913,6 +1977,8 @@ class GameBananaState extends MusicBeatState
     animateDownloads(elapsed);
     if (busy || subState != null) return;
 
+    if (GamepadSupport.usingGamepad != hintGamepad) updateHint();
+
     handlePointer(elapsed);
 
     #if FLX_MOUSE
@@ -1927,6 +1993,8 @@ class GameBananaState extends MusicBeatState
     {
       if (controls.UI_RIGHT_P) swipe(1);
       if (controls.UI_LEFT_P) swipe(-1);
+      if (padAction(Action.FREEPLAY_RIGHT)) swipe(1);
+      if (padAction(Action.FREEPLAY_LEFT)) swipe(-1);
       if (controls.ACCEPT_P && galleryItems[galleryIndex]?.url != null) funkin.util.system.WindowUtil.openURL(galleryItems[galleryIndex].url);
       else if (controls.BACK_P || controls.ACCEPT_P) closeGallery();
       return;
@@ -1947,12 +2015,15 @@ class GameBananaState extends MusicBeatState
       if (FlxG.keys.justPressed.Z) changePreview(-1);
       if (FlxG.keys.justPressed.X) changePreview(1);
       if (FlxG.keys.justPressed.G) openScreenshots();
-      if (FlxG.keys.justPressed.PAGEDOWN)
+      if (padAction(Action.FREEPLAY_LEFT)) changePreview(-1);
+      if (padAction(Action.FREEPLAY_RIGHT)) changePreview(1);
+      if (padAction(Action.FREEPLAY_CHAR_SELECT)) openScreenshots();
+      if (FlxG.keys.justPressed.PAGEDOWN || padAction(Action.FREEPLAY_JUMP_TO_BOTTOM))
       {
         descriptionScroll += DESCRIPTION_HEIGHT * 0.8;
         applyDescriptionScroll();
       }
-      if (FlxG.keys.justPressed.PAGEUP)
+      if (FlxG.keys.justPressed.PAGEUP || padAction(Action.FREEPLAY_JUMP_TO_TOP))
       {
         descriptionScroll -= DESCRIPTION_HEIGHT * 0.8;
         applyDescriptionScroll();
@@ -1961,8 +2032,8 @@ class GameBananaState extends MusicBeatState
       return;
     }
 
-    if (FlxG.keys.justPressed.Q) switchTab(tab - 1);
-    if (FlxG.keys.justPressed.E) switchTab(tab + 1);
+    if (FlxG.keys.justPressed.Q || padAction(Action.FREEPLAY_LEFT)) switchTab(tab - 1);
+    if (FlxG.keys.justPressed.E || padAction(Action.FREEPLAY_RIGHT)) switchTab(tab + 1);
 
     if (tab == TAB_QUEUE)
     {
@@ -1981,6 +2052,10 @@ class GameBananaState extends MusicBeatState
         }
         if (controls.ACCEPT_P) queueAction(false);
         if (FlxG.keys.justPressed.DELETE || FlxG.keys.justPressed.BACKSPACE) queueAction(true);
+        if (padAction(Action.RESET)) queueAction(true);
+        if (padAction(Action.FREEPLAY_FAVORITE)) pressChip('clear');
+        if (padAction(Action.FREEPLAY_CHAR_SELECT)) pressChip('retry');
+        if (padAction(Action.PAUSE)) pressChip('cancel');
       }
       if (FlxG.keys.justPressed.C) pressChip('clear');
       return;
@@ -1991,15 +2066,18 @@ class GameBananaState extends MusicBeatState
     if (controls.UI_DOWN_P) moveSelection(0, 1);
     if (controls.UI_UP_P) moveSelection(0, -1);
     if (controls.ACCEPT_P) openDetails();
-    if (FlxG.keys.justPressed.LBRACKET) changePage(-1);
-    if (FlxG.keys.justPressed.RBRACKET) changePage(1);
+    if (FlxG.keys.justPressed.LBRACKET || padTrigger(-1)) changePage(-1);
+    if (FlxG.keys.justPressed.RBRACKET || padTrigger(1)) changePage(1);
     if (FlxG.keys.justPressed.F && cards[selectedIndex] != null) toggleFavorite(cards[selectedIndex].mod);
-    if (FlxG.keys.justPressed.M) toggleMature();
+    if (padAction(Action.FREEPLAY_FAVORITE) && cards[selectedIndex] != null) toggleFavorite(cards[selectedIndex].mod);
+    if (FlxG.keys.justPressed.M || padAction(Action.RESET)) toggleMature();
     if (tab == TAB_BROWSE)
     {
-      if (FlxG.keys.justPressed.SLASH || (FlxG.keys.pressed.CONTROL && FlxG.keys.justPressed.F)) openSearch();
-      if (FlxG.keys.justPressed.TAB) cycleSort(FlxG.keys.pressed.SHIFT ? -1 : 1);
+      if (FlxG.keys.justPressed.SLASH || (FlxG.keys.pressed.CONTROL && FlxG.keys.justPressed.F) || padAction(Action.PAUSE)) openSearch();
+      if (FlxG.keys.justPressed.TAB || padAction(Action.FREEPLAY_CHAR_SELECT)) cycleSort(FlxG.keys.pressed.SHIFT ? -1 : 1);
       if (FlxG.keys.justPressed.T) cycleTag(FlxG.keys.pressed.SHIFT ? -1 : 1);
+      if (padStickClick(false)) cycleTag(-1);
+      if (padStickClick(true)) cycleTag(1);
     }
   }
 
