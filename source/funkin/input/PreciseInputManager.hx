@@ -115,6 +115,15 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
 
   var _keyPressCodes:Map<Int, Int> = [];
 
+  /**
+   * Diagnostic window for the duplicate delivery log: a keyboard key and a gamepad button
+   * arriving within this distance of each other are treated as the same physical press.
+   */
+  static inline final SOURCE_DUPLICATE_WINDOW_MS:Float = 50.0;
+
+  var _lastKeyDown:Null<{keyCode:KeyCode, timestamp:Int64}> = null;
+  var _lastButtonDown:Null<{gamepadId:Int, button:LimeGamepadButton, timestamp:Int64}> = null;
+
   static inline final AXIS_PRESS_THRESHOLD:Float = 0.5;
 
   static inline final AXIS_RELEASE_THRESHOLD:Float = 0.35;
@@ -393,8 +402,56 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
     }
   }
 
+  /**
+   * Diagnostic log for controllers that deliver the same physical press as both a gamepad
+   * button and a keyboard key: logs when a key-down and a button-down arrive close together.
+   */
+  function trackKeyDownSource(keyCode:KeyCode, timestamp:Int64):Void
+  {
+    final lastButton = _lastButtonDown;
+    if (lastButton != null && isDuplicateSource(lastButton.timestamp, timestamp))
+    {
+      logSourceDuplicate(lastButton.gamepadId, lastButton.button, keyCode, lastButton.timestamp, timestamp);
+      _lastButtonDown = null;
+      _lastKeyDown = null;
+      return;
+    }
+    _lastKeyDown = {keyCode: keyCode, timestamp: timestamp};
+  }
+
+  function trackButtonDownSource(gamepad:FlxGamepad, button:LimeGamepadButton, timestamp:Int64):Void
+  {
+    final lastKey = _lastKeyDown;
+    if (lastKey != null && isDuplicateSource(lastKey.timestamp, timestamp))
+    {
+      logSourceDuplicate(gamepad.id, button, lastKey.keyCode, lastKey.timestamp, timestamp);
+      _lastButtonDown = null;
+      _lastKeyDown = null;
+      return;
+    }
+    _lastButtonDown = {gamepadId: gamepad.id, button: button, timestamp: timestamp};
+  }
+
+  static function isDuplicateSource(a:Int64, b:Int64):Bool
+  {
+    return Math.abs(deltaMs(a, b)) <= SOURCE_DUPLICATE_WINDOW_MS;
+  }
+
+  static function deltaMs(a:Int64, b:Int64):Float
+  {
+    return (a - b).toFloat() / Constants.NS_PER_MS;
+  }
+
+  static function logSourceDuplicate(gamepadId:Int, button:LimeGamepadButton, keyCode:KeyCode, buttonTimestamp:Int64, keyTimestamp:Int64):Void
+  {
+    final dt:Int = Math.round(Math.abs(deltaMs(buttonTimestamp, keyTimestamp)));
+    trace('[InputDup] gamepad=$gamepadId button=$button key=$keyCode dt=${dt}ms');
+  }
+
   function handleKeyDown(keyCode:KeyCode, _:KeyModifier, timestamp:Int64):Void
   {
+    trackKeyDownSource(keyCode, timestamp);
+
     var key:FlxKey = convertKeyCode(keyCode);
     if (_keyList.indexOf(key) == -1) return;
 
@@ -440,6 +497,8 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
 
   function handleButtonDown(gamepad:FlxGamepad, button:LimeGamepadButton, timestamp:Int64):Void
   {
+    trackButtonDownSource(gamepad, button, timestamp);
+
     var buttonId:FlxGamepadInputID = FlxGamepadUtil.getInputID(gamepad, button);
 
     var buttonListEntry = _buttonList.get(gamepad.id);
