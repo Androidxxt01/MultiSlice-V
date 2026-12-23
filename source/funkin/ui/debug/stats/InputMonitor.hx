@@ -4,6 +4,7 @@ import flixel.FlxG;
 import flixel.input.FlxInput.FlxInputState;
 import flixel.input.actions.FlxActionInput;
 import flixel.input.gamepad.FlxGamepad;
+import funkin.input.gamepad.GamepadSupport;
 
 /**
  * Watches the keyboard, gamepads and the menu actions, for the Input mode of the debug display.
@@ -51,9 +52,8 @@ class InputMonitor
       if (key.justPressed) push('KEY ${key.ID.toString()} (${(cast key.ID : Int)})');
     }
     #end
-    for (gamepad in FlxG.gamepads.getActiveGamepads())
+    for (gamepad in GamepadSupport.connectedGamepads())
     {
-      if (gamepad == null) continue;
       for (raw in 0...gamepad.buttons.length)
       {
         final button = gamepad.buttons[raw];
@@ -96,7 +96,7 @@ class InputMonitor
   {
     final result:Array<String> = [];
     result.push('DEVICE: ${flixel.input.FlxInputDevices.last}');
-    final gamepads:Array<FlxGamepad> = [for (pad in FlxG.gamepads.getActiveGamepads()) if (pad != null) pad];
+    final gamepads:Array<FlxGamepad> = GamepadSupport.connectedGamepads();
     if (gamepads.length == 0) result.push('PAD: none');
     for (pad in gamepads)
     {
