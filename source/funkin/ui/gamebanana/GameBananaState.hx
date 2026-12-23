@@ -25,6 +25,7 @@ import funkin.modding.install.ModInstaller.OneClickRequest;
 import funkin.ui.text.AtlasText;
 import funkin.ui.MusicBeatState;
 import funkin.ui.gamebanana.GameBananaAPI;
+import funkin.ui.online.OnlineAtlasText;
 import funkin.ui.online.OnlineTextInput;
 import funkin.ui.transition.Transition;
 import funkin.util.input.TouchUtil;
@@ -1455,7 +1456,7 @@ class GameBananaState extends MusicBeatState
     actions = [];
     for (index in 0...ids.length)
     {
-      final label:AtlasText = new AtlasText(SIDE_X, 390 + index * 50, actionLabel(ids[index]), AtlasFont.DEFAULT);
+      final label:OnlineAtlasText = new OnlineAtlasText(SIDE_X, 390 + index * 50, actionLabel(ids[index]), AtlasFont.DEFAULT, 0.5, SIDE_WIDTH - 32);
       label.scrollFactor.set();
       detailGroup.add(label);
       actions.push({id: ids[index], label: label});
