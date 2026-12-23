@@ -7,6 +7,7 @@ import flixel.FlxCamera;
 import flixel.FlxObject;
 import funkin.graphics.FunkinCamera;
 import flixel.group.FlxGroup.FlxTypedGroup;
+import flixel.input.gamepad.FlxGamepad;
 import flixel.input.gamepad.FlxGamepadInputID;
 import flixel.input.keyboard.FlxKey;
 import funkin.graphics.FunkinSprite;
@@ -88,7 +89,8 @@ class ControlsMenu extends Page<OptionsState.OptionsMenuPageName>
     add(headers);
     add(controlGrid);
 
-    if (FlxG.gamepads.numActiveGamepads > 0)
+    final connectedGamepad:Null<FlxGamepad> = findConnectedGamepad();
+    if (connectedGamepad != null)
     {
       var devicesBg:FunkinSprite = new FunkinSprite();
       devicesBg.makeSolidColor(FlxG.width, 100, 0xFFFAFD6D);
@@ -103,7 +105,7 @@ class ControlsMenu extends Page<OptionsState.OptionsMenuPageName>
       item.x = FlxG.width / 2 - item.width - 30;
       item.y = (devicesBg.height - item.height) / 2;
 
-      item = deviceList.createItem('Gamepad', AtlasFont.BOLD, selectDevice.bind(Gamepad(FlxG.gamepads.firstActive.id)));
+      item = deviceList.createItem('Gamepad', AtlasFont.BOLD, selectDevice.bind(Gamepad(connectedGamepad.id)));
       item.x = FlxG.width / 2 + 30;
       item.y = (devicesBg.height - item.height) / 2;
     }
@@ -226,6 +228,25 @@ class ControlsMenu extends Page<OptionsState.OptionsMenuPageName>
     }, 1.0);
     add(backButton);
     #end
+  }
+
+  /**
+   * Finds a connected gamepad without relying on `firstActive`, which can be null after a disconnect.
+   */
+  function findConnectedGamepad():Null<FlxGamepad>
+  {
+    for (slot in 0...FlxG.gamepads.maxSlots)
+    {
+      final gamepad = FlxG.gamepads.getBySlot(slot);
+      if (gamepad != null && gamepad.connected) return gamepad;
+    }
+
+    for (gamepad in [FlxG.gamepads.firstActive, FlxG.gamepads.lastActive])
+    {
+      if (gamepad != null && gamepad.connected) return gamepad;
+    }
+
+    return null;
   }
 
   function createItem(x = 0.0, y = 0.0, control:Control, index:Int)
