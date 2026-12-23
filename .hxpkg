@@ -89,7 +89,7 @@
 			{
 				"name": "flixel",
 				"link": "https://github.com/MultiSliceCrew/flixel",
-				"branch": "e97b33cf7f86a365ae288cb54c605399c58db169"
+				"branch": "5ba393cac1b93951ae05b57ca18be2c907403c32"
 			},
 			{
 				"name": "flixel-addons",
@@ -170,7 +170,7 @@
 			{
 				"name": "hxcpp",
 				"link": "https://github.com/MultiSliceCrew/hxcpp",
-				"branch": "07ecfabe9f9a98eaee6357ed7b71f25c8a6f8e91"
+				"branch": "2d531288f6a13a300c8a9e9873933005a025de02"
 			},
 			{
 				"name": "hxcpp-debug-server",
@@ -210,7 +210,7 @@
 			{
 				"name": "hxp",
 				"link": "https://github.com/MultiSliceCrew/hxp",
-				"branch": "9bc3b5be9fce984c85f804a7d1e3f9ae44fca139"
+				"branch": "bde4d4d603ba14a561ac568342e6cac1ff057035"
 			},
 			{
 				"name": "hxvlc",
@@ -234,7 +234,7 @@
 			{
 				"name": "lime",
 				"link": "https://github.com/MultiSliceCrew/lime",
-				"branch": "9481428d8cdea3a9207095a72e617e2377618fcd"
+				"branch": "9189c1059469f63f681313efcc04359e884c1697"
 			},
 			{
 				"name": "multiscript",
@@ -259,7 +259,7 @@
 			{
 				"name": "miniaudio",
 				"link": "https://github.com/MultiSliceCrew/miniaudio",
-				"branch": "eab41e7b83807f07d070c656b5551ff3c9d16f7f"
+				"branch": "95eaca018d3679556d929b02dd8c8a6835beeb52"
 			},
 			{
 				"name": "moonchart",
@@ -279,7 +279,7 @@
 			{
 				"name": "openfl",
 				"link": "https://github.com/MultiSliceCrew/openfl",
-				"branch": "25594c7ff0a2cf3692f3d40b1cb5024633d314df"
+				"branch": "7b268e42c5d9c160cddf62eedfd44ecaea56db32"
 			},
 			{
 				"name": "polymod",

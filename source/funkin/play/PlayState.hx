@@ -21,6 +21,7 @@ import funkin.Highscore.Tallies;
 import funkin.api.newgrounds.Events;
 import funkin.audio.FunkinSound;
 import funkin.audio.VoicesGroup;
+import funkin.audio.engine.SongClock;
 import funkin.data.character.CharacterRegistry;
 import funkin.data.dialogue.ConversationRegistry;
 import funkin.data.event.SongEventRegistry;
@@ -962,16 +963,7 @@ class PlayState extends MusicBeatSubState
    */
   static final RESYNC_THRESHOLD:Float = 40;
 
-  /**
-   * The threshold for how much the conductor lerp can drift from the music.
-   * If the conductor song position deviate from the music by more than this amount, then a normal conductor update is triggered.
-   */
-  static final CONDUCTOR_DRIFT_THRESHOLD:Float = 65;
-
-  /**
-   * The ratio for easing the song positon for smoother notes scrolling.
-   */
-  static final MUSIC_EASE_RATIO:Float = 42;
+  final songClock:SongClock = new SongClock();
 
   var mirrorSongData:Bool = false;
   // TODO: Refactor or document
@@ -1655,37 +1647,17 @@ class PlayState extends MusicBeatSubState
         Conductor.instance.formatOffset = 0.0;
       }
 
-      // Lime has some precision loss when getting the sound current position
-      // Since the notes scrolling is dependent on the sound time that caused it to appear "stuttery" for some people
-      // As a workaround for that, we lerp the conductor position to the music time to fill the gap in this lost precision making the scrolling smoother
-      // The previous method where it "guessed" the song position based on the elapsed time had some flaws
-      // Sometimes the songPosition would exceed the music length causing issues in other places
-      // And it was frame dependent which we don't like!!
-      if (FlxG.sound.music?.playing ?? false)
+      final music:Null<FlxSound> = FlxG.sound.music;
+      if (music != null && music.playing)
       {
-        final audioDiff:Float = Math.round(Math.abs(FlxG.sound.music.time - (Conductor.instance.songPosition - Conductor.instance.combinedOffset)));
-        if (audioDiff <= CONDUCTOR_DRIFT_THRESHOLD)
-        {
-          // Only do neat & smooth lerps as long as the lerp doesn't fuck up and go WAY behind the music time triggering false resyncs
-          final easeRatio:Float = 1.0 - Math.exp(-(MUSIC_EASE_RATIO * playbackRate) * elapsed);
-          Conductor.instance.update(
-            FlxMath.lerp(Conductor.instance.songPosition, FlxG.sound.music.time + Conductor.instance.combinedOffset, easeRatio),
-            false
-          );
-        }
-        else
-        {
-          // Fallback to properly update the conductor incase the lerp messed up
-          // Shouldn't be fallen back to unless you're lagging alot
-          trace(' WARNING '.bg_yellow().bold() + ' Normal Conductor Update!! are you lagging?');
-          Conductor.instance.update();
-        }
+        final position:Float = songClock.follow(Conductor.instance.songPosition - Conductor.instance.combinedOffset, music, elapsed);
+        Conductor.instance.update(position + Conductor.instance.combinedOffset, false);
       }
     }
 
     if (currentSong.songState.is(SongState.Playing) && vocals != null && FlxG.sound.music != null)
     {
-      vocals.updatePending(FlxG.sound.music.time, FlxG.sound.music.playing);
+      vocals.updatePending(FlxG.sound.music.time, FlxG.sound.music.playing, FlxG.sound.music);
     }
 
     var pauseButtonCheck:Bool = false;
@@ -2414,47 +2386,12 @@ class PlayState extends MusicBeatSubState
       // activeNotes.sort(SortUtil.byStrumtime, FlxSort.DESCENDING);
     }
 
-    if (FlxG.sound.music != null)
+    final music:Null<FlxSound> = FlxG.sound.music;
+    if (music != null && music.playing && vocals != null && currentSong.songState.is(SongState.Playing))
     {
-      var correctSync:Float = Math.min(FlxG.sound.music.length, Math.max(0, Conductor.instance.songPosition - Conductor.instance.combinedOffset));
-      var playerVoicesError:Float = 0;
-      var opponentVoicesError:Float = 0;
-      if (vocals != null && (vocals.playing || vocals.time < 0))
+      final voicesError:Float = vocals.syncError(music);
+      if (Math.abs(voicesError) > RESYNC_THRESHOLD)
       {
-        @:nullSafety(Off)
-        @:privateAccess // todo: maybe make the groups public :thinking:
-        {
-          vocals.playerVoices?.forEachAlive(function(voice:FunkinSound)
-          {
-            var currentRawVoiceTime:Float = voice.time + vocals.playerVoicesOffset;
-            if (Math.abs(currentRawVoiceTime - correctSync) > Math.abs(playerVoicesError)) playerVoicesError = currentRawVoiceTime - correctSync;
-          });
-
-          vocals.opponentVoices?.forEachAlive(function(voice:FunkinSound)
-          {
-            var currentRawVoiceTime:Float = voice.time + vocals.opponentVoicesOffset;
-            if (Math.abs(currentRawVoiceTime - correctSync) > Math.abs(opponentVoicesError)) opponentVoicesError = currentRawVoiceTime - correctSync;
-          });
-        }
-      }
-
-      if (
-        currentSong.songState.is(SongState.Playing)
-        && (
-          Math.abs(FlxG.sound.music.time - correctSync) > RESYNC_THRESHOLD
-          || Math.abs(playerVoicesError) > RESYNC_THRESHOLD
-          || Math.abs(opponentVoicesError) > RESYNC_THRESHOLD
-        )
-      )
-      {
-        trace('VOCALS NEED RESYNC');
-        if (vocals != null)
-        {
-          trace(playerVoicesError);
-          trace(opponentVoicesError);
-        }
-        trace(FlxG.sound.music.time);
-        trace(correctSync);
         resyncVocals();
       }
     }
@@ -3381,11 +3318,13 @@ class PlayState extends MusicBeatSubState
       vocals.pitch = playbackRate;
       vocals.playerVolume = playerVocalsVolume;
       vocals.opponentVolume = opponentVocalsVolume;
-
-      vocals.play(true, musicStartTime);
     }
 
-    FlxG.sound.music.play(true, musicStartTime);
+    lime.media.AudioManager.together(() ->
+    {
+      vocals?.play(true, musicStartTime);
+      FlxG.sound.music?.play(true, musicStartTime);
+    });
 
     #if FEATURE_DISCORD_RPC
     // Updating Discord Rich Presence.
@@ -3403,8 +3342,6 @@ class PlayState extends MusicBeatSubState
     #if FEATURE_NEWGROUNDS
     Events.logStartSong(currentSong.id, currentVariation);
     #end
-
-    resyncVocals();
   }
 
   /**
@@ -3423,9 +3360,7 @@ class PlayState extends MusicBeatSubState
 
     trace('Resyncing vocals to ${timeToPlayAt}');
 
-    vocals.pause();
-    vocals.time = timeToPlayAt;
-    vocals.play(true, timeToPlayAt);
+    vocals.syncTo(FlxG.sound.music);
     codenameScripts?.callAll('onVocalsResync');
   }
 
