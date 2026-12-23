@@ -13,6 +13,9 @@ import flixel.input.keyboard.FlxKeyList;
 import flixel.util.FlxSignal.FlxTypedSignal;
 import funkin.play.notes.NoteDirection;
 import funkin.util.input.FlxGamepadUtil;
+#if sys
+import funkin.util.file.FileUtil;
+#end
 import haxe.Int64;
 import lime.ui.GamepadButton as LimeGamepadButton;
 import lime.ui.GamepadAxis as LimeGamepadAxis;
@@ -120,6 +123,13 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
    * arriving within this distance of each other are treated as the same physical press.
    */
   static inline final SOURCE_DUPLICATE_WINDOW_MS:Float = 50.0;
+
+  /**
+   * File the duplicate delivery log is appended to, relative to the current working directory.
+   * On Android that is the active data folder (external files dir by default), exposed by the
+   * mod menu's "Open mods folder" action.
+   */
+  static inline final SOURCE_DUPLICATE_LOG_FILE:String = 'logs/input-dup.txt';
 
   var _lastKeyDown:Null<{keyCode:KeyCode, timestamp:Int64}> = null;
   var _lastButtonDown:Null<{gamepadId:Int, button:LimeGamepadButton, timestamp:Int64}> = null;
@@ -445,7 +455,27 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
   static function logSourceDuplicate(gamepadId:Int, button:LimeGamepadButton, keyCode:KeyCode, buttonTimestamp:Int64, keyTimestamp:Int64):Void
   {
     final dt:Int = Math.round(Math.abs(deltaMs(buttonTimestamp, keyTimestamp)));
-    trace('[InputDup] gamepad=$gamepadId button=$button key=$keyCode dt=${dt}ms');
+    final line:String = '[InputDup] gamepad=$gamepadId button=$button key=$keyCode dt=${dt}ms';
+    trace(line);
+    writeSourceDuplicateLine(line);
+  }
+
+  /**
+   * Appends the duplicate delivery line to `SOURCE_DUPLICATE_LOG_FILE`, since `trace()` only
+   * reaches logcat on Android and no trace file is written in release builds.
+   */
+  static function writeSourceDuplicateLine(line:String):Void
+  {
+    #if sys
+    try
+    {
+      FileUtil.appendStringToPath(SOURCE_DUPLICATE_LOG_FILE, '[${Date.now().toString()}] $line\n');
+    }
+    catch (_:Dynamic)
+    {
+      // Diagnostic logging must never break input handling.
+    }
+    #end
   }
 
   function handleKeyDown(keyCode:KeyCode, _:KeyModifier, timestamp:Int64):Void
