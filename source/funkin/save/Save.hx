@@ -34,7 +34,7 @@ class Save implements ConsoleClass implements ISerializable
   /**
    * The current version of the save data schema.
    */
-  public static final SAVE_DATA_VERSION:thx.semver.Version = '2.1.2';
+  public static final SAVE_DATA_VERSION:thx.semver.Version = '2.1.3';
 
   /**
    * The versions of the save data schema that are compatible with this version of the game without migration.
@@ -976,9 +976,9 @@ class Save implements ConsoleClass implements ISerializable
     switch (inputType)
     {
       case Keys:
-        return (playerId == 0) ? data?.options?.controls?.p1.keyboard : data?.options?.controls?.p2.keyboard;
+        return (playerId == 1) ? data?.options?.controls?.p1.keyboard : data?.options?.controls?.p2.keyboard;
       case Gamepad(_):
-        return (playerId == 0) ? data?.options?.controls?.p1.gamepad : data?.options?.controls?.p2.gamepad;
+        return (playerId == 1) ? data?.options?.controls?.p1.gamepad : data?.options?.controls?.p2.gamepad;
     }
   }
 
@@ -992,7 +992,7 @@ class Save implements ConsoleClass implements ISerializable
 
   public function setControls(playerId:Int, inputType:Device, controls:SaveControlsData):Void
   {
-    final getPlayer:Int->PlayerControlData = function(id) return id == 0 ? data.options.controls.p1 : data.options.controls.p2;
+    final getPlayer:Int->PlayerControlData = function(id) return id == 1 ? data.options.controls.p1 : data.options.controls.p2;
     switch (inputType)
     {
       case Keys:
@@ -1008,7 +1008,7 @@ class Save implements ConsoleClass implements ISerializable
   public function getGamepadProfile(playerId:Int, guid:String):Null<SaveControlsData>
   {
     if (guid == null || guid.length == 0) return null;
-    final player:Null<PlayerControlData> = playerId == 0 ? data?.options?.controls?.p1 : data?.options?.controls?.p2;
+    final player:Null<PlayerControlData> = playerId == 1 ? data?.options?.controls?.p1 : data?.options?.controls?.p2;
     final profiles = player?.gamepadProfiles;
     return profiles == null ? null : profiles.get(guid);
   }
@@ -1016,7 +1016,7 @@ class Save implements ConsoleClass implements ISerializable
   public function setGamepadProfile(playerId:Int, guid:String, controls:SaveControlsData):Void
   {
     if (guid == null || guid.length == 0) return;
-    final player:PlayerControlData = playerId == 0 ? data.options.controls.p1 : data.options.controls.p2;
+    final player:PlayerControlData = playerId == 1 ? data.options.controls.p1 : data.options.controls.p2;
     if (player.gamepadProfiles == null) player.gamepadProfiles = new Map<String, SaveControlsData>();
     player.gamepadProfiles.set(guid, controls);
   }

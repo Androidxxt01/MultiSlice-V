@@ -6,6 +6,7 @@ import thx.semver.Version;
 import funkin.util.VersionUtil;
 
 @:nullSafety
+@:access(funkin.save.Save)
 class SaveDataMigrator
 {
   /**
@@ -30,6 +31,8 @@ class SaveDataMigrator
         // Import the structured data.
         var saveDataWithDefaults:RawSaveData = cast thx.Objects.deepCombine(Save.getDefaultData(), inputData);
         var save:Save = new Save(saveDataWithDefaults);
+        // Up to 2.1.2 the first player's controls were saved under p2 due to an off-by-one on playerId.
+        if (!VersionUtil.validateVersion(version, '>=2.1.3 <2.2.0')) migratePlayerControlsToP1(save.data);
         return save;
       }
       else if (VersionUtil.validateVersion(version, "2.0.x"))
@@ -62,7 +65,54 @@ class SaveDataMigrator
     if (stageEditorOptions != null) stageEditorOptions.theme = 'Light';
 
     var save:Save = new Save(saveDataWithDefaults);
+    migratePlayerControlsToP1(save.data);
     return save;
+  }
+
+  /**
+   * Copies the first player's controls from `p2` to `p1` for saves written before version 2.1.3,
+   * without overwriting bindings or controller profiles already present in `p1`.
+   */
+  static function migratePlayerControlsToP1(data:RawSaveData):Void
+  {
+    final controls = data?.options?.controls;
+    if (controls == null) return;
+
+    final p1 = controls.p1;
+    final p2 = controls.p2;
+    if (p1 == null || p2 == null) return;
+
+    if (!hasControlFields(p1.keyboard) && hasControlFields(p2.keyboard)) p1.keyboard = p2.keyboard;
+    if (!hasControlFields(p1.gamepad) && hasControlFields(p2.gamepad)) p1.gamepad = p2.gamepad;
+
+    final p2Profiles = p2.gamepadProfiles;
+    if (p2Profiles == null) return;
+
+    final p1Profiles = p1.gamepadProfiles;
+    if (p1Profiles == null)
+    {
+      final copied:Map<String, SaveControlsData> = new Map<String, SaveControlsData>();
+      for (guid in p2Profiles.keys())
+      {
+        final profile = p2Profiles.get(guid);
+        if (profile != null) copied.set(guid, profile);
+      }
+      p1.gamepadProfiles = copied;
+    }
+    else
+    {
+      for (guid in p2Profiles.keys())
+      {
+        final profile = p2Profiles.get(guid);
+        if (profile != null && !p1Profiles.exists(guid)) p1Profiles.set(guid, profile);
+      }
+    }
+  }
+
+  static function hasControlFields(controls:Null<SaveControlsData>):Bool
+  {
+    if (controls == null) return false;
+    return Reflect.fields(controls).length > 0;
   }
 
   /**
