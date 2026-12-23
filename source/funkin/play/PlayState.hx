@@ -1301,17 +1301,7 @@ class PlayState extends MusicBeatSubState
     if (!ControlsHandler.hasExternalInputDevice)
     {
       // Initialize the hitbox for mobile controls
-      addHitbox(false, true, isVersusMode ? FunkinHitboxControlSchemes.VersusLanes : null);
-      if (hitbox != null)
-      {
-        if (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows && !isVersusMode)
-        {
-          for (direction in Strumline.DIRECTIONS)
-          {
-            hitbox.getFirstHintByDirection(direction).follow(playerStrumline);
-          }
-        }
-      }
+      createTouchHitbox();
     }
     else
     {
@@ -1320,6 +1310,8 @@ class PlayState extends MusicBeatSubState
       FlxG.cameras.add(camControls, false);
       camControls.bgColor = 0x0;
     }
+    // The hitbox is created on demand if a controller disconnects mid-song.
+    ControlsHandler.onControllerChange.add(onControllerChange);
     #end
 
     #if FEATURE_DISCORD_RPC
@@ -1406,6 +1398,45 @@ class PlayState extends MusicBeatSubState
     #end
     refresh();
   }
+
+  #if FEATURE_TOUCH_CONTROLS
+  /**
+   * Creates the touch hitbox for the active control scheme and hooks it to the strumline and pause button.
+   */
+  function createTouchHitbox():Void
+  {
+    addHitbox(false, true, isVersusMode ? FunkinHitboxControlSchemes.VersusLanes : null);
+    final newHitbox:Null<FunkinHitbox> = hitbox;
+    if (newHitbox == null) return;
+
+    if (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows && !isVersusMode)
+    {
+      for (direction in Strumline.DIRECTIONS)
+      {
+        final hint:Null<FunkinHint> = newHitbox.getFirstHintByDirection(direction);
+        if (hint != null) hint.follow(playerStrumline);
+      }
+    }
+
+    newHitbox.forEachAlive(function(hint:FunkinHint)
+    {
+      hint.deadZones.push(pauseButton);
+    });
+  }
+
+  /**
+   * Brings the touch hitbox back when a controller disconnects mid-song after starting without it.
+   */
+  function onControllerChange(connected:Bool):Void
+  {
+    if (connected || hitbox != null || ControlsHandler.hasExternalInputDevice) return;
+
+    createTouchHitbox();
+
+    final newHitbox:Null<FunkinHitbox> = hitbox;
+    if (newHitbox != null && !disableKeys && subState == null && (currentSong?.songState.is(SongState.Playing) ?? false)) newHitbox.visible = true;
+  }
+  #end
 
   public function togglePauseButton(visible:Bool = false):Void
   {
@@ -2467,6 +2498,9 @@ class PlayState extends MusicBeatSubState
 
   override public function destroy():Void
   {
+    #if FEATURE_TOUCH_CONTROLS
+    ControlsHandler.onControllerChange.remove(onControllerChange);
+    #end
     funkin.save.stats.SaveStats.songLeft();
     funkin.util.logging.CrashHandler.setContext('song', null);
     funkin.play.notes.NoteColors.enabled = true;
@@ -3016,10 +3050,6 @@ class PlayState extends MusicBeatSubState
 
     add(pauseCircle);
     add(pauseButton);
-    hitbox?.forEachAlive(function(hint:FunkinHint)
-    {
-      hint.deadZones.push(pauseButton);
-    });
 
     /**VideoCutscene.onVideoEnded.add(tweenPauseButtonIn);
       VideoCutscene.onVideoResumed.add(tweenPauseButtonIn);

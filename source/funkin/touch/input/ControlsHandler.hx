@@ -63,6 +63,7 @@ class ControlsHandler
     if (controllerConnected == value) return;
     controllerConnected = value;
     if (value) FlxInputDevices.use(GAMEPAD);
+    else if (!hasExternalInputDevice) FlxInputDevices.use(TOUCH);
     onControllerChange.dispatch(value);
   }
 
