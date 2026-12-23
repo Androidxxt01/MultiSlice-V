@@ -12,6 +12,11 @@ class TextureBudget
   public static inline final PRELOAD_SHARE:Float = 0.6;
 
   static var started:Bool = false;
+  static var lastUsed:Float = 0;
+  static var framesSinceCount:Int = 0;
+  #if target.threaded
+  static var mainThread:sys.thread.Thread;
+  #end
 
   public static function init():Void
   {
@@ -38,7 +43,17 @@ class TextureBudget
     ios.device.Memory.onWarning.add(() -> onPressure(MemoryPressure.HIGH));
     #end
 
+    #if target.threaded
+    mainThread = sys.thread.Thread.current();
+    FlxG.signals.postUpdate.add(() -> {
+      if (++framesSinceCount < 30) return;
+      framesSinceCount = 0;
+      used();
+    });
+    TextureFit.usage = () -> sys.thread.Thread.current() == mainThread ? used() : lastUsed;
+    #else
     TextureFit.usage = used;
+    #end
     #if sys
     TextureFit.sourceSizeOf = polymod.mods.ModTextures.sourceSize;
     FlxG.signals.postUpdate.add(() -> polymod.mods.ModTextures.update());
@@ -57,7 +72,7 @@ class TextureBudget
 
   public static function used():Float
   {
-    return Math.max(FlxG.bitmap.textureMemory(), RenderStats.gpuMemory);
+    return lastUsed = Math.max(FlxG.bitmap.textureMemory(), RenderStats.gpuMemory);
   }
 
   public static function hasRoom(share:Float = PRELOAD_SHARE):Bool
@@ -170,7 +185,7 @@ class TextureBudget
 
   public static function report():String
   {
-    return [MemoryMonitor.report(), TextureFit.report(), 'failed uploads: ${RenderStats.failedUploads}' + (RenderStats.lastUploadError.length > 0 ? ' (last: ${RenderStats.lastUploadError})' : ''),
+    return [MemoryMonitor.report(), TextureFit.report(), AdaptiveSprites.report(), 'failed uploads: ${RenderStats.failedUploads}' + (RenderStats.lastUploadError.length > 0 ? ' (last: ${RenderStats.lastUploadError})' : ''),
       FlxG.bitmap.memoryReport(8)].join('\n');
   }
 }

@@ -1271,6 +1271,30 @@ class Preferences
     return value;
   }
 
+  public static var spriteQuality(get, set):String;
+
+  static function get_spriteQuality():String
+  {
+    final saved:Null<String> = Save?.instance?.options?.spriteQuality;
+    if (saved != null) return saved;
+    return switch (detectedQuality)
+    {
+      case 'low': 'low';
+      case 'medium': 'balanced';
+      default: 'high';
+    }
+  }
+
+  static function set_spriteQuality(value:String):String
+  {
+    final mode:String = value == 'low' || value == 'balanced' ? value : 'high';
+    var save:Save = Save.instance;
+    save.options.spriteQuality = mode;
+    Save.system.flush();
+    funkin.graphics.texture.AdaptiveSprites.setMode(mode);
+    return mode;
+  }
+
   /**
    * How much the finished picture is sharpened, from 0 to 100.
    */

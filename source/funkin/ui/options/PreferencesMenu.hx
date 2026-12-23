@@ -221,6 +221,11 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     {
       Preferences.dynamicResolution = value;
     }, Preferences.dynamicResolution);
+    createPrefItemEnum('Adaptive Sprites', 'High keeps every sprite at full size. Balanced drops detail the screen cannot show to save memory. Low saves the most, for weak devices.',
+      SPRITE_QUALITIES, (key:String, value:String) ->
+      {
+        Preferences.spriteQuality = value;
+      }, keyOf(SPRITE_QUALITIES, Preferences.spriteQuality, 'High')).setOrder(['Low', 'Balanced', 'High']);
     createPrefItemCheckbox('Sharp Downscaling', 'Keeps big sprites sharp when they are drawn small, instead of shimmering. Uses more GPU memory.',
       function(value:Bool):Void
       {
@@ -612,6 +617,8 @@ class PreferencesMenu extends Page<OptionsState.OptionsMenuPageName>
     preferenceNames.push(prefName);
     return item;
   }
+
+  static final SPRITE_QUALITIES:Map<String, String> = ['Low' => 'low', 'Balanced' => 'balanced', 'High' => 'high'];
 
   static function keyOf(choices:Map<String, String>, value:String, fallback:String):String
   {

@@ -153,6 +153,20 @@ class DevConsole
       }
       DC.logInfo(funkin.graphics.texture.TextureBudget.report());
     }, 'textures', 'tex', 'Shows texture memory and the biggest images, textures [size|auto] sets the size limit, textures 16bit [on|off] halves big texture memory');
+    DC.registerCommand(args ->
+    {
+      switch (args.length > 0 ? args[0].toLowerCase() : '')
+      {
+        case 'high' | 'balanced' | 'low':
+          Preferences.spriteQuality = args[0].toLowerCase();
+          DC.logConfirmation('Adaptive sprites: ${Preferences.spriteQuality}');
+        case 'forget':
+          funkin.graphics.texture.AdaptiveSprites.forget();
+          DC.logConfirmation('Forgot how big every image is drawn');
+        default:
+          DC.logInfo(funkin.graphics.texture.AdaptiveSprites.report());
+      }
+    }, 'adaptive', 'ad', 'Shows what adaptive sprites saved, adaptive [high|balanced|low] changes the mode, adaptive forget clears what was measured');
     #if sys
     DC.registerCommand(args ->
     {

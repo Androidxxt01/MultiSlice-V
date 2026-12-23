@@ -89,7 +89,7 @@
 			{
 				"name": "flixel",
 				"link": "https://github.com/MultiSliceCrew/flixel",
-				"branch": "47e99801cbc61924dea704ad49ac21bdddda0180"
+				"branch": "e97b33cf7f86a365ae288cb54c605399c58db169"
 			},
 			{
 				"name": "flixel-addons",
@@ -279,7 +279,7 @@
 			{
 				"name": "openfl",
 				"link": "https://github.com/MultiSliceCrew/openfl",
-				"branch": "dd8e504fd210877acb45d291e2ef2373f62e56b7"
+				"branch": "5a7bcee99516758adfea2a5f3d08f64869e4232c"
 			},
 			{
 				"name": "polymod",

@@ -73,6 +73,18 @@ class CharacterRegistry extends BaseRegistry<BaseCharacter, CharacterData, Chara
    */
   public function queryAssets(type:AssetType, entryId:String, ?params:CharacterEntryParams):Array<AssetPath>
   {
+    final assets:Array<AssetPath> = findAssets(type, entryId, params);
+    if (type == IMAGE && assets.length > 0)
+    {
+      final scale:Float = fetchCharacterData(entryId)?.scale ?? 1;
+      for (asset in assets)
+        if (asset != null) funkin.graphics.texture.AdaptiveSprites.expect(asset.toString(), scale);
+    }
+    return assets;
+  }
+
+  function findAssets(type:AssetType, entryId:String, ?params:CharacterEntryParams):Array<AssetPath>
+  {
     if (entryId == null || entryId.trim() == '') return [];
 
     // This is 2026, character scripts can have static functions now.

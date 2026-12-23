@@ -50,16 +50,19 @@ class GraphicsQuality implements ConsoleClass
         Preferences.shaders = false;
         Preferences.antialiasing = false;
         Preferences.dynamicResolution = true;
+        Preferences.spriteQuality = 'low';
       case MEDIUM:
         Preferences.lowQuality = false;
         Preferences.shaders = true;
         Preferences.antialiasing = true;
         Preferences.dynamicResolution = true;
+        Preferences.spriteQuality = 'balanced';
       case HIGH:
         Preferences.lowQuality = false;
         Preferences.shaders = true;
         Preferences.antialiasing = true;
         Preferences.dynamicResolution = false;
+        Preferences.spriteQuality = 'high';
     }
     Preferences.detectedQuality = preset;
   }

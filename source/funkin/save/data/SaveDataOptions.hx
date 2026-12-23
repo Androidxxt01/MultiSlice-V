@@ -153,6 +153,8 @@ typedef SaveDataOptions =
    */
   var ?sharpDownscaling:Bool;
 
+  var ?spriteQuality:String;
+
   /**
    * How much the finished picture is sharpened, from 0 to 100.
    * @default `0`

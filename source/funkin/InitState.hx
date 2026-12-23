@@ -187,6 +187,7 @@ class InitState extends FlxState
       #end
 
       funkin.graphics.texture.TextureBudget.init();
+      funkin.graphics.texture.AdaptiveSprites.init();
 
       #if (sys && !html5)
       final storage:Null<String> = lime.system.System.applicationStorageDirectory;

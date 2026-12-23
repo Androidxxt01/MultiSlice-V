@@ -181,7 +181,10 @@ class BoilShader extends FlxGraphicsShader
   function set_boilTexture(_bitmapData:BitmapData):BitmapData
   {
     tex.input = _bitmapData;
-    texResolution.value = [_bitmapData.width, _bitmapData.height];
+    texResolution.value = [
+      _bitmapData.sourceWidth > 0 ? _bitmapData.sourceWidth : _bitmapData.width,
+      _bitmapData.sourceHeight > 0 ? _bitmapData.sourceHeight : _bitmapData.height
+    ];
 
     return _bitmapData;
   }

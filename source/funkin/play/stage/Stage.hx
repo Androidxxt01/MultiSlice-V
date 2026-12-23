@@ -1,5 +1,6 @@
 package funkin.play.stage;
 
+import funkin.graphics.texture.AdaptiveSprites;
 import openfl.display.BlendMode;
 import flixel.util.FlxColor;
 import funkin.graphics.FunkinCamera;
@@ -176,12 +177,29 @@ class Stage extends FlxSpriteGroup implements IPlayStateScriptedClass implements
       }
     }
 
+    final allResults:Array<funkin.assets.Paths.AssetPath> = results;
     for (dataProp in _data.props)
     {
+      results = [];
       appendAtlasData(dataProp.assetPath, dataProp.animType);
+      for (asset in results)
+      {
+        if (type == IMAGE) AdaptiveSprites.expect(asset.toString(), biggestScale(dataProp.scale), _data.cameraZoom ?? 1);
+        allResults.pushUnique(asset);
+      }
     }
 
-    return results;
+    return allResults;
+  }
+
+  static function biggestScale(scale:Null<haxe.ds.Either<Float, Array<Float>>>):Float
+  {
+    return switch (scale)
+    {
+      case Left(value): Math.abs(value);
+      case Right(values) if (values.length > 0): Math.max(Math.abs(values[0]), Math.abs(values[values.length - 1]));
+      default: 1;
+    }
   }
 
   /**
