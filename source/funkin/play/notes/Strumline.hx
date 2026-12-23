@@ -298,7 +298,7 @@ class Strumline extends FlxSpriteGroup
    */
   public var noteVibrations:NoteVibrationsHandler = new NoteVibrationsHandler();
 
-  final inArrowControlSchemeMode:Bool = #if FEATURE_TOUCH_CONTROLS (
+  var inArrowControlSchemeMode:Bool = #if FEATURE_TOUCH_CONTROLS (
     Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows
     && !ControlsHandler.hasExternalInputDevice
   ) #else false #end;
@@ -369,23 +369,12 @@ class Strumline extends FlxSpriteGroup
     this.noteSplashes.zIndex = 50;
     this.add(this.noteSplashes);
 
-    var backgroundWidth:Float = KEY_COUNT * Strumline.NOTE_SPACING + BACKGROUND_PAD * 2;
-    #if FEATURE_TOUCH_CONTROLS
-    if (inArrowControlSchemeMode && isPlayer)
-    {
-      backgroundWidth = backgroundWidth * 1.84;
-    }
-    #end
-    this.background = new FunkinSprite(0, 0).makeSolidColor(Std.int(backgroundWidth), FlxG.height, 0xFF000000);
+    this.background = new FunkinSprite(0, 0);
     // Convert the percent to a number between 0 and 1.
     this.background.alpha = Preferences.strumlineBackgroundOpacity / 100.0;
     this.background.scrollFactor.set(0, 0);
-    this.backgroundOffsetX = -BACKGROUND_PAD;
-    #if FEATURE_TOUCH_CONTROLS
-    if (inArrowControlSchemeMode && isPlayer) this.backgroundOffsetX -= 100;
-    #end
-    this.background.x = this.x + this.backgroundOffsetX;
     this.background.y = 0;
+    refreshBackground();
 
     strumlineScale = new FlxCallbackPoint(strumlineScaleCallback);
 
@@ -650,6 +639,125 @@ class Strumline extends FlxSpriteGroup
   }
 
   /**
+   * Leave mini mode, showing the whole strumline again.
+   */
+  public function exitMiniMode():Void
+  {
+    forEach(function(obj:flixel.FlxObject):Void
+    {
+      obj.visible = true;
+    });
+  }
+
+  /**
+   * Resizes and repositions the background for the current layout mode.
+   */
+  function refreshBackground():Void
+  {
+    if (background == null) return;
+    var backgroundWidth:Float = KEY_COUNT * Strumline.NOTE_SPACING + BACKGROUND_PAD * 2;
+    #if FEATURE_TOUCH_CONTROLS
+    if (inArrowControlSchemeMode && isPlayer) backgroundWidth *= 1.84;
+    #end
+    background.makeSolidColor(Std.int(backgroundWidth), FlxG.height, 0xFF000000);
+    backgroundOffsetX = -BACKGROUND_PAD;
+    #if FEATURE_TOUCH_CONTROLS
+    if (inArrowControlSchemeMode && isPlayer) backgroundOffsetX -= 100;
+    #end
+    background.x = this.x + backgroundOffsetX;
+  }
+
+  /**
+   * Scale applied to note sprites built for this strumline in the current layout.
+   */
+  function noteScaleFactor():Float
+  {
+    var factor:Float = strumlineScale.x;
+    #if FEATURE_TOUCH_CONTROLS
+    if (inArrowControlSchemeMode)
+    {
+      final amplification:Float = (FlxG.width / FlxG.height) / (FlxG.initialWidth / FlxG.initialHeight);
+      factor -= ((FlxG.height / FlxG.width) * 0.2) * amplification;
+    }
+    #end
+    return factor;
+  }
+
+  /**
+   * Switches between the touch arrow layout and the keyboard/controller layout while a song is
+   * running. Updates the background, receptors, live notes and holds to match the new layout.
+   */
+  public function applyControlLayout(arrowMode:Bool, downscroll:Bool, scale:Float, spacing:Float):Void
+  {
+    final oldScaleFactor:Float = noteScaleFactor();
+    inArrowControlSchemeMode = arrowMode;
+    strumlineScale.set(scale, scale);
+    setNoteSpacing(spacing);
+    setDownscroll(downscroll);
+    refreshBackground();
+
+    final newScaleFactor:Float = noteScaleFactor();
+    final ratio:Float = oldScaleFactor != 0 ? newScaleFactor / oldScaleFactor : 1.0;
+    applyLayoutToNotes(notes, ratio);
+    applyLayoutToNotes(notesVwoosh, ratio);
+    applyLayoutToHolds(holdNotes);
+    applyLayoutToHolds(holdNotesVwoosh);
+  }
+
+  /**
+   * Moves and rescales live notes into the lanes of the current layout.
+   */
+  function applyLayoutToNotes(noteGroup:FlxTypedSpriteGroup<NoteSprite>, ratio:Float):Void
+  {
+    for (note in noteGroup.members)
+    {
+      if (note == null || !note.alive) continue;
+      if (ratio != 1.0)
+      {
+        note.scale.scale(ratio, ratio);
+        if (!Math.isNaN(note.modchartBaseScaleX)) note.modchartBaseScaleX *= ratio;
+        if (!Math.isNaN(note.modchartBaseScaleY)) note.modchartBaseScaleY *= ratio;
+        note.updateHitbox();
+      }
+      note.x = this.x + getXPos(note.direction) - (note.width - STRUMLINE_SIZE) / 2 - NUDGE;
+      note.modchartX = 0;
+      note.strumDeltaApplied = 0;
+    }
+  }
+
+  /**
+   * Moves live hold notes into the lanes of the current layout.
+   */
+  function applyLayoutToHolds(holdGroup:FlxTypedSpriteGroup<SustainTrail>):Void
+  {
+    for (holdNote in holdGroup.members)
+    {
+      if (holdNote == null || !holdNote.alive) continue;
+      holdNote.x = this.x + getXPos(holdNote.noteDirection) + STRUMLINE_SIZE / 2 - holdNote.width / 2;
+      holdNote.modchartX = 0;
+      holdNote.strumDeltaApplied = 0;
+    }
+  }
+
+  /**
+   * Restores sprites whose alpha was capped by the middlescroll opponent layout.
+   */
+  public function restoreCappedAlpha(maxAlpha:Float):Void
+  {
+    for (strum in strumlineNotes.members)
+      if (strum != null && strum.alpha == maxAlpha) strum.alpha = 1;
+    for (note in notes.members)
+      if (note != null && note.alive && note.alpha == maxAlpha) note.alpha = 1;
+    for (holdNote in holdNotes.members)
+      if (holdNote != null && holdNote.alive && holdNote.alpha == maxAlpha && holdNote.baseAlpha > maxAlpha) holdNote.alpha = holdNote.baseAlpha;
+    final splashAlpha:Float = noteSplashAlpha * Preferences.splashOpacity / 100.0;
+    for (splash in noteSplashes.members)
+      if (splash != null && splash.alive && splash.alpha == maxAlpha) splash.alpha = splashAlpha;
+    for (cover in noteHoldCovers.members)
+      if (cover != null && cover.alive && cover.alpha == maxAlpha) cover.alpha = 1;
+  }
+
+  /**
    * Called whenever the `strumlineScale` value is updated.
    * @param Scale The new value.
    */
@@ -658,7 +766,20 @@ class Strumline extends FlxSpriteGroup
     strumlineNotes.forEach(function(note:StrumlineNote):Void
     {
       var styleScale = noteStyle.getStrumlineScale();
-      note.scale.set(styleScale * scale.x, styleScale * scale.y);
+      final newScaleX:Float = styleScale * scale.x;
+      final newScaleY:Float = styleScale * scale.y;
+      if (!Math.isNaN(note.modchartBaseScaleX) && !Math.isNaN(note.modchartBaseScaleY))
+      {
+        final modX:Float = note.modchartBaseScaleX != 0 ? note.scale.x / note.modchartBaseScaleX : 1;
+        final modY:Float = note.modchartBaseScaleY != 0 ? note.scale.y / note.modchartBaseScaleY : 1;
+        note.modchartBaseScaleX = newScaleX;
+        note.modchartBaseScaleY = newScaleY;
+        note.scale.set(newScaleX * modX, newScaleY * modY);
+      }
+      else
+      {
+        note.scale.set(newScaleX, newScaleY);
+      }
     });
     setNoteSpacing(noteSpacingScale);
   }
@@ -1590,18 +1711,9 @@ class Strumline extends FlxSpriteGroup
 
       noteSprite.setupNoteGraphic(noteKindStyle);
 
-      var trueScaleX:Float = strumlineScale.x;
-      var trueScaleY:Float = strumlineScale.y;
-      #if FEATURE_TOUCH_CONTROLS
-      if (inArrowControlSchemeMode)
-      {
-        final amplification:Float = (FlxG.width / FlxG.height) / (FlxG.initialWidth / FlxG.initialHeight);
-        trueScaleX = strumlineScale.x - ((FlxG.height / FlxG.width) * 0.2) * amplification;
-        trueScaleY = strumlineScale.y - ((FlxG.height / FlxG.width) * 0.2) * amplification;
-      }
-      #end
+      var trueScale:Float = noteScaleFactor();
 
-      noteSprite.scale.scale(trueScaleX, trueScaleY);
+      noteSprite.scale.scale(trueScale, trueScale);
       noteSprite.updateHitbox();
 
       var noteOffsets:Array<Float> = noteKindStyle.getNoteOffsets();
