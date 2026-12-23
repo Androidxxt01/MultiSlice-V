@@ -1505,7 +1505,7 @@ class Controls extends FlxActionSet
     for (button in buttons)
     {
       if (button == FlxGamepadInputID.NONE) continue; // Ignore unbound keys.
-      action.addGamepad(button, state, id);
+      action.add(new FunkinActionInputGamepad(button, state, id));
     }
   }
 

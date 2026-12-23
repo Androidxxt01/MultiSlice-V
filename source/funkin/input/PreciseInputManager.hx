@@ -126,7 +126,12 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
     for (key in _keyList)
     {
       final input:Null<FlxKeyInput> = _keyListMap.get(key);
-      if (input == null || !input.pressed) continue;
+      if (input == null) continue;
+
+      // `keepQuickPresses` makes `release()` wait for an `update()` that this manager never gets.
+      input.update();
+      if (!input.pressed) continue;
+
       input.release();
       onInputReleased.dispatch({
         noteDirection: getDirectionForKey(key),
@@ -149,7 +154,11 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
     final dirs:Null<Map<FlxGamepadInputID, NoteDirection>> = _buttonListDir.get(gamepadId);
     for (button => input in map)
     {
-      if (input == null || !input.pressed) continue;
+      if (input == null) continue;
+
+      input.update();
+      if (!input.pressed) continue;
+
       input.release();
       final direction:Null<NoteDirection> = dirs?.get(button);
       if (direction == null) continue;
@@ -372,6 +381,8 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
     var input = getButton(gamepad, button);
     if (input == null) return;
 
+    input.update();
+
     if (down)
     {
       input.press();
@@ -387,9 +398,13 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
     var key:FlxKey = convertKeyCode(keyCode);
     if (_keyList.indexOf(key) == -1) return;
 
+    final input:Null<FlxKeyInput> = getInputByKey(key);
+    if (input == null) return;
+
+    input.update();
     updateKeyStates(key, true);
 
-    if (getInputByKey(key)?.justPressed ?? false)
+    if (input.justPressed)
     {
       _keyPressCodes.set(cast key, keyCode);
       onInputPressed.dispatch({
@@ -406,9 +421,13 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
     var key:FlxKey = convertKeyCode(keyCode);
     if (_keyList.indexOf(key) == -1) return;
 
+    final input:Null<FlxKeyInput> = getInputByKey(key);
+    if (input == null) return;
+
+    input.update();
     updateKeyStates(key, false);
 
-    if (getInputByKey(key)?.justReleased ?? false)
+    if (input.justReleased)
     {
       onInputReleased.dispatch({
         noteDirection: getDirectionForKey(key),
@@ -549,7 +568,10 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
     if (buttonListEntry == null || buttonListEntry.indexOf(buttonId) == -1) return;
 
     final input:Null<FlxInput<FlxGamepadInputID>> = getButton(gamepad, buttonId);
-    if (input == null || input.pressed == down) return;
+    if (input == null) return;
+
+    input.update();
+    if (input.pressed == down) return;
 
     if (down) input.press();
     else
