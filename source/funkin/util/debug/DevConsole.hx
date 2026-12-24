@@ -12,6 +12,31 @@ class DevConsole
 
   static var ready:Bool = false;
 
+  #if sys
+  static function recordPerformance():Void
+  {
+    if (!lime.addons.TraceRecorder.recording)
+    {
+      lime.addons.TraceRecorder.start();
+      FlxG.signals.postStateSwitch.add(markState);
+      DC.logConfirmation('Recording, run RECORD again to stop');
+      return;
+    }
+
+    lime.addons.TraceRecorder.stop();
+    FlxG.signals.postStateSwitch.remove(markState);
+    final path:String = 'logs/performance-${funkin.util.DateUtil.generateTimestamp()}.json';
+    DC.logInfo(lime.addons.TraceRecorder.report());
+    if (lime.addons.TraceRecorder.save(path)) DC.logConfirmation('Saved to $path. Open it at ui.perfetto.dev');
+    else DC.logError('Could not save $path');
+  }
+
+  static function markState():Void
+  {
+    lime.addons.TraceRecorder.mark(Type.getClassName(Type.getClass(FlxG.state)) ?? 'State');
+  }
+  #end
+
   public static function init():Void
   {
     if (ready) return;
@@ -378,6 +403,9 @@ class DevConsole
       }
       DC.logInfo(lime.addons.Profiler.report());
     }, 'profiler', 'prof', 'Shows the timed parts of the game', 'PROFILER [RESET]');
+    #if sys
+    DC.registerCommand(_ -> recordPerformance(), 'record', 'rec', 'Records what the game does over time, run it again to stop and save the file');
+    #end
     #if android
     DC.registerCommand(args -> funkin.modding.PolymodHandler.importModZip((modId, error) ->
     {

@@ -170,7 +170,7 @@
 			{
 				"name": "hxcpp",
 				"link": "https://github.com/MultiSliceCrew/hxcpp",
-				"branch": "947cbababfe5d56ea17fd223d567ddb19891f6e9"
+				"branch": "086f8bb571bd194c82e15116bf636f6e502ab800"
 			},
 			{
 				"name": "hxcpp-debug-server",
@@ -234,7 +234,7 @@
 			{
 				"name": "lime",
 				"link": "https://github.com/MultiSliceCrew/lime",
-				"branch": "9189c1059469f63f681313efcc04359e884c1697"
+				"branch": "08bd48d2cdf8ec855534c62534b503e0a6de7ab6"
 			},
 			{
 				"name": "multiscript",
@@ -244,7 +244,7 @@
 			{
 				"name": "lime-addons",
 				"link": "https://github.com/MultiSliceCrew/lime-addons",
-				"branch": "4674f1792f9ae545ef549759dff285e3102dfe73"
+				"branch": "a9902bf3043c5dde6b99739d2535df447fbb5449"
 			},
 			{
 				"name": "lime-debug",
@@ -279,7 +279,7 @@
 			{
 				"name": "openfl",
 				"link": "https://github.com/MultiSliceCrew/openfl",
-				"branch": "7b268e42c5d9c160cddf62eedfd44ecaea56db32"
+				"branch": "e081d80e888ea61144c8ea9f49ce6a3b505c83f1"
 			},
 			{
 				"name": "polymod",

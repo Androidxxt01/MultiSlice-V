@@ -480,6 +480,30 @@ jobs:
           platform: android
           hxcpp-ref: ${{ steps.setup.outputs.hxcpp-ref }}
 
+  android-start:
+    name: Android start test
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v5
+        with:
+          name: MultiSlice-Android
+          path: apk
+
+      - name: Find APK
+        id: apk
+        run: echo "path=$(find apk -name '*.apk' | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Open the game on a simulated Android
+        uses: MultiSliceCrew/lime-addons/actions/start-test@main
+        with:
+          apk: ${{ steps.apk.outputs.path }}
+          package: funkin.multislice
+
   macos:
     name: macOS
     runs-on: macos-15
