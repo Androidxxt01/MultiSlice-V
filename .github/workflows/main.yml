@@ -394,10 +394,10 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: astc-textures
-          key: astc-v4-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py', 'tools/optimizer/src/**') }}-${{ steps.assets.outputs.ref }}
+          key: astc-v2-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py') }}-${{ steps.assets.outputs.ref }}
           restore-keys: |
-            astc-v4-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py', 'tools/optimizer/src/**') }}-
-            astc-v4-
+            astc-v2-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py') }}-
+            astc-v2-
 
       - name: Optimize Assets
         uses: ./.github/actions/optimize-assets
@@ -416,7 +416,7 @@ jobs:
         if: steps.cache-astc.outputs.cache-hit != 'true'
         uses: ./.github/actions/prune-caches
         with:
-          prefix: astc-v4-
+          prefix: astc-v2-
           keep: ${{ steps.cache-astc.outputs.cache-primary-key }}
 
       - name: Build
@@ -645,10 +645,10 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: astc-textures
-          key: astc-v4-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py', 'tools/optimizer/src/**') }}-${{ steps.assets.outputs.ref }}
+          key: astc-v3-ios-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py') }}-${{ steps.assets.outputs.ref }}
           restore-keys: |
-            astc-v4-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py', 'tools/optimizer/src/**') }}-
-            astc-v4-
+            astc-v3-ios-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py') }}-
+            astc-v3-ios-
 
       - name: Optimize Assets
         uses: ./.github/actions/optimize-assets
@@ -678,7 +678,7 @@ jobs:
         if: steps.cache-astc.outputs.cache-hit != 'true'
         uses: ./.github/actions/prune-caches
         with:
-          prefix: astc-v4-
+          prefix: astc-v3-ios-
           keep: ${{ steps.cache-astc.outputs.cache-primary-key }}
 
       - name: Build

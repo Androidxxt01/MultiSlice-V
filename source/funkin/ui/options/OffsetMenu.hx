@@ -14,7 +14,6 @@ import funkin.util.input.TouchUtil;
 #end
 import funkin.input.PreciseInputManager;
 import funkin.audio.FunkinSound;
-import funkin.audio.engine.SongClock;
 import funkin.play.notes.Strumline;
 import funkin.play.notes.NoteSprite;
 import funkin.graphics.FunkinCamera;
@@ -46,9 +45,9 @@ typedef ArrowData =
 class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
 {
   static final BPM:Int = 100;
+  static final CONDUCTOR_DRIFT_THRESHOLD:Float = 65;
   static final DRUMS_RESYNC_THRESHOLD_MS:Float = 20;
-
-  final songClock:SongClock = new SongClock();
+  static final MUSIC_EASE_RATIO:Float = 42;
 
   // Page<OptionsState.OptionsMenuPageName> stuff
   var offsetItem:NumberPreferenceItem;
@@ -318,7 +317,9 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
 
       calibrating = true;
       MenuTypedList.pauseInput = true;
-      OptionsState.instance.drumsBG.syncTo(FlxG.sound.music, 0, true);
+      OptionsState.instance.drumsBG.pause();
+      OptionsState.instance.drumsBG.time = FlxG.sound.music.time;
+      OptionsState.instance.drumsBG.resume();
       OptionsState.instance.drumsBG.fadeIn(1, 0, 1);
       canExit = false;
       differences = [];
@@ -353,7 +354,9 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
       testStrumline.noteData = [];
       testStrumline.nextNoteIndex = 0;
 
-      OptionsState.instance.drumsBG.syncTo(FlxG.sound.music, 0, true);
+      OptionsState.instance.drumsBG.pause();
+      OptionsState.instance.drumsBG.time = FlxG.sound.music.time;
+      OptionsState.instance.drumsBG.resume();
       localConductor.update(FlxG.sound.music.time, true);
 
       var floored = Math.floor(localConductor.currentBeatTime);
@@ -641,8 +644,17 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
 
     if (FlxG.sound.music.playing)
     {
-      final position:Float = songClock.follow(localConductor.songPosition - localConductor.combinedOffset, FlxG.sound.music, elapsed);
-      localConductor.update(position + localConductor.combinedOffset, false);
+      var audioDiff:Float = Math.abs(FlxG.sound.music.time - (localConductor.songPosition - localConductor.combinedOffset));
+      if (audioDiff <= CONDUCTOR_DRIFT_THRESHOLD)
+      {
+        var easeRatio:Float = 1.0 - Math.exp(-MUSIC_EASE_RATIO * elapsed);
+        localConductor.update(FlxMath.lerp(localConductor.songPosition, FlxG.sound.music.time + localConductor.combinedOffset, easeRatio), false);
+      }
+      else
+      {
+        trace('Resyncing conductor: ' + audioDiff + 'ms difference');
+        localConductor.update(FlxG.sound.music.time, true);
+      }
     }
     else
     {
@@ -673,7 +685,9 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
         if (input.position != null) input.position -= loopMs;
       }
       arrowBeat -= loopBeatCount;
-      OptionsState.instance.drumsBG.syncTo(FlxG.sound.music, 0, true);
+      OptionsState.instance.drumsBG.pause();
+      OptionsState.instance.drumsBG.time = FlxG.sound.music.time;
+      OptionsState.instance.drumsBG.resume();
       trace('Restarting conductor');
 
       _lastBeat = b;
@@ -688,7 +702,9 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
     if (FlxG.sound.music.playing && diffBg > DRUMS_RESYNC_THRESHOLD_MS)
     {
       trace('Resyncing drums: ' + diffBg + 'ms difference');
-      OptionsState.instance.drumsBG.syncTo(FlxG.sound.music, 0, true);
+      OptionsState.instance.drumsBG.pause();
+      OptionsState.instance.drumsBG.time = FlxG.sound.music.time;
+      OptionsState.instance.drumsBG.resume();
     }
 
     _lastTime = FlxG.sound.music.time;

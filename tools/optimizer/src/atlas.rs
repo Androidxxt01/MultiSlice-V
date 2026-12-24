@@ -24,7 +24,6 @@ pub struct AtlasOptions {
     pub min_colors: usize,
     pub min_psnr: f64,
     pub merge_tolerance: u8,
-    pub prefer_area: bool,
     pub settings: EncodeSettings,
 }
 
@@ -489,12 +488,7 @@ pub fn optimize(path: &Path, options: &AtlasOptions) -> Result<AtlasResult, Stri
                     if oversized {
                         chosen = candidates.iter().position(|(r, _)| r.0.width.max(r.0.height) <= options.atlas_limit);
                     }
-                    if chosen.is_none() && options.prefer_area {
-                        let area = |p: &Pixels| p.width as u64 * p.height as u64;
-                        chosen = (0..candidates.len())
-                            .min_by_key(|&i| area(&candidates[i].0 .0))
-                            .filter(|&i| area(&candidates[i].0 .0) * 100 <= area(&pixels) * 98);
-                    } else if chosen.is_none() {
+                    if chosen.is_none() {
                         let estimate = estimate_settings(&options.settings);
                         let mut jobs: Vec<&Pixels> = vec![&pixels];
                         jobs.extend(candidates.iter().map(|(r, _)| &r.0));

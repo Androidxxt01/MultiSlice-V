@@ -1,6 +1,6 @@
 [package]
 name = "ms-optimizer"
-version = "2.0.0"
+version = "1.2.0"
 edition = "2021"
 publish = false
 
@@ -8,14 +8,7 @@ publish = false
 name = "ms-optimizer"
 path = "src/main.rs"
 
-[features]
-default = ["astc", "audio"]
-astc = ["dep:ctt-astcenc"]
-audio = ["dep:optivorbis"]
-
 [dependencies]
-ctt-astcenc = { version = "0.7", optional = true }
-optivorbis = { version = "0.3", default-features = false, optional = true }
 oxipng = { version = "9.1", default-features = false, features = ["parallel", "zopfli"] }
 png = "0.17"
 rayon = "1.10"

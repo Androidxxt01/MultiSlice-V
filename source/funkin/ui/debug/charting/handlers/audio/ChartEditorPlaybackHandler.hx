@@ -95,7 +95,7 @@ class ChartEditorPlaybackHandler
       // from being called twice when we move to the PlayState.
       state.audioInstTrack.update(elapsed);
 
-      state.audioVocalTrackGroup.updatePending(state.audioInstTrack.playbackTime, state.audioInstTrack.isPlaying, state.audioInstTrack);
+      state.audioVocalTrackGroup.updatePending(state.audioInstTrack.playbackTime, state.audioInstTrack.isPlaying);
 
       if
         ((!state.audioInstTrack.isPlaying || (state.audioVocalTrackGroup.length > 0 && !state.audioVocalTrackGroup.playing))
@@ -176,9 +176,7 @@ class ChartEditorPlaybackHandler
 
     if (drifted(group.playerVoices, group.playerVoicesOffset) || drifted(group.opponentVoices, group.opponentVoicesOffset))
     {
-      if (group.playing) group.syncTo(state.audioInstTrack);
-      else
-        group.time = instTime;
+      group.time = instTime;
     }
   }
 
@@ -365,11 +363,8 @@ class ChartEditorPlaybackHandler
       state.moveScrollPositionToSong();
       state.noteDisplayDirty = true;
     }
-    lime.media.AudioManager.together(() ->
-    {
-      state.audioInstTrack?.play(true, startTime);
-      state.audioVocalTrackGroup.play(true, startTime);
-    });
+    if (state.audioInstTrack != null) state.audioInstTrack.play(true, startTime);
+    state.audioVocalTrackGroup.play(true, startTime);
 
     state.playbarPlay.text = '||'; // Pause
   }
@@ -477,7 +472,7 @@ class ChartEditorPlaybackHandler
    */
   static function smoothedSongTime(state:ChartEditorState):Float
   {
-    var audioTime:Float = state.audioInstTrack.smoothTime;
+    var audioTime:Float = state.audioInstTrack.playbackTime;
     if (!state.audioInstTrack.isPlaying)
     {
       smoothSongTime = audioTime;

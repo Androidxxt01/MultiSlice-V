@@ -31,14 +31,13 @@ try:
 except ImportError:
     imagequant = None
 
-VERSION = "17"
+VERSION = "16"
 CACHE_NAME = ".asset_cache.json"
 SUBTEXTURE = re.compile(r"<SubTexture\b[^>]*>")
 NUMBER = r'(\b{}\s*=\s*")(-?\d+(?:\.\d+)?)(")'
 GRID_LOAD = re.compile(r"loadGraphic\(\s*Paths\.image\(\s*['\"]([^'\"]+)['\"][^)]*\)\s*,\s*true")
 PADDING = 2
 MAXRECTS_LIMIT = 160
-STEREO_FLOOR = 1000.0
 AUDIO_BITRATES = {3: 112, 4: 128, 5: 160, 6: 192, 7: 224, 8: 256}
 
 Image.MAX_IMAGE_PIXELS = None
@@ -308,19 +307,6 @@ def rust_encode(pixels, options):
         return None
 
 
-def rust_ogg(path, dry_run):
-    binary = rust_binary()
-    if binary is None:
-        return False
-    command = [binary, "ogg", path, "--dry-run"] if dry_run else [binary, "ogg", path]
-    before = os.path.getsize(path)
-    try:
-        subprocess.run(command, capture_output=True, check=True, timeout=1800, env=rust_env())
-    except (OSError, subprocess.SubprocessError):
-        return False
-    return os.path.getsize(path) < before
-
-
 def rust_scan(paths, texture_limit):
     binary = rust_binary()
     if binary is None:
@@ -336,20 +322,16 @@ def rust_atlas(path, xml_path, options, grid, scale_locked):
     binary = rust_binary()
     if binary is None or os.environ.get("MS_OPTIMIZER_ATLAS", "1") == "0":
         return None
-    draft = becomes_astc(path, options)
-    settings = draft_options(options) if draft else options
     command = [binary, "atlas", path, "--atlas-limit", str(options.atlas_limit), "--max-size", str(0 if scale_locked else options.max_size),
-               "--area-ratio", str(options.area_ratio), "--size-growth", str(options.size_growth), "--level", str(settings.level),
-               "--compression", str(settings.compression), "--zopfli-limit", str(settings.zopfli_limit * 4), "--zopfli-iterations", str(options.zopfli_iterations)]
-    if draft:
-        command.append("--prefer-area")
+               "--area-ratio", str(options.area_ratio), "--size-growth", str(options.size_growth), "--level", str(options.level),
+               "--compression", str(options.compression), "--zopfli-limit", str(options.zopfli_limit * 4), "--zopfli-iterations", str(options.zopfli_iterations)]
     if os.path.exists(xml_path):
         command += ["--xml", xml_path]
         if not grid and options.trim:
             command.append("--trim")
         if not grid and options.repack:
             command.append("--repack")
-    if options.quantize and not draft:
+    if options.quantize and not becomes_astc(path, options):
         command += ["--quantize", "--colors", str(options.colors), "--min-colors", str(options.min_colors), "--min-psnr", str(options.min_psnr)]
     if options.merge_tolerance > 0 and not grid:
         command += ["--merge-tolerance", str(options.merge_tolerance)]
@@ -637,12 +619,6 @@ def becomes_astc(path, options):
     return not astc_excluded(normalized, excludes)
 
 
-def draft_options(options):
-    settings = argparse.Namespace(**vars(options))
-    settings.level, settings.compression, settings.zopfli_limit = 0, 1, 0
-    return settings
-
-
 def rust_quantize(pixels, options):
     binary = rust_binary()
     if binary is None:
@@ -698,18 +674,7 @@ def store_key(path, xml_path, options, grid=False):
     return digest.hexdigest()
 
 
-UNCHANGED = "unchanged"
-
-
-def mark_unchanged(folder):
-    os.makedirs(folder, exist_ok=True)
-    with open(os.path.join(folder, UNCHANGED), "wb"):
-        pass
-
-
 def restore_from_store(path, xml_path, folder):
-    if os.path.exists(os.path.join(folder, UNCHANGED)):
-        return ()
     stored_png = os.path.join(folder, "sprite.png")
     if not os.path.exists(stored_png):
         return None
@@ -745,10 +710,7 @@ def optimize(path, options, grid):
         if restored is not None:
             return path, before, os.path.getsize(path), True, key, True, restored or None, ""
         result = optimize_file(path, xml_path, options, grid)
-        if result[3]:
-            save_to_store(path, xml_path, folder, result[4], result[5])
-        else:
-            mark_unchanged(folder)
+        save_to_store(path, xml_path, folder, result[4], result[5])
         return result[0], result[1], result[2], result[3], key, False, result[5], result[6]
     result = optimize_file(path, xml_path, options, grid)
     return result[0], result[1], result[2], result[3], None, False, result[5], result[6]
@@ -881,24 +843,6 @@ def single_store_key(path, kind, settings):
     return digest.hexdigest()
 
 
-def is_vorbis(path):
-    with open(path, "rb") as handle:
-        return b"\x01vorbis" in handle.read(64)
-
-
-def run_audio(path, options):
-    before = os.path.getsize(path)
-    _, _, after, changed, key, stored, _, notes = run_single("audio", path, options, optimize_audio)
-    if rust_ogg(path, options.dry_run):
-        return path, before, os.path.getsize(path), True, key, stored, None, notes
-    if rust_binary() is not None or not is_vorbis(path):
-        return path, before, after, changed, key, stored, None, notes
-    smaller, stripped = remux_lossless(path, ".ogg", ["-map", "0:a:0", "-c:a", "copy"], options.dry_run)
-    if stripped:
-        return path, before, smaller, True, key, stored, None, notes or "metadata and cover art removed"
-    return path, before, after, changed, key, stored, None, notes
-
-
 def run_single(kind, path, options, worker):
     before = os.path.getsize(path)
     settings = kind_settings(kind, options)
@@ -906,16 +850,11 @@ def run_single(kind, path, options, worker):
         key = single_store_key(path, kind, settings)
         folder = os.path.join(options.store, key[:2], key)
         stored = os.path.join(folder, "output")
-        if os.path.exists(os.path.join(folder, UNCHANGED)):
-            return path, before, before, False, key, True, None, ""
         if os.path.exists(stored):
             if os.path.getsize(stored) != before or file_hash(stored) != file_hash(path):
                 shutil.copyfile(stored, path)
             return path, before, os.path.getsize(path), True, key, True, None, ""
         result = worker(path, options)
-        if not result[1]:
-            mark_unchanged(folder)
-            return path, before, before, False, key, False, None, result[2]
         os.makedirs(folder, exist_ok=True)
         shutil.copyfile(path, os.path.join(folder, "output.tmp"))
         os.replace(os.path.join(folder, "output.tmp"), stored)
@@ -990,13 +929,9 @@ def is_fake_stereo(path, threshold):
                 exact = False
                 if threshold <= 0:
                     return False
+            side += float(np.sum(difference * difference))
             total = samples[:, 0] + samples[:, 1]
-            chunk_side = float(np.sum(difference * difference))
-            chunk_mid = float(np.sum(total * total))
-            if threshold > 0 and chunk_side > len(samples) * STEREO_FLOOR and chunk_mid < chunk_side * 10 ** ((threshold - 15) / 10):
-                return False
-            side += chunk_side
-            mid += chunk_mid
+            mid += float(np.sum(total * total))
     finally:
         process.stdout.close()
         process.kill()
@@ -1051,7 +986,8 @@ def optimize_audio(path, options):
     if channels == 1:
         target = int(target * 0.6)
     if not mono and not resample and info["bitrate"] and info["bitrate"] <= target * 1.15:
-        return before, False, ""
+        after, changed = remux_lossless(path, ".ogg", ["-map", "0:a:0", "-c:a", "copy"], options.dry_run)
+        return after, changed, "metadata and cover art removed" if changed else ""
 
     handle, temp_path = tempfile.mkstemp(suffix=".ogg", dir=os.path.dirname(path))
     os.close(handle)
@@ -1370,11 +1306,7 @@ def optimize_spritemaps(folder, options):
         if copy.shape != region.shape or not np.array_equal(copy, region):
             return before, before, False, ""
 
-    encoded = []
-    for number, data, atlas in outputs:
-        target = os.path.join(folder, f"spritemap{number}.png")
-        settings = draft_options(options) if becomes_astc(target, options) else options
-        encoded.append((number, data, encode(quantize(atlas, options, target) if options.quantize else atlas, settings)))
+    encoded = [(number, data, encode(quantize(atlas, options, os.path.join(folder, f"spritemap{number}.png")) if options.quantize else atlas, options)) for number, data, atlas in outputs]
     after = sum(len(data) + len(png) for _, data, png in encoded)
     note = f"{len(maps)} -> {len(encoded)} spritemaps, area {old_area // 1000}k -> {new_area // 1000}k px"
     if options.dry_run:
@@ -1462,7 +1394,7 @@ def optimize_job(kind, path, options, grid):
     if kind == "video":
         return run_single(kind, path, options, optimize_video)
     if kind == "audio":
-        return run_audio(path, options)
+        return run_single(kind, path, options, optimize_audio)
     if kind == "json":
         return run_single(kind, path, options, optimize_json)
     if kind == "shader":
@@ -1728,7 +1660,6 @@ def astc_hash_matches(output, digest):
         return False
 
 
-ASTC_PREMULTIPLIED = b"premultiplied\0\0\0"
 ASTC_LADDER = ["4x4", "5x5", "6x6", "8x8", "10x10", "12x12"]
 ASTC_PSNR_PATTERN = re.compile(r"Alpha-weighted PSNR:\s*([0-9.]+|inf)", re.IGNORECASE)
 ASTC_RGBA_PATTERN = re.compile(r"PSNR \(LDR-RGBA\):\s*([0-9.]+|inf)", re.IGNORECASE)
@@ -1805,44 +1736,11 @@ def astc_compress(encoder, task, threads):
     result = subprocess.run(args, capture_output=True, text=True)
     if result.returncode != 0 or not os.path.exists(output):
         raise RuntimeError((result.stderr or result.stdout or f"astcenc exited with {result.returncode}").strip())
-    if premultiply:
-        with open(output, "ab") as handle:
-            handle.write(ASTC_PREMULTIPLIED)
     data = digest.encode("utf-8")
     with open(os.path.splitext(output)[0] + ".hash", "wb") as handle:
         handle.write(struct.pack("<i", len(data)))
         handle.write(data)
     return os.path.getsize(path), os.path.getsize(output)
-
-
-def rust_astc(tasks, options):
-    binary = rust_binary()
-    if binary is None:
-        return None
-    supported = [task for task in tasks if not task[6] and task[4] in ("cl", "cs")]
-    if not supported:
-        return None
-    request = {"min_psnr": options.astc_min_psnr, "max_loss": options.astc_max_loss, "tasks": [
-        {"path": task[0], "output": task[1], "blocksize": task[2], "quality": task[3], "profile": task[4], "premultiply": task[5], "adaptive": task[8] is not None, "hash": task[7]}
-        for task in supported]}
-    environment = os.environ.copy()
-    environment["RAYON_NUM_THREADS"] = str(max(1, options.jobs))
-    try:
-        result = subprocess.run([binary, "astc"], input=json.dumps(request), stdout=subprocess.PIPE, text=True, check=True, env=environment)
-        return {entry["path"]: entry for entry in json.loads(result.stdout)}
-    except (OSError, subprocess.SubprocessError, ValueError):
-        return None
-
-
-def rust_has_astc():
-    binary = rust_binary()
-    if binary is None:
-        return False
-    try:
-        result = subprocess.run([binary, "astc"], input='{"tasks":[]}', capture_output=True, text=True, timeout=60)
-    except (OSError, subprocess.SubprocessError):
-        return False
-    return result.returncode == 0
 
 
 def run_astc(options):
@@ -1852,15 +1750,14 @@ def run_astc(options):
     with open(options.astc_config, "r", encoding="utf-8") as handle:
         config = json.load(handle)
 
-    native = not options.astc_encoder and rust_has_astc()
     encoder = find_astc_encoder(options.astc_encoder)
-    if encoder is None and not native:
+    if encoder is None:
         print("astcenc was not found, skipping ASTC (install astc-compressor with haxelib or set ASTCENC)")
         return 0
 
     source = config["input"]
     output = config.get("output") or ""
-    base = (config["blocksize"], config["quality"], config["colorprofile"], bool(config.get("premultiplyAlpha", native)), list(config.get("extraParams") or []))
+    base = (config["blocksize"], config["quality"], config["colorprofile"], bool(config.get("premultiplyAlpha", False)), list(config.get("extraParams") or []))
     custom = {entry["asset"]: entry for entry in config.get("custom") or []}
     excludes = [item.strip() for item in config.get("excludes") or []]
 
@@ -1889,13 +1786,13 @@ def run_astc(options):
                 extra = list(data.get("extraParams") or []) + extra if data.get("extraParams") is not None else extra
             target = haxe_join(output, os.path.splitext(path)[0] + ".astc")
             adapt = options.astc_adaptive and data is None
-            marker = list(extra) + (["ms-optimizer:1"] if native and not extra else []) + ([f"adaptive2:{options.astc_min_psnr}:{options.astc_max_loss}"] if adapt else [])
+            marker = list(extra) + ([f"adaptive2:{options.astc_min_psnr}:{options.astc_max_loss}"] if adapt else [])
             digest = astc_hash(path, blocksize, quality, profile, premultiply, marker)
             if astc_hash_matches(target, digest):
                 continue
             tasks.append((path, target, blocksize, quality, profile, premultiply, extra, digest, options if adapt else None))
 
-    print(f"ASTC: {total} textures, {len(tasks)} to compress with {'ms-optimizer' if native else os.path.basename(encoder)}")
+    print(f"ASTC: {total} textures, {len(tasks)} to compress with {os.path.basename(encoder)}")
     if not tasks or options.dry_run:
         return 0
 
@@ -1906,32 +1803,18 @@ def run_astc(options):
     started = time.time()
     failed = 0
     before = after = 0
-    finished = (rust_astc(tasks, options) if native else None) or {}
-    for path, entry in finished.items():
-        if entry["error"]:
-            print(f"[ASTC] ms-optimizer failed {path}: {entry['error']}")
-            continue
-        before += entry["before"]
-        after += entry["after"]
-        if entry["reason"] != "custom":
-            options.astc_choices[path] = {"blocksize": entry["blocksize"], "psnr": entry["psnr"], "reason": entry["reason"]}
-    pending = [task for task in tasks if task[0] not in finished or finished[task[0]]["error"]]
-    if pending and encoder is None:
-        print(f"ASTC: {len(pending)} textures need astcenc and were left out")
-        failed += len(pending)
-        pending = []
     with ThreadPoolExecutor(max_workers=workers) as pool:
-        jobs = {pool.submit(astc_compress, encoder, task, threads): task[0] for task in pending}
+        jobs = {pool.submit(astc_compress, encoder, task, threads): task[0] for task in tasks}
         for index, job in enumerate(as_completed(jobs), 1):
             try:
                 size_before, size_after = job.result()
                 before += size_before
                 after += size_after
                 if options.verbose:
-                    print(f"[ASTC {index}/{len(pending)}] {jobs[job]}")
+                    print(f"[ASTC {index}/{len(tasks)}] {jobs[job]}")
             except Exception as error:
                 failed += 1
-                print(f"[ASTC {index}/{len(pending)}] failed {jobs[job]}: {error}")
+                print(f"[ASTC {index}/{len(tasks)}] failed {jobs[job]}: {error}")
     print(f"ASTC done in {time.time() - started:.0f}s: {len(tasks) - failed} compressed, {failed} failed, {human(before)} of PNG -> {human(after)} of ASTC")
     if options.astc_choices:
         counts = {}
@@ -1944,7 +1827,7 @@ def run_astc(options):
     return failed
 
 def main():
-    parser = argparse.ArgumentParser(description="Optimize sprites, Sparrow atlases, audio, videos and data files")
+    parser = argparse.ArgumentParser(description="Optimize sprites, Sparrow atlases, audio, videos and data files for FPS Plus")
     parser.add_argument("paths", nargs="*", default=["assets"], help="Folders or PNG files to optimize")
     parser.add_argument("--exclude", action="append", default=[], help="Glob pattern to skip, can be repeated")
     parser.add_argument("--trim", action="store_true", help="Crop unused transparent space around Sparrow atlases and fix their XML")
