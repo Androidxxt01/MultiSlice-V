@@ -3,10 +3,10 @@ description: Shrinks the assets folder with tools/optimize_assets.py and the ms-
 
 inputs:
   platform:
-    description: Name used to separate the asset store of each platform.
+    description: Name used for the report of each platform.
     required: true
   profile:
-    description: Optimizer profile, mobile or desktop.
+    description: Optimizer profile, mobile or desktop. Platforms with the same profile share the asset store.
     required: true
 
 runs:
@@ -22,10 +22,10 @@ runs:
       uses: actions/cache/restore@v4
       with:
         path: ~/asset-store
-        key: assets-v3-${{ inputs.platform }}-${{ hashFiles('tools/optimize_assets.py') }}-${{ steps.assets.outputs.ref }}
+        key: assets-v4-${{ inputs.profile }}-${{ hashFiles('tools/optimize_assets.py', 'tools/optimizer/src/**') }}-${{ steps.assets.outputs.ref }}
         restore-keys: |
-          assets-v3-${{ inputs.platform }}-${{ hashFiles('tools/optimize_assets.py') }}-
-          assets-v3-${{ inputs.platform }}-
+          assets-v4-${{ inputs.profile }}-${{ hashFiles('tools/optimize_assets.py', 'tools/optimizer/src/**') }}-
+          assets-v4-${{ inputs.profile }}-
 
     - name: Setup Python
       uses: actions/setup-python@v5
@@ -64,7 +64,11 @@ runs:
       env:
         CARGO_INCREMENTAL: '0'
         CARGO_NET_RETRY: '5'
-      run: cargo build --release --locked --manifest-path tools/optimizer/Cargo.toml || echo "ms-optimizer could not be built, packing falls back to Python"
+      run: |
+        manifest=tools/optimizer/Cargo.toml
+        cargo build --release --locked --manifest-path "$manifest" && exit 0
+        echo "::warning::ms-optimizer could not be built with ASTC and Vorbis support, trying the basic version"
+        cargo build --release --locked --no-default-features --manifest-path "$manifest" || echo "ms-optimizer could not be built, packing falls back to Python"
 
     - name: Save Cargo build cache
       if: steps.cache-optimizer.outputs.cache-hit != 'true' && steps.cache-cargo.outputs.cache-hit != 'true'
@@ -143,7 +147,7 @@ runs:
       if: steps.cache-assets.outputs.cache-hit != 'true'
       uses: ./.github/actions/prune-caches
       with:
-        prefix: assets-v3-${{ inputs.platform }}-
+        prefix: assets-v4-${{ inputs.profile }}-
         keep: ${{ steps.cache-assets.outputs.cache-primary-key }}
 
     - name: Upload optimize report
