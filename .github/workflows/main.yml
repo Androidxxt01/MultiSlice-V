@@ -421,6 +421,12 @@ jobs:
           prefix: astc-v4-
           keep: ${{ steps.cache-astc.outputs.cache-primary-key }}
 
+      - name: Patch hxcpp finalizers
+        shell: bash
+        run: |
+          python3 tools/patch_hxcpp.py .haxelib/hxcpp/git/src/hx/gc/Immix.cpp --apply
+          git -C .haxelib/hxcpp/git diff --stat
+
       - name: Build
         env:
           HXCPP_DEBUG_LINK_AND_STRIP: '1'
