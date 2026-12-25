@@ -819,6 +819,8 @@ class LuaFunctions
     if (parts.length == 0) return null;
     final grouped:Null<BaseCharacter> = groupCharacter(manager, parts);
     if (grouped != null) return parts[1] == 'x' ? PsychLuaFunctions.groupX(grouped) : PsychLuaFunctions.groupY(grouped);
+    final group:Null<funkin.modding.psych.PsychNoteGroup> = groupProperty(manager, parts);
+    if (group != null) return Reflect.getProperty(group, parts[1]);
     var current:Dynamic = resolveRoot(manager, parts[0]);
     for (i in 1...parts.length)
     {
@@ -826,6 +828,16 @@ class LuaFunctions
       current = getChild(current, parts[i]);
     }
     return current;
+  }
+
+  static final GROUP_PROPERTIES:Array<String> = ['visible', 'alpha', 'cameras'];
+
+  /**
+   * The note group whose own property a path means, like `strumLineNotes.visible`.
+   */
+  static function groupProperty(manager:LuaScriptManager, parts:Array<String>):Null<funkin.modding.psych.PsychNoteGroup>
+  {
+    return parts.length == 2 && GROUP_PROPERTIES.contains(parts[1]) ? manager.noteGroup(parts[0]) : null;
   }
 
   static function setPath(manager:LuaScriptManager, path:String, value:Dynamic):Void
@@ -856,6 +868,12 @@ class LuaFunctions
       {
         MultiSlice.setGlobal('lua:' + parts[0], value);
       }
+      return;
+    }
+    final group:Null<funkin.modding.psych.PsychNoteGroup> = groupProperty(manager, parts);
+    if (group != null)
+    {
+      Reflect.setProperty(group, parts[1], value);
       return;
     }
     if (parts[0] == 'healthBar' && parts[1] == 'y')
@@ -933,6 +951,12 @@ class LuaFunctions
       final members:Array<Dynamic> = (cast target : flixel.group.FlxGroup.FlxTypedGroup<Dynamic>).members;
       return index >= 0 && index < members.length ? members[index] : null;
     }
+    if (key == 'members' && Std.isOfType(target, Array)) return target;
+    if (funkin.modding.psych.PsychNoteAccess.isNote(target))
+    {
+      final field:Dynamic = funkin.modding.psych.PsychNoteAccess.get(target, key);
+      if (field != funkin.modding.psych.PsychNoteAccess.NOT_FOUND) return field;
+    }
     final extra:Dynamic = PsychObjectAccess.get(target, key);
     if (extra != PsychObjectAccess.NOT_FOUND) return extra;
     return Reflect.getProperty(target, key);
@@ -957,6 +981,7 @@ class LuaFunctions
       array[index] = value;
       return;
     }
+    if (funkin.modding.psych.PsychNoteAccess.isNote(target) && funkin.modding.psych.PsychNoteAccess.set(target, key, value)) return;
     if (PsychObjectAccess.set(target, key, value)) return;
     Reflect.setProperty(target, key, value);
   }

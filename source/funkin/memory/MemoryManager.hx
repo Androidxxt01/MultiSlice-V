@@ -199,6 +199,8 @@ class MemoryManager
         systemLow = false;
       }
     }
+    #elseif (linux && extension_linuxtools)
+    systemLow = extension.linuxtools.Pressure.memoryIsLow();
     #end
     textures = scanTextures(8);
     setPressure(evaluate());

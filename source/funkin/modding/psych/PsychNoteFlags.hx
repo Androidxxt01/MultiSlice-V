@@ -40,6 +40,7 @@ class PsychNoteFlags
   public static function clear():Void
   {
     PsychSplash.reset();
+    PsychNoteLook.clear();
     flags = new haxe.ds.ObjectMap();
     count = 0;
     slowestSpeed = 1;

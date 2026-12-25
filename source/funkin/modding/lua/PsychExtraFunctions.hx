@@ -600,7 +600,7 @@ class PsychExtraFunctions
   #if sys
   static function sandboxPath(path:String, absolute:Bool):Null<String>
   {
-    if (absolute) return null;
+    if (absolute && !path.replace('\\', '/').startsWith('mods/') && !path.startsWith('./mods/')) return null;
     final parts:Array<String> = [];
     for (part in path.replace('\\', '/').split('/'))
     {

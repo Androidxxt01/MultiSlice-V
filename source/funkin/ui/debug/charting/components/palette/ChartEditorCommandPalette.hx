@@ -281,7 +281,7 @@ class ChartEditorCommandPalette extends Panel
     // Center in the view
     instance.x = FlxG.width * (0.55 / 2);
     // Position just under the menubar.
-    instance.y = ChartEditorState.MENU_BAR_HEIGHT + 8;
+    instance.y = ChartEditorState.TOP_BAR_HEIGHT + 8;
 
     instance.input = startingInput;
     instance.focusInput();

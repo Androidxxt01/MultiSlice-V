@@ -2,6 +2,7 @@ package funkin.ui.debug.charting.handlers.editor;
 
 #if FEATURE_CHART_EDITOR
 import funkin.save.Save;
+import funkin.ui.debug.charting.ChartEditorState.ChartEditorTheme;
 import funkin.ui.debug.charting.handlers.ui.ChartEditorToolboxHandler;
 import haxe.ui.components.Label;
 import haxe.ui.components.Slider;
@@ -17,6 +18,7 @@ class ChartEditorPreferencesHandler
   public static function loadPreferences(state:ChartEditorState):Void
   {
     var save:Save = Save.instance;
+    state.newLayout = !ChartEditorSessionHandler.isCurrentLayout();
 
     if (state.previousWorkingFilePaths[0] == null)
     {
@@ -50,7 +52,7 @@ class ChartEditorPreferencesHandler
     state.constantScrollEnabled = save.chartEditorConstantScroll.value;
     state.gridBackingAlpha = save.chartEditorGridBackingAlpha.value;
     state.showSubtitles = save.chartEditorShowSubtitles.value;
-    state.hiddenPlaybarItems = (save.chartEditorHiddenPlaybarItems.value ?? []).copy();
+    state.hiddenPlaybarItems = state.newLayout ? [] : (save.chartEditorHiddenPlaybarItems.value ?? []).copy();
     state.showPlaybarMixer = save.chartEditorShowPlaybarMixer.value;
     state.playtestStartTime = save.chartEditorPlaytestStartTime.value;
     state.playtestAudioSettings = save.chartEditorPlaytestAudioSettings.value;
@@ -59,7 +61,7 @@ class ChartEditorPreferencesHandler
     state.playtestBotPlayMode = save.chartEditorPlaytestBotPlayMode.value;
     state.playtestSongScripts = save.chartEditorPlaytestSongScripts.value;
     ChartEditorState.stackedNoteThreshold = save.chartEditorStackedNoteThreshold.value;
-    state.currentTheme = save.chartEditorTheme.value;
+    state.currentTheme = state.newLayout ? ChartEditorTheme.Dark : save.chartEditorTheme.value;
     state.metronomeVolume = save.chartEditorMetronomeVolume.value;
     state.hitsoundVolumePlayer = save.chartEditorHitsoundVolumePlayer.value;
     state.hitsoundVolumeOpponent = save.chartEditorHitsoundVolumeOpponent.value;

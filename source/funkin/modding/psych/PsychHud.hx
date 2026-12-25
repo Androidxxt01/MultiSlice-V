@@ -45,9 +45,15 @@ class PsychBar extends FlxSpriteGroup
     rightBar.color = FlxColor.BLACK;
     leftBar.antialiasing = rightBar.antialiasing = bg.antialiasing;
 
+    final filled:Bool = path != null && path.toString().endsWith('health-bar.png');
+    if (filled)
+    {
+      bg.color = FlxColor.BLACK;
+      add(bg);
+    }
     add(leftBar);
     add(rightBar);
-    add(bg);
+    if (!filled) add(bg);
     regenerateClips();
   }
 

@@ -147,7 +147,7 @@ class ChartEditorGridLines
     var grid = chartEditorState.gridTiledSprite;
     if (grid == null) return;
 
-    var viewTopScreen:Float = ChartEditorState.MENU_BAR_HEIGHT;
+    var viewTopScreen:Float = ChartEditorState.TOP_BAR_HEIGHT;
     // Down to the playbar itself, so the playfield still shows behind the mixer bar.
     var viewBottomScreen:Float = FlxG.height - ChartEditorState.PLAYBAR_BASE_HEIGHT;
 

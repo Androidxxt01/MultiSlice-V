@@ -65,6 +65,7 @@ class GraphicsQuality implements ConsoleClass
         Preferences.spriteQuality = 'high';
     }
     Preferences.detectedQuality = preset;
+    ScreenQuality.applyUpscaling();
   }
 
   /**
@@ -115,6 +116,7 @@ class GraphicsQuality implements ConsoleClass
     emergency = value;
     if (value) DynamicResolution.dropToMinimum();
     else DynamicResolution.enabled = Preferences.dynamicResolution;
+    ScreenQuality.applyUpscaling();
     ScreenQuality.applyText();
   }
 

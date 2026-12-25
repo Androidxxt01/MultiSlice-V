@@ -25,7 +25,7 @@
 			{
 				"name": "android-manager",
 				"link": "https://github.com/MultiSliceCrew/android-manager",
-				"branch": "063e3fae85d68ce7412f080d25fe486e84122c2c"
+				"branch": "d1ea02243170ed5039e47c478ef69375fc636103"
 			},
 			{
 				"name": "extension-bluetooth",
@@ -60,7 +60,7 @@
 			{
 				"name": "extension-linuxtools",
 				"link": "https://github.com/MultiSliceCrew/extension-linuxtools",
-				"branch": "d83cad49de31ed2544aa012b191fa9810e7b86af"
+				"branch": "89c5a6a54f8817366f604fc2eccf20b1f5dbdc5e"
 			},
 			{
 				"name": "dox",
@@ -89,7 +89,7 @@
 			{
 				"name": "flixel",
 				"link": "https://github.com/MultiSliceCrew/flixel",
-				"branch": "c35e367223558db7407b6fab4b2bf0f8dc65416a"
+				"branch": "6e2b26ad12987ec101f559285926399ca26004c2"
 			},
 			{
 				"name": "flixel-addons",
@@ -160,7 +160,7 @@
 			{
 				"name": "haxeui-core",
 				"link": "https://github.com/MultiSliceCrew/haxeui-core",
-				"branch": "b5fa75e6894f2925d646e75c48d9ef4924041562"
+				"branch": "8e03507eae52721936fb98673bf85ab2cd3a1711"
 			},
 			{
 				"name": "haxeui-flixel",
@@ -170,7 +170,7 @@
 			{
 				"name": "hxcpp",
 				"link": "https://github.com/MultiSliceCrew/hxcpp",
-				"branch": "0231591cda25c42f0c4d886f9eab46140b921248"
+				"branch": "bbff774c8d687725243417dcd20452e7851f1f31"
 			},
 			{
 				"name": "hxcpp-debug-server",
@@ -181,7 +181,7 @@
 			{
 				"name": "hxdiscord_rpc",
 				"link": "https://github.com/MultiSliceCrew/hxdiscord_rpc",
-				"branch": "6483f0e2f2762e668e783e05a0e7f42d8386edef"
+				"branch": "cbd3bd585d7d8eb0d43f5468693e79914b0c1827"
 			},
 			{
 				"name": "hxjsonast",
@@ -259,7 +259,7 @@
 			{
 				"name": "miniaudio",
 				"link": "https://github.com/MultiSliceCrew/miniaudio",
-				"branch": "95eaca018d3679556d929b02dd8c8a6835beeb52"
+				"branch": "13d4d6346c831e0726f465ac435ed46bff0e1b4e"
 			},
 			{
 				"name": "moonchart",
@@ -274,12 +274,12 @@
 			{
 				"name": "network",
 				"link": "https://github.com/MultiSliceCrew/network",
-				"branch": "55790ed621ef6b04a4b042d97792e8faec7a431f"
+				"branch": "f2a506a2a478d536dcd4476ba471bb49f3437c02"
 			},
 			{
 				"name": "openfl",
 				"link": "https://github.com/MultiSliceCrew/openfl",
-				"branch": "7a18b7dcc26ccfbd3a68b826c7977a9ddc2abf09"
+				"branch": "ce203a7be3b9f46b09f1f5e373b0df55ff0da923"
 			},
 			{
 				"name": "polymod",

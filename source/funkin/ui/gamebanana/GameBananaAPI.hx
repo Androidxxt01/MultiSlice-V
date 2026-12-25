@@ -703,7 +703,7 @@ class GameBananaAPI
         final antivirus:String = string(Reflect.field(file, '_sAvResult'), 'clean').toLowerCase();
         final analysis:String = string(Reflect.field(file, '_sAnalysisResult'), 'ok').toLowerCase();
         var problem:Null<String> = null;
-        if (!INSTALLABLE.exists(ext -> lower.endsWith(ext))) problem = 'This file type cannot be installed here, use Open Page.';
+        if (!INSTALLABLE.exists(ext -> lower.endsWith(ext))) problem = 'This file type cannot be installed here, use Web page.';
         else if (antivirus != 'clean' && antivirus.length > 0) problem = 'GameBanana\'s virus scan flagged this file.';
         else if (analysis != 'ok' && analysis.length > 0)
           problem = string(Reflect.field(file, '_sAnalysisResultVerbose'), 'GameBanana could not check this file.');

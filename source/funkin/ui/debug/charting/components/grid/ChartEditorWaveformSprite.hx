@@ -137,7 +137,7 @@ class ChartEditorWaveformSprite extends FlxSprite
   {
     if (!visible) return;
 
-    var edgeA:Float = chartEditorState.screenToGridY(ChartEditorState.MENU_BAR_HEIGHT);
+    var edgeA:Float = chartEditorState.screenToGridY(ChartEditorState.TOP_BAR_HEIGHT);
     var edgeB:Float = chartEditorState.screenToGridY(FlxG.height - ChartEditorState.PLAYBAR_HEIGHT);
     var viewTop:Float = Math.min(edgeA, edgeB);
     var viewBottom:Float = Math.max(edgeA, edgeB);

@@ -730,6 +730,7 @@ class ChartEditorEventDataToolbox extends ChartEditorBaseToolbox implements Char
     haxe.ui.Toolkit.callLater(function()
     {
       fitScrollHeightsPending = false;
+      if (@:privateAccess this._isDisposed) return;
       toolboxEventsChainScroll.height = Math.max(MIN_CHAIN_LIST_HEIGHT, Math.min(MAX_CHAIN_LIST_HEIGHT, toolboxEventsChainList.height + 4));
       if (this.autoHeight)
       {

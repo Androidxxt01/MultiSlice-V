@@ -101,6 +101,7 @@ class Main extends Sprite
     }
     catch (_:Dynamic) {}
     extension.linuxtools.CrashHandler.install(crashFolder + '/native-crash.log');
+    extension.linuxtools.Usage.raiseOpenFilesLimit();
     #end
 
     #if (cpp && mobile)
@@ -153,6 +154,14 @@ class Main extends Sprite
   {
     if (Preferences.debugDisplay == DebugDisplayMode.Off || debugDisplay == null || debugDisplayAnchor != TOP_LEFT) return null;
     return (debugDisplay.x + debugDisplay.panelWidth * debugDisplay.scaleX) / Math.max(0.01, FlxG.scaleMode.scale.x) + 12;
+  }
+
+  public static function debugDisplayBottom(leftSide:Bool):Null<Float>
+  {
+    if (Preferences.debugDisplay == DebugDisplayMode.Off || debugDisplay == null) return null;
+    if (debugDisplayAnchor != (leftSide ? TOP_LEFT : TOP_RIGHT)) return null;
+    final top:Float = FlxG.game == null ? 0 : FlxG.game.y;
+    return (debugDisplay.y + debugDisplay.panelHeight * debugDisplay.scaleY - top) / Math.max(0.01, FlxG.scaleMode.scale.y);
   }
 
   public static function reserveTopArea(gameBottom:Float):Void

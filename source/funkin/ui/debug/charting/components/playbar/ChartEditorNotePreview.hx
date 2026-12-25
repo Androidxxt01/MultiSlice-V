@@ -21,14 +21,14 @@ class ChartEditorNotePreview extends FlxSprite
   static final NOTE_WIDTH:Int = 5;
   static final WIDTH:Int = NOTE_WIDTH * 9;
   static final NOTE_HEIGHT:Int = 1;
-  static final BG_COLOR:FlxColor = 0xFF606060;
+  static final BG_COLOR:FlxColor = 0xFF232834;
   static final LEFT_COLOR:FlxColor = 0xFFFF22AA;
   static final DOWN_COLOR:FlxColor = 0xFF00EEFF;
   static final UP_COLOR:FlxColor = 0xFF00CC00;
   static final RIGHT_COLOR:FlxColor = 0xFFCC1111;
-  static final EVENT_COLOR:FlxColor = 0xFF111111;
+  static final EVENT_COLOR:FlxColor = 0xFFC9D2E6;
   static final SELECTED_COLOR:FlxColor = 0xFFFFFF00;
-  static final OVERLAPPING_COLOR:FlxColor = 0xFF640000;
+  static final OVERLAPPING_COLOR:FlxColor = 0xFFA83A3A;
 
   var previewHeight:Int;
 

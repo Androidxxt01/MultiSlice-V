@@ -242,7 +242,9 @@ class ChartEditorState extends UIState // UIState derives from MusicBeatState
   /**
    * The height of the menu bar in the layout.
    */
-  public static final MENU_BAR_HEIGHT:Int = 32;
+  public static final MENU_BAR_HEIGHT:Int = 34;
+
+  public static final TOP_BAR_HEIGHT:Int = MENU_BAR_HEIGHT + funkin.ui.debug.charting.components.layout.ChartEditorToolbar.HEIGHT;
 
   /**
    * The height of the playbar itself.
@@ -272,7 +274,7 @@ class ChartEditorState extends UIState // UIState derives from MusicBeatState
   /**
    * The Y position of the note selection buttons, just under the menu bar.
    */
-  public static final NOTE_SELECT_BUTTON_Y:Int = MENU_BAR_HEIGHT + 4;
+  public static final NOTE_SELECT_BUTTON_Y:Int = TOP_BAR_HEIGHT + 4;
 
   /**
    * Space between the note selection buttons and the playhead.
@@ -287,7 +289,7 @@ class ChartEditorState extends UIState // UIState derives from MusicBeatState
   /**
    * The initial vertical position of the chart grid.
    */
-  public static final GRID_INITIAL_Y_POS:Int = MENU_BAR_HEIGHT + GRID_TOP_PAD;
+  public static final GRID_INITIAL_Y_POS:Int = TOP_BAR_HEIGHT + GRID_TOP_PAD;
 
   /**
    * The X position of the note preview area.
@@ -1157,6 +1159,23 @@ class ChartEditorState extends UIState // UIState derives from MusicBeatState
   var currentGirlfriendCharacterPlayer:Null<CharacterPlayer> = null;
 
   var menubarItemToggleToolboxGirlfriendPreview:Null<haxe.ui.containers.menus.MenuCheckBox> = null;
+
+  var menubarItemDockPanels:Null<haxe.ui.containers.menus.MenuCheckBox> = null;
+
+  var newLayout:Bool = false;
+
+  final waiting:Array<Void->Void> = [];
+
+  function whenOnTop(action:Void->Void):Void
+  {
+    if (subState == null) action();
+    else
+      waiting.push(action);
+  }
+
+  var toolbar:Null<funkin.ui.debug.charting.components.layout.ChartEditorToolbar> = null;
+
+  public var docks(default, null):Null<funkin.ui.debug.charting.components.layout.ChartEditorDock.ChartEditorDocks> = null;
 
   var girlfriendPreviewDirty:Bool = true;
 
@@ -3646,16 +3665,8 @@ class ChartEditorState extends UIState // UIState derives from MusicBeatState
     #end
 
     funkin.ui.debug.charting.handlers.editor.ChartEditorSessionHandler.restoreSession(this);
+    this.openStartingPanels();
     FlxG.signals.focusLost.add(saveSessionOnFocusLost);
-
-    #if FEATURE_TOUCH_CONTROLS
-    addBackButton(FlxG.width - 230, FlxG.height - 200, flixel.util.FlxColor.WHITE, function()
-    {
-      this.quitChartEditor(true);
-      backButton?.animation.play('idle');
-      backButton?.resetCallbacks();
-    }, 0.3);
-    #end
   }
 
   #if FEATURE_DISCORD_RPC
@@ -3731,6 +3742,7 @@ class ChartEditorState extends UIState // UIState derives from MusicBeatState
       root.height = Screen.instance.height;
     }
     this.relayoutDialogs();
+    docks?.place();
     this.refreshUIScaleLabel();
 
     if (menuBG != null)
@@ -3846,6 +3858,13 @@ class ChartEditorState extends UIState // UIState derives from MusicBeatState
     if (gridTiledSprite != null && (FlxG.width != layoutWidth || FlxG.height != layoutHeight || gridTiledSprite.x != GRID_X_POS)) relayoutToGameSize();
 
     menubar.paddingLeft = Main.debugDisplayPadding();
+    toolbar?.sync();
+    docks?.update();
+    if (subState == null && waiting.length > 0)
+    {
+      for (action in waiting.splice(0, waiting.length))
+        action();
+    }
 
     var previewInputUsed:Bool = ChartEditorMetadataToolbox.handleAltInstrumentalPreview(this);
 
@@ -4505,6 +4524,8 @@ class ChartEditorState extends UIState // UIState derives from MusicBeatState
     ChartEditorCommandPalette.instance?.close();
     FlxG.signals.focusLost.remove(saveSessionOnFocusLost);
     funkin.ui.debug.charting.components.ChartEditorTouchToolbar.hideToolbar();
+    docks = null;
+    toolbar = null;
     playerStageBackdrop?.destroy();
     playerStageBackdrop = null;
     opponentStageBackdrop?.destroy();

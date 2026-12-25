@@ -40,6 +40,12 @@ class ChartEditorToolboxHandler
 {
   public static function setToolboxState(state:ChartEditorState, id:String, shown:Bool):Void
   {
+    if (shown && state.subState != null)
+    {
+      state.whenOnTop(() -> setToolboxState(state, id, true));
+      return;
+    }
+
     var existing:Null<CollapsibleDialog> = state.activeToolboxes.get(id);
     var isShown:Bool = existing != null && !existing.hidden && Screen.instance.rootComponents.contains(existing);
     if (shown == isShown) return;
@@ -81,10 +87,12 @@ class ChartEditorToolboxHandler
     var hasOpened:Bool = toolbox != null;
 
     if (toolbox == null) toolbox = initToolbox(state, id);
+    state.docks?.beforeShow(id, toolbox);
+    var docked:Bool = state.docks?.isDocked(id) ?? false;
 
     if (toolbox != null)
     {
-      if (hasOpened)
+      if (hasOpened && !docked)
       {
         var screenWidth:Float = Screen.instance.width;
         var screenHeight:Float = Screen.instance.height;
@@ -111,6 +119,7 @@ class ChartEditorToolboxHandler
       if (isPreferences) state.preferencesListening = false;
 
       toolbox.showDialog(false);
+      state.docks?.afterShow(id, toolbox);
       clearHaxeUIFocus();
 
       if (isPreferences)
@@ -127,7 +136,7 @@ class ChartEditorToolboxHandler
         if (Std.isOfType(component, Menu)) Screen.instance.moveComponentToFront(component);
       }
 
-      state.playSound(Paths.sound('ui/editors/chart-editor/charting-sounds/window-open'));
+      if (!docked) state.playSound(Paths.sound('ui/editors/chart-editor/charting-sounds/window-open'));
 
       switch (id)
       {
@@ -171,8 +180,9 @@ class ChartEditorToolboxHandler
     {
       clearHaxeUIFocus();
       toolbox.hideDialog(DialogButton.CANCEL);
+      state.docks?.afterHide(id);
 
-      state.playSound(Paths.sound('ui/editors/chart-editor/charting-sounds/window-exit'));
+      if (!(state.docks?.isDocked(id) ?? false)) state.playSound(Paths.sound('ui/editors/chart-editor/charting-sounds/window-exit'));
 
       switch (id)
       {
@@ -264,9 +274,10 @@ class ChartEditorToolboxHandler
 
   public static function hideAllToolboxes(state:ChartEditorState):Void
   {
-    for (toolbox in state.activeToolboxes.values())
+    for (id => toolbox in state.activeToolboxes)
     {
       toolbox.hideDialog(DialogButton.CANCEL);
+      state.docks?.afterHide(id);
     }
   }
 

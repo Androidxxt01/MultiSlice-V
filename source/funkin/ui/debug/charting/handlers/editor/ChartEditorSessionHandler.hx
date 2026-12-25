@@ -9,6 +9,14 @@ import haxe.ui.containers.menus.MenuCheckBox;
 @:access(funkin.ui.debug.charting.ChartEditorState)
 class ChartEditorSessionHandler
 {
+  static final LAYOUT:Int = 2;
+
+  public static function isCurrentLayout():Bool
+  {
+    final session:Dynamic = Save.instance.getChartEditorSession();
+    return session != null && session.layout == LAYOUT;
+  }
+
   static function getToolboxMenuItems(state:ChartEditorState):Map<String, Null<MenuCheckBox>>
   {
     return [
@@ -46,8 +54,10 @@ class ChartEditorSessionHandler
 
       final toolbar:Null<ChartEditorTouchToolbar> = ChartEditorTouchToolbar.instance;
       Save.instance.setChartEditorSession({
+        layout: LAYOUT,
         toolboxes: toolboxes,
         toolbarCollapsed: toolbar?.isCollapsed() ?? false,
+        docked: state.docks?.enabled ?? true,
         multiSelect: state.touchMultiSelect,
         boxSelect: state.touchBoxSelect
       });
@@ -64,8 +74,14 @@ class ChartEditorSessionHandler
     state.touchBoxSelect = session.boxSelect == true;
     ChartEditorTouchToolbar.instance?.applySession(session.toolbarCollapsed == true);
 
+    if (session.docked == false && state.docks != null)
+    {
+      state.docks.enabled = false;
+      if (state.menubarItemDockPanels != null) state.menubarItemDockPanels.selected = false;
+    }
+
     final toolboxes:Null<Array<Dynamic>> = Std.isOfType(session.toolboxes, Array) ? session.toolboxes : null;
-    if (toolboxes == null) return;
+    if (toolboxes == null || state.newLayout) return;
 
     final menuItems:Map<String, Null<MenuCheckBox>> = getToolboxMenuItems(state);
     for (entry in toolboxes)
@@ -73,16 +89,19 @@ class ChartEditorSessionHandler
       final id:String = Std.string(entry.id);
       final menuItem:Null<MenuCheckBox> = menuItems.get(id);
       if (menuItem == null) continue;
-      if (!menuItem.selected) menuItem.selected = true;
-
-      haxe.ui.Toolkit.callLater(() -> haxe.ui.Toolkit.callLater(() -> applyToolboxLayout(state, id, entry)));
+      state.whenOnTop(() ->
+      {
+        if (!menuItem.selected) menuItem.selected = true;
+        state.setToolboxState(id, true);
+        haxe.ui.Toolkit.callLater(() -> haxe.ui.Toolkit.callLater(() -> applyToolboxLayout(state, id, entry)));
+      });
     }
   }
 
   static function applyToolboxLayout(state:ChartEditorState, id:String, entry:Dynamic):Void
   {
     final toolbox:Null<CollapsibleDialog> = state.activeToolboxes.get(id);
-    if (toolbox == null) return;
+    if (toolbox == null || (state.docks?.isDocked(id) ?? false)) return;
 
     final x:Float = toFloat(entry.x, toolbox.left);
     final y:Float = toFloat(entry.y, toolbox.top);
