@@ -5,6 +5,10 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [2.1.3] - 2026-12-23
+### Fixed
+- The first player's keyboard, gamepad and per-controller bindings were saved under `p2` instead of `p1`. Existing saves are migrated once on load without overwriting bindings already in `p1`.
+
 ## [2.1.2] - 2026-12-21
 ### Added
 - `stats` with play time, song time, sessions, songs played and cleared, notes hit and missed, game overs, best combo, first and last played dates, and how many times each song was started.
