@@ -422,7 +422,34 @@ jobs:
           keep: ${{ steps.cache-astc.outputs.cache-primary-key }}
 
       - name: Build
+        env:
+          HXCPP_DEBUG_LINK_AND_STRIP: '1'
         run: haxelib run lime build android -release -arm64 -DGITHUB_BUILD -DNO_FEATURE_MOBILE_ADVERTISEMENTS -DNO_FEATURE_MOBILE_IAP
+
+      - name: Dump native symbols
+        shell: bash
+        run: |
+          set -euo pipefail
+          so=$(find export/release/android -type f -name '*ApplicationMain*.so' -printf '%s %p\n' | sort -nr | sed -n '1s/^[0-9][0-9]* //p')
+          if [ -z "$so" ]; then
+            echo "No *ApplicationMain*.so found under export/release/android" >&2
+            exit 1
+          fi
+          echo "Dumping symbols from $so"
+          nm="$ANDROID_SDK_ROOT/ndk/$NDK_VERSION/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-nm"
+          "$nm" -n -C --defined-only "$so" | gzip -9 > symbols.txt.gz
+          if ! gzip -dc symbols.txt.gz | grep -w hxcpp_main > /dev/null; then
+            echo "hxcpp_main not found in symbols.txt.gz" >&2
+            exit 1
+          fi
+
+      - name: MultiSlice-symbols
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: MultiSlice-symbols
+          path: symbols.txt.gz
+          if-no-files-found: error
 
       - name: Save Gradle cache
         if: steps.cache-gradle.outputs.cache-hit != 'true'
