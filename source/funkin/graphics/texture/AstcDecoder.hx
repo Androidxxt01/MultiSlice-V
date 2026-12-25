@@ -48,6 +48,12 @@ class AstcDecoder
     return bytes != null && bytes.length >= 16 && bytes.get(0) == 0x13 && bytes.get(1) == 0xAB && bytes.get(2) == 0xA1 && bytes.get(3) == 0x5C;
   }
 
+  static function isPremultiplied(bytes:Bytes, blockWidth:Int, blockHeight:Int, width:Int, height:Int):Bool
+  {
+    final end:Int = 16 + Math.ceil(width / blockWidth) * Math.ceil(height / blockHeight) * 16;
+    return bytes.length >= end + 16 && bytes.getString(end, 13) == 'premultiplied';
+  }
+
   /**
    * Decodes an `.astc` file into a Lime image, or returns null when it is not a 2D LDR ASTC file.
    */
@@ -63,6 +69,7 @@ class AstcDecoder
     final status:Int = untyped __cpp__('ms_astc_decode({0}, {1}, {2})', bytes.getData(), bytes.length, pixels.getData());
     if (status != 0) return null;
     final buffer:ImageBuffer = new ImageBuffer(UInt8Array.fromBytes(pixels), width, height);
+    buffer.premultiplied = isPremultiplied(bytes, info[3], info[4], width, height);
     return new Image(buffer, 0, 0, width, height);
     #else
     return null;

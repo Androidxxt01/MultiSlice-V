@@ -1,5 +1,9 @@
+#[cfg(feature = "astc")]
+mod astc;
 mod atlas;
 mod image;
+#[cfg(feature = "audio")]
+mod ogg;
 mod pack;
 mod quant;
 mod resize;
@@ -21,6 +25,11 @@ const USAGE: &str = "ms-optimizer <command>
 
 commands:
   pack                 read a pack request as JSON from stdin and print the best layout
+  astc                 read a list of textures as JSON from stdin, compress them to ASTC and print
+                       the block size, PSNR and size of each one
+  astc-decode IN OUT   turn an ASTC texture back into a PNG
+  ogg PATHS...         losslessly shrink every Vorbis file in PATHS in place
+                       --dry-run --report FILE --jobs N
   encode               read raw pixels from stdin and print an optimized PNG
                        --width N --height N --channels 1-4
   png PATHS...         losslessly shrink every PNG in PATHS in place
@@ -35,6 +44,7 @@ commands:
                        --area-ratio F --size-growth F --dry-run
                        --quantize --colors N --min-colors N --min-psnr F
                        --merge-tolerance N  merge frames that differ by at most N per channel
+                       --prefer-area        pick the smallest texture instead of the smallest file
                        --max-size N         downscale bigger atlases with Lanczos, reported as original_size
 
 every command takes --threads N to limit the worker threads (RAYON_NUM_THREADS works too)
@@ -178,8 +188,39 @@ fn run_quantize(args: &Args) -> Result<(), String> {
     Ok(())
 }
 
+#[cfg(feature = "astc")]
+fn run_astc() -> Result<(), String> {
+    let mut input = String::new();
+    io::stdin().read_to_string(&mut input).map_err(|e| e.to_string())?;
+    let request: astc::Request = serde_json::from_str(&input).map_err(|e| e.to_string())?;
+    let results = astc::run(&request);
+    println!("{}", serde_json::to_string(&results).map_err(|e| e.to_string())?);
+    Ok(())
+}
+
+#[cfg(not(feature = "astc"))]
+fn run_astc() -> Result<(), String> {
+    Err("this build has no ASTC encoder".into())
+}
+
+#[cfg(feature = "astc")]
+fn run_astc_decode(args: &Args) -> Result<(), String> {
+    let [from, to] = args.paths.as_slice() else {
+        return Err("astc-decode needs an ASTC file and a PNG path".into());
+    };
+    let data = fs::read(from).map_err(|e| e.to_string())?;
+    let (width, height, pixels) = astc::decode(&data)?;
+    let png = image::encode_raw(width, height, 4, pixels, &args.settings())?;
+    fs::write(to, png).map_err(|e| e.to_string())
+}
+
+#[cfg(not(feature = "astc"))]
+fn run_astc_decode(_: &Args) -> Result<(), String> {
+    Err("this build has no ASTC encoder".into())
+}
+
 #[derive(Serialize)]
-struct PngEntry {
+struct FileEntry {
     path: String,
     before: u64,
     after: u64,
@@ -187,23 +228,37 @@ struct PngEntry {
 }
 
 #[derive(Serialize)]
-struct PngReport {
+struct FileReport {
     files: usize,
     changed: usize,
     before: u64,
     after: u64,
     seconds: f64,
-    entries: Vec<PngEntry>,
+    entries: Vec<FileEntry>,
 }
 
 fn run_png(args: &Args) -> Result<(), String> {
+    let settings = args.settings();
+    shrink_files(args, "png", |data| image::optimize_png(data, &settings))
+}
+
+#[cfg(feature = "audio")]
+fn run_ogg(args: &Args) -> Result<(), String> {
+    shrink_files(args, "ogg", ogg::optimize)
+}
+
+#[cfg(not(feature = "audio"))]
+fn run_ogg(_: &Args) -> Result<(), String> {
+    Err("this build has no Vorbis support".into())
+}
+
+fn shrink_files(args: &Args, extension: &str, shrink: impl Fn(&[u8]) -> Result<Option<Vec<u8>>, String> + Sync) -> Result<(), String> {
     let jobs: usize = args.number("jobs", 0);
     if jobs > 0 {
         let _ = rayon::ThreadPoolBuilder::new().num_threads(jobs).build_global();
     }
-    let settings = args.settings();
     let dry_run = args.flag("dry-run");
-    let mut files: Vec<(PathBuf, u64)> = collect(&args.paths, &["png"]).into_iter().map(|p| {
+    let mut files: Vec<(PathBuf, u64)> = collect(&args.paths, &[extension]).into_iter().map(|p| {
         let size = fs::metadata(&p).map(|m| m.len()).unwrap_or(0);
         (p, size)
     }).collect();
@@ -212,27 +267,27 @@ fn run_png(args: &Args) -> Result<(), String> {
     let done = AtomicUsize::new(0);
     let total = files.len();
     let shared: Mutex<HashMap<u128, Arc<OnceLock<Result<Option<Vec<u8>>, String>>>>> = Mutex::new(HashMap::new());
-    let mut entries: Vec<PngEntry> = files
+    let mut entries: Vec<FileEntry> = files
         .par_iter()
         .map(|(path, _)| {
             let display = path.to_string_lossy().replace('\\', "/");
             let original = match fs::read(path) {
                 Ok(data) => data,
-                Err(e) => return PngEntry { path: display, before: 0, after: 0, error: Some(e.to_string()) },
+                Err(e) => return FileEntry { path: display, before: 0, after: 0, error: Some(e.to_string()) },
             };
             let before = original.len() as u64;
             let key = xxh3_128(&original);
             let slot = shared.lock().unwrap().entry(key).or_default().clone();
-            let result = slot.get_or_init(|| image::optimize_png(&original, &settings)).clone();
+            let result = slot.get_or_init(|| shrink(&original)).clone();
             let finished = done.fetch_add(1, Ordering::Relaxed) + 1;
             let entry = match result {
                 Ok(Some(optimized)) => {
                     let after = optimized.len() as u64;
                     let error = if dry_run { None } else { write_atomic(path, &optimized).err() };
-                    PngEntry { path: display, before, after: if error.is_some() { before } else { after }, error }
+                    FileEntry { path: display, before, after: if error.is_some() { before } else { after }, error }
                 }
-                Ok(None) => PngEntry { path: display, before, after: before, error: None },
-                Err(e) => PngEntry { path: display, before, after: before, error: Some(e) },
+                Ok(None) => FileEntry { path: display, before, after: before, error: None },
+                Err(e) => FileEntry { path: display, before, after: before, error: Some(e) },
             };
             eprintln!("[{finished}/{total}] {} {} -> {}", entry.path, entry.before, entry.after);
             entry
@@ -241,7 +296,7 @@ fn run_png(args: &Args) -> Result<(), String> {
     entries.sort_by(|a, b| a.path.cmp(&b.path));
     let before: u64 = entries.iter().map(|e| e.before).sum();
     let after: u64 = entries.iter().map(|e| e.after).sum();
-    let report = PngReport {
+    let report = FileReport {
         files: entries.len(),
         changed: entries.iter().filter(|e| e.after < e.before).count(),
         before,
@@ -250,9 +305,10 @@ fn run_png(args: &Args) -> Result<(), String> {
         entries,
     };
     eprintln!(
-        "{} of {} PNG files shrunk, {} -> {} ({:.1}% saved) in {:.1}s",
+        "{} of {} {} files shrunk, {} -> {} ({:.1}% saved) in {:.1}s",
         report.changed,
         report.files,
+        extension.to_uppercase(),
         human(report.before),
         human(report.after),
         if report.before > 0 { 100.0 * (report.before - report.after) as f64 / report.before as f64 } else { 0.0 },
@@ -265,7 +321,7 @@ fn run_png(args: &Args) -> Result<(), String> {
 }
 
 fn write_atomic(path: &Path, data: &[u8]) -> Result<(), String> {
-    let temp = path.with_extension("png.tmp");
+    let temp = path.with_extension("optimizer.tmp");
     fs::write(&temp, data).map_err(|e| e.to_string())?;
     fs::rename(&temp, path).map_err(|e| {
         let _ = fs::remove_file(&temp);
@@ -388,6 +444,7 @@ fn run_atlas(args: &Args) -> Result<(), String> {
         min_colors: args.number("min-colors", 16),
         min_psnr: args.number("min-psnr", 42.0),
         merge_tolerance: args.number("merge-tolerance", 0),
+        prefer_area: args.flag("prefer-area"),
         settings: args.settings(),
     };
     let result = atlas::optimize(Path::new(path), &options)?;
@@ -424,6 +481,9 @@ fn main() -> ExitCode {
         "scan" => run_scan(&args),
         "atlas" => run_atlas(&args),
         "quantize" => run_quantize(&args),
+        "ogg" => run_ogg(&args),
+        "astc" => run_astc(),
+        "astc-decode" => run_astc_decode(&args),
         "version" => {
             println!("{}", env!("CARGO_PKG_VERSION"));
             Ok(())

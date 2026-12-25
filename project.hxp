@@ -977,6 +977,10 @@ class Project extends HXProject
         {
           config.set("android.gradle-project-directory", "bin-bundle");
         }
+        else
+        {
+          config.set("android.compress-native-libs", "true");
+        }
       }
     }
 

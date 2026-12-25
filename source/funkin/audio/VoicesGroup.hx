@@ -1,6 +1,7 @@
 package funkin.audio;
 
 import flixel.group.FlxGroup.FlxTypedGroup;
+import flixel.sound.FlxSound;
 import funkin.audio.waveform.WaveformData;
 
 @:nullSafety
@@ -109,7 +110,7 @@ class VoicesGroup extends SoundGroup
     voice.play(forceRestart || wasPending, time);
   }
 
-  public function updatePending(masterTime:Float, masterPlaying:Bool):Void
+  public function updatePending(masterTime:Float, masterPlaying:Bool, ?master:FlxSound):Void
   {
     if (!masterPlaying || pendingVoices.length == 0) return;
 
@@ -142,13 +143,56 @@ class VoicesGroup extends SoundGroup
         #else
         if (time <= voice.length)
         {
-          voice.play(true, time);
+          if (master != null) voice.syncTo(master, -(masterTime - time), true);
+          else
+            voice.play(true, time);
         }
         #end
       }
 
       i--;
     }
+  }
+
+  public function syncTo(music:FlxSound):Void
+  {
+    playerVoices?.forEachAlive(voice -> syncVoice(voice, music, playerVoicesOffset));
+    opponentVoices?.forEachAlive(voice -> syncVoice(voice, music, opponentVoicesOffset));
+  }
+
+  function syncVoice(voice:FunkinSound, music:FlxSound, offset:Float):Void
+  {
+    final time:Float = music.time - offset;
+    if (time < 0)
+    {
+      playVoice(voice, true, music.time, offset);
+      return;
+    }
+
+    removePendingVoice(voice);
+    if (voice.length > 0 && time > voice.length)
+    {
+      voice.pause();
+      return;
+    }
+    voice.syncTo(music, -offset, true);
+  }
+
+  public function syncError(music:FlxSound):Float
+  {
+    var error:Float = 0;
+    final measure = (voice:FunkinSound, offset:Float) ->
+    {
+      final before:Float = music.time;
+      final time:Float = voice.time + offset;
+      final after:Float = music.time;
+      if (!voice.playing || (voice.length > 0 && before - offset > voice.length)) return;
+      final distance:Float = Math.abs(time - before) < Math.abs(time - after) ? time - before : time - after;
+      if (Math.abs(distance) > Math.abs(error)) error = distance;
+    }
+    playerVoices?.forEachAlive(voice -> measure(voice, playerVoicesOffset));
+    opponentVoices?.forEachAlive(voice -> measure(voice, opponentVoicesOffset));
+    return error;
   }
 
   function queueVoice(voice:FunkinSound, offset:Float):Void

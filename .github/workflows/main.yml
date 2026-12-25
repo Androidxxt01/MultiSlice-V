@@ -394,10 +394,10 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: astc-textures
-          key: astc-v2-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py') }}-${{ steps.assets.outputs.ref }}
+          key: astc-v4-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py', 'tools/optimizer/src/**') }}-${{ steps.assets.outputs.ref }}
           restore-keys: |
-            astc-v2-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py') }}-
-            astc-v2-
+            astc-v4-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py', 'tools/optimizer/src/**') }}-
+            astc-v4-
 
       - name: Optimize Assets
         uses: ./.github/actions/optimize-assets
@@ -416,7 +416,7 @@ jobs:
         if: steps.cache-astc.outputs.cache-hit != 'true'
         uses: ./.github/actions/prune-caches
         with:
-          prefix: astc-v2-
+          prefix: astc-v4-
           keep: ${{ steps.cache-astc.outputs.cache-primary-key }}
 
       - name: Build
@@ -645,10 +645,10 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: astc-textures
-          key: astc-v3-ios-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py') }}-${{ steps.assets.outputs.ref }}
+          key: astc-v4-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py', 'tools/optimizer/src/**') }}-${{ steps.assets.outputs.ref }}
           restore-keys: |
-            astc-v3-ios-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py') }}-
-            astc-v3-ios-
+            astc-v4-${{ hashFiles('astc-compression-data.json', 'tools/optimize_assets.py', 'tools/optimizer/src/**') }}-
+            astc-v4-
 
       - name: Optimize Assets
         uses: ./.github/actions/optimize-assets
@@ -678,7 +678,7 @@ jobs:
         if: steps.cache-astc.outputs.cache-hit != 'true'
         uses: ./.github/actions/prune-caches
         with:
-          prefix: astc-v3-ios-
+          prefix: astc-v4-
           keep: ${{ steps.cache-astc.outputs.cache-primary-key }}
 
       - name: Build
