@@ -196,7 +196,9 @@ jobs:
           echo "YOUTUBE_API_KEY=$YOUTUBE_API_KEY" >> .env
 
       - name: Build
-        run: haxelib run lime build linux -release -64 -DGITHUB_BUILD
+        run: |
+          if command -v clang++ > /dev/null; then export HXCPP_LINUX_CLANG=1; fi
+          haxelib run lime build linux -release -64 -DGITHUB_BUILD
 
       - name: Shrink build
         run: node tools/shrink_build.mjs export/release/linux/bin --platform linux
@@ -479,6 +481,30 @@ jobs:
         with:
           platform: android
           hxcpp-ref: ${{ steps.setup.outputs.hxcpp-ref }}
+
+  android-start:
+    name: Android start test
+    needs: android
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - name: Download APK
+        uses: actions/download-artifact@v5
+        with:
+          name: MultiSlice-Android
+          path: apk
+
+      - name: Find APK
+        id: apk
+        run: echo "path=$(find apk -name '*.apk' | head -n 1)" >> "$GITHUB_OUTPUT"
+
+      - name: Open the game on a simulated Android
+        uses: MultiSliceCrew/lime-addons/actions/start-test@main
+        with:
+          apk: ${{ steps.apk.outputs.path }}
+          package: funkin.multislice
 
   macos:
     name: macOS

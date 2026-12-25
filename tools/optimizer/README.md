@@ -26,6 +26,8 @@ Atlas options: `--prefer-area` picks the layout with the fewest pixels instead o
 
 Speed: layouts are compared with a fast encode and only the chosen one gets the full encode, 8-bit images are decoded straight to bytes, the palette ladder shares one sorted histogram, `png` starts with the biggest files and optimizes identical files once, and `scan` only hashes files whose size matches another one, with xxHash3. Every command takes `--threads N` (or `RAYON_NUM_THREADS`); `optimize_assets.py` gives each run the cores divided by `--jobs` (at least 2), or `--rust-threads`.
 
+Damage that an average hides: a picture can have a high PSNR and still show rings around a light or lose the texture of a wall, because most of its pixels did not change. After the PSNR, `quantize`, `atlas --quantize` and `astc` compare the structure of every 8x8 window (SSIM of the brightness and of the alpha, looking at the worst hundredth) and look for soft gradients that turned into steps. A palette or a bigger ASTC block that fails is not used, so the picture keeps its colors or gets a smaller block. ASTC textures below 42 dB are also encoded again with the slow `thorough` search, about 0.3 dB better at the same size.
+
 Palette options: `--quantize`, `--colors N`, `--min-colors N`, `--min-psnr F`. Quality is the PSNR of visible pixels with premultiplied alpha, also counting the worst 32x32 tile, the same measure the Python script uses.
 
 Encoder options: `--level 0-6`, `--compression 1-12`, `--zopfli-limit BYTES`, `--zopfli-iterations N`. `png` also takes `--dry-run`, `--report FILE`, `--jobs N` and `--timeout SECONDS`.

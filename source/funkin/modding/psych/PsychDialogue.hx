@@ -282,13 +282,13 @@ class PsychDialogue extends FlxSpriteGroup
 
   function pressedBack():Bool
   {
-    if (funkin.PlayerSettings.player1.controls.BACK) return true;
+    if (funkin.PlayerSettings.player1.controls.BACK_P) return true;
     return funkin.util.input.TouchUtil.justPressed && funkin.util.input.TouchUtil.overlaps(skipText, camera);
   }
 
   function pressedAccept():Bool
   {
-    return funkin.PlayerSettings.player1.controls.ACCEPT || funkin.util.input.TouchUtil.justPressed;
+    return funkin.PlayerSettings.player1.controls.ACCEPT_P || funkin.util.input.TouchUtil.justPressed;
   }
 
   override public function update(elapsed:Float):Void

@@ -37,6 +37,27 @@ class Stage3DCamera
   }
 }
 
+/**
+ * A camera that an editor puts in place of the one of the game, in units of the stage.
+ */
+typedef Stage3DView =
+{
+  x:Float,
+  y:Float,
+  z:Float,
+  pitch:Float,
+  yaw:Float,
+  roll:Float,
+  fov:Float,
+
+  /**
+   * How far from the middle of the screen the middle of the picture is, as a part of the screen. Up is negative.
+   */
+  shiftX:Float,
+
+  shiftY:Float
+}
+
 #if FEATURE_FOXLITE
 class Stage3DLayer
 {
@@ -112,6 +133,27 @@ class Stage3D
   public var dioramaActive(default, null):Bool = false;
 
   public var lastViewHeight(default, null):Float = 0;
+
+  /**
+   * Shows the stage from somewhere else than the camera of the game, for editors.
+   */
+  public var viewOverride:Null<Stage3DView> = null;
+
+  /**
+   * Keeps the whole stage in 3D, or out of it, whatever the events of the song say.
+   */
+  public var dioramaLock(default, set):Null<Bool> = null;
+
+  function set_dioramaLock(value:Null<Bool>):Null<Bool>
+  {
+    dioramaLock = value;
+    if (value != null) applyDiorama(value);
+    else
+      applyDiorama(dioramaWanted);
+    return value;
+  }
+
+  var dioramaWanted:Bool = false;
 
   #if FEATURE_FOXLITE
   var layers:Map<Int, Stage3DLayer> = [];
@@ -245,6 +287,12 @@ class Stage3D
   }
 
   public function setDiorama(enabled:Bool):Void
+  {
+    dioramaWanted = enabled;
+    if (dioramaLock == null) applyDiorama(enabled);
+  }
+
+  function applyDiorama(enabled:Bool):Void
   {
     #if FEATURE_FOXLITE
     if (enabled == dioramaActive) return;
@@ -658,6 +706,19 @@ class Stage3D
     layer.scene.setPosition(view.viewX, view.viewY);
 
     lastViewHeight = view.viewHeight;
+    final other:Null<Stage3DView> = viewOverride;
+    if (other != null)
+    {
+      final aspect:Float = view.viewWidth / Math.max(1, view.viewHeight);
+      final moved:foxlite.FoxCamera = layer.camera;
+      moved.fov = Math.max(1, Math.min(170, other.fov));
+      moved.setPosition(other.x, other.y, other.z);
+      moved.setAngle(other.pitch, other.yaw, other.roll);
+      moved.projectionOrigin.set(-other.shiftX * Math.min(1, aspect), other.shiftY / Math.max(1, aspect));
+      moved.update(0);
+      return;
+    }
+    layer.camera.projectionOrigin.set(0, 0);
     final fov:Float = Math.max(1, Math.min(170, cameraState.fov));
     final halfTan:Float = Math.tan(fov * Math.PI / 360);
     final distance:Float = (view.viewHeight / 2) / halfTan / PIXELS_PER_UNIT;

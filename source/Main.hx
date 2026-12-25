@@ -135,6 +135,26 @@ class Main extends Sprite
 
   public static var debugDisplayMinY:Float = 0;
 
+  /**
+   * The corner of the screen where the debug display goes. It goes back to the top left on every screen change.
+   */
+  public static var debugDisplayAnchor:DebugDisplayAnchor = TOP_LEFT;
+
+  /**
+   * Space to leave between the debug display and the borders of the screen, in game pixels.
+   */
+  public static var debugDisplayMargin:flixel.math.FlxPoint = new flixel.math.FlxPoint();
+
+  /**
+   * How much space a bar at the top of the screen has to leave at its left for the debug display, in game pixels.
+   * `null` when nothing is in the way.
+   */
+  public static function debugDisplayPadding():Null<Float>
+  {
+    if (Preferences.debugDisplay == DebugDisplayMode.Off || debugDisplay == null || debugDisplayAnchor != TOP_LEFT) return null;
+    return (debugDisplay.x + debugDisplay.panelWidth * debugDisplay.scaleX) / Math.max(0.01, FlxG.scaleMode.scale.x) + 12;
+  }
+
   public static function reserveTopArea(gameBottom:Float):Void
   {
     if (FlxG.game == null || FlxG.scaleMode == null) return;
@@ -163,7 +183,11 @@ class Main extends Sprite
 
     // Add this signal so we can reposition and resize the memory and fps counter.
     FlxG.signals.preUpdate.add(repositionCounters.bind(true));
-    FlxG.signals.preStateSwitch.add(() -> debugDisplayMinY = 0);
+    FlxG.signals.preStateSwitch.add(() -> {
+      debugDisplayMinY = 0;
+      debugDisplayAnchor = TOP_LEFT;
+      debugDisplayMargin.set();
+    });
 
     // Force a `FunkinCamera` to be the default camera.
     // This allows the blend mode shader to work everywhere.
@@ -278,8 +302,8 @@ class Main extends Sprite
     #end
   }
 
-  static inline var DEBUG_PANEL_WIDTH:Float = 500;
-  static inline var DEBUG_PANEL_HEIGHT:Float = 320;
+  static inline var DEBUG_PANEL_WIDTH:Float = 420;
+  static inline var DEBUG_PANEL_HEIGHT:Float = 330;
 
   function repositionCounters(lerp:Bool):Void
   {
@@ -291,23 +315,37 @@ class Main extends Sprite
 
       if (FlxG.game != null)
       {
-        final thypos:Float = Math.max(
-          Math.max(FullScreenScaleMode.notchSize.x, FullScreenScaleMode.hasFakeCutouts ? FullScreenScaleMode.cutoutSize.x / 2 : 0),
-          10 * scale
-        );
+        final notch:Float = Math.max(FullScreenScaleMode.notchSize.x, FullScreenScaleMode.hasFakeCutouts ? FullScreenScaleMode.cutoutSize.x / 2 : 0);
+        final marginX:Float = debugDisplayMargin.x * FlxG.scaleMode.scale.x;
+        final marginY:Float = debugDisplayMargin.y * FlxG.scaleMode.scale.y;
+        final right:Bool = debugDisplayAnchor == TOP_RIGHT || debugDisplayAnchor == BOTTOM_RIGHT;
+        final bottom:Bool = debugDisplayAnchor == BOTTOM_LEFT || debugDisplayAnchor == BOTTOM_RIGHT;
 
-        if (lerp)
+        var targetX:Float = Math.max(notch, 10 * scale) + marginX;
+        if (right) targetX = FlxG.stage.stageWidth - targetX - debugDisplay.panelWidth * scale;
+        var targetY:Float = (debugDisplayMinY > 0 ? debugDisplayMinY + 6 * scale : 10 * scale) + marginY;
+        if (bottom) targetY = FlxG.stage.stageHeight - 10 * scale - marginY - debugDisplay.panelHeight * scale;
+
+        final far:Bool = Math.abs(targetX - debugDisplay.x) > 200 || Math.abs(targetY - debugDisplay.y) > 200;
+        if (lerp && !far)
         {
-          debugDisplay.x = flixel.math.FlxMath.lerp(debugDisplay.x, thypos, FlxG.elapsed * 3);
+          debugDisplay.x = flixel.math.FlxMath.lerp(debugDisplay.x, targetX, Math.min(FlxG.elapsed * 12, 1));
+          debugDisplay.y = flixel.math.FlxMath.lerp(debugDisplay.y, targetY, Math.min(FlxG.elapsed * 12, 1));
         }
         else
         {
-          debugDisplay.x = thypos;
+          debugDisplay.x = targetX;
+          debugDisplay.y = targetY;
         }
-
-        final targetY:Float = debugDisplayMinY > 0 ? debugDisplayMinY + 6 * scale : 10 * scale;
-        debugDisplay.y = lerp ? flixel.math.FlxMath.lerp(debugDisplay.y, targetY, Math.min(FlxG.elapsed * 12, 1)) : targetY;
       }
     }
   }
+}
+
+enum abstract DebugDisplayAnchor(Int)
+{
+  var TOP_LEFT;
+  var TOP_RIGHT;
+  var BOTTOM_LEFT;
+  var BOTTOM_RIGHT;
 }

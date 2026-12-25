@@ -736,7 +736,19 @@ class OnlineClient
 
   public function quickJoin():Void
   {
-    network.request({t: 'quick', name: '$name\'s room', maxPlayers: 4}, report);
+    network.listRooms(list -> {
+      final open:Array<network.Types.RoomSummary> = [
+        for (entry in list ?? [])
+          if (!entry.locked && !entry.started && entry.players < entry.maxPlayers && entry.meta?.mode == null && (entry.meta?.state ?? 'lobby') == 'lobby') entry
+      ];
+      open.sort((a, b) -> b.players - a.players);
+      if (open.length == 0)
+      {
+        createRoom('$name\'s room');
+        return;
+      }
+      network.joinRoom(open[0].id, null, (joined, error) -> if (error != null) createRoom('$name\'s room'));
+    });
   }
 
   public function leaveRoom():Void
@@ -935,7 +947,7 @@ class OnlineClient
       maxPlayers: Std.int(data.maxPlayers ?? 0),
       state: meta.state ?? (data.started == true ? 'playing' : 'lobby'),
       locked: data.locked == true,
-      song: meta.song,
+      song: meta.mode == 'chess' ? 'Chess' : meta.song,
       host: data.host
     };
   }
@@ -959,7 +971,12 @@ class OnlineClient
         final history:Array<Dynamic> = message.room.history ?? [];
         for (entry in history)
           pushChat(entry.system == true ? '* ${entry.text}' : '${entry.name}: ${entry.text}');
-        dispatch({type: 'joined', code: message.room.id, resumed: message.resumed == true});
+        dispatch({
+          type: 'joined',
+          code: message.room.id,
+          resumed: message.resumed == true,
+          mode: message.room.meta?.mode
+        });
       case 'left':
         room = null;
         clearChat();

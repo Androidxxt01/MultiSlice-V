@@ -1,318 +1,383 @@
 package funkin.ui.debug;
 
-import flixel.util.FlxStringUtil;
-import funkin.ui.debug.stats.FunkinStatsGraph;
+import funkin.ui.debug.stats.FrameTimeGraph;
+import funkin.ui.debug.stats.StatRows;
+import funkin.ui.debug.stats.StatStyle;
 #if FEATURE_MINIAUDIO
 import funkin.ui.debug.stats.FunkinAudioGraph;
 #end
+import funkin.util.performance.AntiLag;
+import funkin.util.performance.FrameProbe;
 import funkin.util.system.MemoryUtil;
 import funkin.util.system.SystemStats;
 import openfl.display.Shape;
 import openfl.display.Sprite;
 import openfl.text.TextField;
-import openfl.text.TextFormat;
 import openfl.Lib;
 
 /**
- * A debug overlay showing useful info.
+ * A panel with the framerate, the time of each frame, memory and details of the device, sound and inputs.
  */
 class FunkinDebugDisplay extends Sprite
 {
-  static final UPDATE_DELAY:Int = 100;
-  static final INNER_RECT_DIFF:Int = 3;
-  static final OUTER_RECT_DIMENSIONS:Array<Int> = [234, 201];
-  static final OTHERS_OFFSET:Int = 8;
-  static final BG_CORNER_WIDTH:Int = 20;
-  static final SIMPLE_ENGINE_LINE_HEIGHT:Int = 16;
+  static inline final PADDING:Int = 10;
+  static inline final EDGE:Int = 3;
+  static inline final HEADER_HEIGHT:Int = 46;
+  static inline final GAP:Int = 8;
+
+  static inline final SIMPLE_WIDTH:Int = 214;
+  static inline final ADVANCED_WIDTH:Int = 276;
+  static inline final AUDIO_WIDTH:Int = 306;
+  static inline final DETAILS_WIDTH:Int = 380;
+
+  static inline final GRAPH_HEIGHT:Int = 46;
+  static inline final NUMBERS_DELAY:Float = 0.2;
+  static inline final DETAILS_DELAY:Float = 0.35;
+
+  static inline final AUDIO_LINES:Int = 6;
+  static inline final SYSTEM_LINES:Int = 9;
+  static inline final INPUT_LINES:Int = 13;
 
   /**
-   * Indicates whether the debug display is in advanced mode.
+   * What the last microphone latency test said.
+   */
+  public static var lastProbe:Null<String> = null;
+
+  /**
+   * Whether the panel shows the frame graph, where the time goes and memory.
    */
   public var isAdvanced(default, set):Bool = false;
 
   public var showAudio(default, set):Bool = false;
-
-  static final AUDIO_LINES:Int = 6;
 
   /**
    * Shows the device, processor and GPU.
    */
   public var showSystem(default, set):Bool = false;
 
-  static final SYSTEM_LINES:Int = 8;
-
   /**
    * Shows the controller and keyboard inputs and which input made the menu actions fire.
    */
   public var showInput(default, set):Bool = false;
 
-  static final INPUT_LINES:Int = 13;
-
-  static final SYSTEM_LINE_LENGTH:Int = 44;
-
   /**
-   * The opacity of the debug display's background.
+   * The opacity of the panel, from `0` to `1`.
    */
   public var backgroundOpacity(default, set):Float = 0.5;
 
-  var deltaTimeout:Float;
-  var times:Array<Float>;
+  /**
+   * Size of the panel before scaling.
+   */
+  public var panelWidth(default, null):Int = SIMPLE_WIDTH;
 
+  public var panelHeight(default, null):Int = 0;
+
+  final background:Shape = new Shape();
+  final accent:Shape = new Shape();
+
+  var ready:Bool = false;
+  var times:Array<Float> = [];
   var timesHead:Int = 0;
-  var color:Int;
-  var fps:Int;
-  var fpsPeak:Int;
-  var gcMem:Float;
-  var gcMemPeak:Float;
-  var taskMem:Float;
-  var taskMemPeak:Float;
-  var background:Shape;
-  var fpsGraph:FunkinStatsGraph;
-  var gcMemGraph:FunkinStatsGraph;
-  var taskMemGraph:FunkinStatsGraph;
-  var infoDisplay:TextField;
+  var fps:Int = 0;
+  var gcMem:Float = 0;
+  var gcMemPeak:Float = 0;
+  var taskMem:Float = 0;
+  var taskMemPeak:Float = 0;
+  var numbersTimer:Float = 0;
+  var detailsTimer:Float = 0;
+  var accentColor:Int = -1;
+  var accentLoad:Float = -1;
+
+  var fpsText:Null<TextField> = null;
+  var unitText:Null<TextField> = null;
+  var sideText:Null<TextField> = null;
+  var versionText:Null<TextField> = null;
+  var graph:Null<FrameTimeGraph> = null;
+  var frameRows:Null<StatRows> = null;
+  var memoryRows:Null<StatRows> = null;
+  var steadyRows:Null<StatRows> = null;
+  var detailRows:Null<StatRows> = null;
   #if FEATURE_MINIAUDIO
-  var audioGraph:Null<FunkinAudioGraph>;
+  var audioGraph:Null<FunkinAudioGraph> = null;
   #end
 
-  public function new(x:Float = 10, y:Float = 10, color:Int = 0x000000):Void
+  public function new(x:Float = 10, y:Float = 10, color:Int = 0xFFFFFF):Void
   {
     super();
-
     this.x = x;
     this.y = y;
-
-    this.deltaTimeout = 0.0;
-    this.times = [];
-    this.color = color;
-
-    this.fps = 0;
-    this.fpsPeak = 0;
-    this.gcMem = 0.0;
-    this.gcMemPeak = 0.0;
-    this.taskMem = 0.0;
-    this.taskMemPeak = 0.0;
-
-    this.backgroundOpacity = 0;
-    this.isAdvanced = false;
+    mouseEnabled = false;
+    mouseChildren = false;
+    ready = true;
+    build();
   }
 
-  function buildDebugDisplay(advanced:Bool):Void
+  function build():Void
   {
+    if (!ready) return;
+    graph?.dispose();
     removeChildren(0, numChildren);
+    graph = null;
+    frameRows = null;
+    memoryRows = null;
+    steadyRows = null;
+    detailRows = null;
     #if FEATURE_MINIAUDIO
     audioGraph = null;
     #end
 
-    var bgWidthMultiplier:Float = advanced ? 1 : 0.75;
-
-    if (MemoryUtil.supportsGCMem() || MemoryUtil.supportsTaskMem())
-    {
-      bgWidthMultiplier = 1;
-    }
-
-    var bgHeightMultiplier:Float = advanced ? 0.45 : 0.15;
-
-    if (MemoryUtil.supportsGCMem() && MemoryUtil.supportsTaskMem())
-    {
-      bgHeightMultiplier = advanced ? 1 : 0.3;
-    }
-    else if (MemoryUtil.supportsGCMem() || MemoryUtil.supportsTaskMem())
-    {
-      bgHeightMultiplier = advanced ? 0.7 : 0.2;
-    }
-
-    var extraHeight:Float = advanced ? 0 : SIMPLE_ENGINE_LINE_HEIGHT;
-    if (!advanced && showAudio)
-    {
-      #if FEATURE_MINIAUDIO
-      extraHeight += FunkinAudioGraph.HEIGHT + OTHERS_OFFSET;
-      #else
-      extraHeight += SIMPLE_ENGINE_LINE_HEIGHT * (AUDIO_LINES + 0.5);
-      #end
-      bgWidthMultiplier = 1.25;
-    }
-    if (!advanced && showInput)
-    {
-      extraHeight += SIMPLE_ENGINE_LINE_HEIGHT * (INPUT_LINES + 0.5);
-      bgWidthMultiplier = 1.4;
-    }
-    if (!advanced && showSystem)
-    {
-      extraHeight += SIMPLE_ENGINE_LINE_HEIGHT * (SYSTEM_LINES + 0.5);
-      bgWidthMultiplier = 1.4;
-    }
-
-    background = new Shape();
-    background.graphics.beginFill(0x3D3F41, 1);
-    background.graphics.drawRoundRect(
-      0,
-      0,
-      (OUTER_RECT_DIMENSIONS[0] * bgWidthMultiplier) + (INNER_RECT_DIFF * 2),
-      (OUTER_RECT_DIMENSIONS[1] * bgHeightMultiplier) + extraHeight + (INNER_RECT_DIFF * 2),
-      BG_CORNER_WIDTH
-    );
-    background.graphics.endFill();
-    background.graphics.beginFill(0x2C2F30, 1);
-    background.graphics.drawRoundRect(
-      INNER_RECT_DIFF,
-      INNER_RECT_DIFF,
-      OUTER_RECT_DIMENSIONS[0] * bgWidthMultiplier,
-      (OUTER_RECT_DIMENSIONS[1] * bgHeightMultiplier) + extraHeight,
-      BG_CORNER_WIDTH - (INNER_RECT_DIFF * 2)
-    );
-    background.graphics.endFill();
-    background.alpha = backgroundOpacity;
+    panelWidth = if (isAdvanced) ADVANCED_WIDTH else if (showInput || showSystem) DETAILS_WIDTH else if (showAudio) AUDIO_WIDTH else SIMPLE_WIDTH;
     addChild(background);
+    addChild(accent);
 
-    if (advanced)
-    {
-      createAdvancedElements();
-      updateAdvancedDisplay();
-    }
-    else
-    {
-      createSimpleElements();
-      updateSimpleDisplay();
-    }
+    var bottom:Int = buildHeader();
+    if (isAdvanced) bottom = buildAdvanced(bottom);
+    else if (showAudio) bottom = buildAudio(bottom);
+    else if (showInput) bottom = buildDetails(bottom, 'Inputs', INPUT_LINES, 62);
+    else if (showSystem) bottom = buildDetails(bottom, 'Device', SYSTEM_LINES, 72);
+
+    versionText = StatStyle.field(10, StatStyle.DIM, innerWidth(), 16);
+    versionText.x = PADDING + EDGE - 2;
+    versionText.y = bottom;
+    versionText.text = engineLabel();
+    addChild(versionText);
+
+    panelHeight = bottom + 20;
+    drawBackground();
+    accentColor = -1;
+    detailsTimer = 0;
+    numbersTimer = 0;
+    refreshNumbers();
+    refreshDetails();
   }
 
-  function createAdvancedElements():Void
+  inline function innerWidth():Int return panelWidth - PADDING * 2 - EDGE;
+
+  function buildHeader():Int
   {
-    var graphsWidth:Int = OUTER_RECT_DIMENSIONS[0] + (INNER_RECT_DIFF * 2) - (OTHERS_OFFSET * 3);
-    var graphsHeight:Int = 25;
+    final left:Int = PADDING + EDGE;
+    fpsText = StatStyle.field(30, StatStyle.TEXT, 76, 38);
+    fpsText.x = left - 3;
+    fpsText.y = 5;
+    addChild(fpsText);
 
-    fpsGraph = new FunkinStatsGraph(OTHERS_OFFSET, OTHERS_OFFSET + 49, graphsWidth, graphsHeight, color);
-    fpsGraph.textDisplay.y = -49;
-    fpsGraph.minValue = 0;
-    addChild(fpsGraph);
+    unitText = StatStyle.field(11, StatStyle.DIM, 40, 18);
+    unitText.y = 21;
+    unitText.text = 'FPS';
+    addChild(unitText);
 
-    if (MemoryUtil.supportsGCMem())
-    {
-      gcMemGraph = new FunkinStatsGraph(OTHERS_OFFSET, Math.floor(OTHERS_OFFSET + (fpsGraph.y + fpsGraph.axisHeight) + 22), graphsWidth, graphsHeight, color);
-      gcMemGraph.minValue = 0;
-      addChild(gcMemGraph);
-    }
-
-    if (MemoryUtil.supportsTaskMem())
-    {
-      taskMemGraph = new FunkinStatsGraph(
-        OTHERS_OFFSET,
-        Math.floor(OTHERS_OFFSET + (gcMemGraph.y + gcMemGraph.axisHeight) + 22),
-        graphsWidth,
-        graphsHeight,
-        color
-      );
-      taskMemGraph.minValue = 0;
-      addChild(taskMemGraph);
-    }
+    sideText = StatStyle.field(12, StatStyle.TEXT, 140, 36, RIGHT);
+    sideText.x = panelWidth - PADDING - 140 + 2;
+    sideText.y = 8;
+    addChild(sideText);
+    return HEADER_HEIGHT;
   }
 
-  function createSimpleElements():Void
+  function buildAdvanced(top:Int):Int
   {
-    infoDisplay = new TextField();
-    infoDisplay.x = OTHERS_OFFSET;
-    infoDisplay.y = OTHERS_OFFSET;
-    infoDisplay.width = 500;
-    infoDisplay.selectable = false;
-    infoDisplay.mouseEnabled = false;
-    infoDisplay.defaultTextFormat = new TextFormat('Monsterrat', 12, color, JUSTIFY);
-    infoDisplay.antiAliasType = NORMAL;
-    infoDisplay.multiline = true;
-    infoDisplay.height = (showAudio || showSystem || showInput) ? 320 : 100;
-    addChild(infoDisplay);
+    final left:Int = PADDING + EDGE;
+    final width:Int = innerWidth();
+    graph = new FrameTimeGraph(width, GRAPH_HEIGHT);
+    graph.x = left;
+    graph.y = top;
+    addChild(graph);
+    var y:Int = top + GRAPH_HEIGHT + GAP;
+
+    frameRows = new StatRows('Frame time', width, 4, 130, true);
+    y = place(frameRows, left, y);
+    memoryRows = new StatRows('Memory', width, MemoryUtil.supportsTaskMem() ? 3 : 2, 90, true);
+    y = place(memoryRows, left, y);
+    steadyRows = new StatRows('Stability', width, 3, 90, false);
+    return place(steadyRows, left, y);
+  }
+
+  function buildAudio(top:Int):Int
+  {
+    final left:Int = PADDING + EDGE;
     #if FEATURE_MINIAUDIO
-    if (showAudio)
-    {
-      infoDisplay.height = 100;
-      var lines:Int = 2;
-      if (MemoryUtil.supportsGCMem()) lines++;
-      if (MemoryUtil.supportsTaskMem()) lines++;
-      final graphWidth:Int = Std.int(OUTER_RECT_DIMENSIONS[0] * 1.25) - OTHERS_OFFSET * 2;
-      audioGraph = new FunkinAudioGraph(OTHERS_OFFSET, OTHERS_OFFSET + lines * SIMPLE_ENGINE_LINE_HEIGHT + 4, graphWidth, color);
-      addChild(audioGraph);
-    }
+    audioGraph = new FunkinAudioGraph(left, top, innerWidth(), StatStyle.TEXT);
+    addChild(audioGraph);
+    return top + FunkinAudioGraph.HEIGHT + GAP;
+    #else
+    return buildDetails(top, 'Sound', AUDIO_LINES, 72);
     #end
+  }
+
+  function buildDetails(top:Int, title:String, lines:Int, nameWidth:Int):Int
+  {
+    detailRows = new StatRows(title, innerWidth(), lines, nameWidth, false);
+    return place(detailRows, PADDING + EDGE, top);
+  }
+
+  function place(rows:StatRows, x:Int, y:Int):Int
+  {
+    rows.x = x;
+    rows.y = y;
+    addChild(rows);
+    return y + rows.rowsHeight + GAP;
+  }
+
+  function drawBackground():Void
+  {
+    final graphics = background.graphics;
+    graphics.clear();
+    graphics.beginFill(StatStyle.LINE);
+    graphics.drawRoundRect(0, 0, panelWidth, panelHeight, 10);
+    graphics.endFill();
+    graphics.beginFill(StatStyle.SURFACE);
+    graphics.drawRoundRect(1, 1, panelWidth - 2, panelHeight - 2, 8);
+    graphics.endFill();
+    background.alpha = backgroundOpacity;
+  }
+
+  function drawAccent(color:Int, load:Float):Void
+  {
+    if (color == accentColor && Math.abs(load - accentLoad) < 0.02) return;
+    accentColor = color;
+    accentLoad = load;
+    final graphics = accent.graphics;
+    graphics.clear();
+    graphics.beginFill(color);
+    graphics.drawRect(1, 6, EDGE, panelHeight - 12);
+    graphics.endFill();
+    graphics.beginFill(StatStyle.LINE);
+    graphics.drawRect(PADDING + EDGE, HEADER_HEIGHT - 6, innerWidth(), 2);
+    graphics.endFill();
+    graphics.beginFill(color);
+    graphics.drawRect(PADDING + EDGE, HEADER_HEIGHT - 6, Math.max(1, innerWidth() * Math.min(1, load)), 2);
+    graphics.endFill();
   }
 
   override function __enterFrame(deltaTime:Float):Void
   {
+    countFrame();
     #if FEATURE_MINIAUDIO
     if (audioGraph != null) audioGraph.tick(deltaTime);
     #end
-    var currentTime:Float = Lib.getTimer();
+    if (graph != null) graph.refresh();
 
-    times.push(currentTime);
-
-    var cutoff:Float = currentTime - Constants.MS_PER_SEC;
-    while (timesHead < times.length && times[timesHead] < cutoff)
+    final elapsed:Float = deltaTime / Constants.MS_PER_SEC;
+    numbersTimer += elapsed;
+    if (numbersTimer >= NUMBERS_DELAY)
     {
-      timesHead++;
+      numbersTimer = 0;
+      refreshNumbers();
     }
+    detailsTimer += elapsed;
+    if (detailsTimer >= DETAILS_DELAY)
+    {
+      detailsTimer = 0;
+      refreshDetails();
+    }
+  }
 
+  function countFrame():Void
+  {
+    final now:Float = Lib.getTimer();
+    times.push(now);
+    final cutoff:Float = now - Constants.MS_PER_SEC;
+    while (timesHead < times.length && times[timesHead] < cutoff) timesHead++;
     if (timesHead > 256 && timesHead * 2 > times.length)
     {
       times.splice(0, timesHead);
       timesHead = 0;
     }
-
-    if (deltaTimeout < UPDATE_DELAY)
-    {
-      deltaTimeout += deltaTime;
-      return;
-    }
-
     fps = times.length - timesHead;
+  }
 
-    if (fps > fpsPeak) fpsPeak = fps;
-
+  function sampleMemory():Void
+  {
     if (MemoryUtil.supportsGCMem())
     {
       gcMem = MemoryUtil.getGCMemory();
-
       if (gcMem > gcMemPeak) gcMemPeak = gcMem;
     }
-
     if (MemoryUtil.supportsTaskMem())
     {
       taskMem = MemoryUtil.getTaskMemory();
-
       if (taskMem > taskMemPeak) taskMemPeak = taskMem;
     }
+  }
+
+  function refreshNumbers():Void
+  {
+    if (fpsText == null || unitText == null || sideText == null) return;
+    sampleMemory();
+
+    final target:Float = FrameProbe.targetMs;
+    final average:Float = fps > 0 ? 1000 / fps : target;
+    final color:Int = fps == 0 ? StatStyle.DIM : StatStyle.byRatio(average / target, 1.08, 1.4);
+    StatStyle.setText(fpsText, '$fps');
+    unitText.x = fpsText.x + fpsText.textWidth + 7;
+    drawAccent(color, AntiLag.load);
 
     if (isAdvanced)
     {
-      updateAdvancedDisplay();
-    }
-    else
-    {
-      updateSimpleDisplay();
+      final steady:Float = FrameProbe.averageMs();
+      final averageFps:Int = steady > 0 ? Math.round(1000 / steady) : 0;
+      StatStyle.setText(sideText, 'AVG $averageFps\n1% LOW ${Math.round(FrameProbe.lowFps(1))}');
+      refreshAdvanced(target);
+      return;
     }
 
-    deltaTimeout = 0.0;
+    final memory:Float = MemoryUtil.supportsTaskMem() ? taskMem : gcMem;
+    StatStyle.setText(sideText, '${StatStyle.ms(FrameProbe.smoothWorkMs)}\n${StatStyle.bytes(memory)}');
   }
 
-  function updateAdvancedDisplay():Void
+  function refreshAdvanced(target:Float):Void
   {
-    updateFPSGraph();
-    updateGcMemGraph();
-    updateTaskMemGraph();
-
-    var info:Array<String> = [];
-    info.push('FPS: $fps');
-    info.push('AVG FPS: ${Math.floor(fpsGraph.average())}');
-    info.push('1% LOW FPS: ${Math.floor(fpsGraph.lowest())}');
-    fpsGraph.textDisplay.text = info.join('\n');
-
-    if (gcMemGraph != null)
+    if (frameRows != null)
     {
-      gcMemGraph.textDisplay.text = 'GC MEM: ${FlxStringUtil.formatBytes(gcMem).toLowerCase()} / ${FlxStringUtil.formatBytes(gcMemPeak).toLowerCase()}';
+      frameTime(0, 'Update', FrameProbe.smoothUpdateMs, target);
+      frameTime(1, 'Draw', FrameProbe.smoothDrawMs, target);
+      frameTime(2, 'GPU commands', FrameProbe.smoothRenderMs, target);
+      frameTime(3, 'Total', FrameProbe.smoothWorkMs, target);
+      frameRows.drawLevels();
     }
 
-    if (taskMemGraph != null)
+    if (memoryRows != null)
     {
-      taskMemGraph.textDisplay.text = 'TASK MEM: ${FlxStringUtil.formatBytes(taskMem).toLowerCase()} / ${FlxStringUtil.formatBytes(taskMemPeak).toLowerCase()}';
+      var row:Int = 0;
+      memory(row++, 'Haxe', gcMem, gcMemPeak);
+      if (MemoryUtil.supportsTaskMem()) memory(row++, 'Process', taskMem, taskMemPeak);
+      final textures:Float = SystemStats.textureMemory();
+      memory(row, 'Textures', textures, Math.max(textures, taskMemPeak));
+      memoryRows.drawLevels();
     }
+
+    if (steadyRows != null)
+    {
+      final last = FrameProbe.hitches.length > 0 ? FrameProbe.hitches[FrameProbe.hitches.length - 1] : null;
+      steadyRows.set(0, 'Slow frames', '${FrameProbe.hitchCount}', FrameProbe.hitchCount > 0 ? StatStyle.WARN : StatStyle.TEXT);
+      steadyRows.set(1, 'Last', last == null ? '-' : '${Math.round(last.ms)} ms, ${last.cause}');
+      steadyRows.set(2, 'GPU wait', StatStyle.ms(funkin.util.performance.LatencyLimiter.waitMs()));
+    }
+  }
+
+  function frameTime(row:Int, name:String, value:Float, target:Float):Void
+  {
+    frameRows?.set(row, name, StatStyle.ms(value));
+    frameRows?.level(row, value / target, StatStyle.byRatio(value / target, 0.75, 1));
+  }
+
+  function memory(row:Int, name:String, value:Float, peak:Float):Void
+  {
+    memoryRows?.set(row, name, StatStyle.bytes(value));
+    memoryRows?.level(row, peak > 0 ? value / peak : 0, StatStyle.ACCENT);
+  }
+
+  function refreshDetails():Void
+  {
+    if (detailRows == null) return;
+    final lines:Array<String> = if (showInput) funkin.ui.debug.stats.InputMonitor.lines() else if (showSystem) systemLines() else audioLines();
+    for (index => line in lines)
+    {
+      final split:Int = line.indexOf(': ');
+      if (split <= 0 || split > 10) detailRows.setLine(index, line);
+      else
+        detailRows.set(index, line.substr(0, split), line.substr(split + 2));
+    }
+    detailRows.clearFrom(lines.length);
   }
 
   static var cachedEngineLabel:Null<String> = null;
@@ -322,51 +387,9 @@ class FunkinDebugDisplay extends Sprite
     if (cachedEngineLabel == null)
     {
       final version:Null<String> = lime.app.Application.current?.meta?.get('version');
-      cachedEngineLabel = '${funkin.modding.MultiSlice.ENGINE_NAME} v${version ?? '0.0.1'}-develop';
+      cachedEngineLabel = '${funkin.modding.MultiSlice.ENGINE_NAME} ${version ?? '0.0.1'} develop';
     }
     return cachedEngineLabel;
-  }
-
-  function updateSimpleDisplay():Void
-  {
-    if (infoDisplay != null)
-    {
-      var info:Array<String> = [];
-
-      info.push('FPS: $fps');
-
-      if (MemoryUtil.supportsGCMem())
-      {
-        info.push('GC MEM: ${FlxStringUtil.formatBytes(gcMem).toLowerCase()} / ${FlxStringUtil.formatBytes(gcMemPeak).toLowerCase()}');
-      }
-
-      if (MemoryUtil.supportsTaskMem())
-      {
-        info.push('TASK MEM: ${FlxStringUtil.formatBytes(taskMem).toLowerCase()} / ${FlxStringUtil.formatBytes(taskMemPeak).toLowerCase()}');
-      }
-
-      info.push(engineLabel());
-
-      if (showAudio #if FEATURE_MINIAUDIO && audioGraph == null #end)
-      {
-        info.push('');
-        for (line in audioLines()) info.push(line);
-      }
-
-      if (showInput)
-      {
-        info.push('');
-        for (line in funkin.ui.debug.stats.InputMonitor.lines()) info.push(line.length > SYSTEM_LINE_LENGTH ? line.substr(0, SYSTEM_LINE_LENGTH - 3) + '...' : line);
-      }
-
-      if (showSystem)
-      {
-        info.push('');
-        for (line in systemLines()) info.push(line.length > SYSTEM_LINE_LENGTH ? line.substr(0, SYSTEM_LINE_LENGTH - 3) + '...' : line);
-      }
-
-      infoDisplay.text = info.join('\n');
-    }
   }
 
   function systemLines():Array<String>
@@ -375,39 +398,31 @@ class FunkinDebugDisplay extends Sprite
     if (!SystemStats.ready)
     {
       SystemStats.prepare();
-      lines.push('DEVICE: reading...');
+      lines.push('Device: reading...');
     }
     else
     {
       final memory:String = SystemStats.memoryLabel();
-      lines.push('DEVICE: ${SystemStats.deviceName()}' + (memory.length > 0 ? ' ($memory)' : ''));
-      lines.push('OS: ${SystemStats.osName()}');
+      lines.push('Device: ${SystemStats.deviceName()}');
+      if (memory.length > 0) lines.push('RAM: $memory');
+      lines.push('System: ${SystemStats.osName()}');
       final cores:String = SystemStats.coresLabel();
-      lines.push('CPU: ${SystemStats.cpuName()}' + (cores.length > 0 ? ' ($cores)' : ''));
+      lines.push('CPU: ${SystemStats.cpuName()}');
       final usage:Float = SystemStats.cpuUsage();
-      if (usage >= 0) lines.push('CPU USE: ${Math.round(usage)}%');
+      lines.push('CPU use: ' + (usage >= 0 ? '${Math.round(usage)}%' : '-') + (cores.length > 0 ? ', $cores' : ''));
     }
     lines.push('GPU: ${SystemStats.gpuName()}');
     final api:String = SystemStats.graphicsApi();
     if (api.length > 0) lines.push('API: $api');
     final gpuTime:Float = SystemStats.gpuFrameTime;
     final busy:Float = SystemStats.gpuBusy();
-    var usage:String = gpuTime >= 0 ? '${formatMs(gpuTime)} ms/frame' : 'frame time n/a';
-    if (gpuTime >= 0 && fps > 0) usage += ' (${Math.round(Math.min(100, gpuTime * fps / 10))}%)';
-    if (busy >= 0) usage += ' | LOAD ${Math.round(busy)}%';
-    lines.push('GPU USE: $usage');
-    lines.push('VRAM: ${FlxStringUtil.formatBytes(SystemStats.textureMemory()).toLowerCase()} in textures');
+    var usage:String = gpuTime >= 0 ? '${StatStyle.ms(gpuTime)} per frame' : '-';
+    if (gpuTime >= 0 && fps > 0) usage += ', ${Math.round(Math.min(100, gpuTime * fps / 10))}%';
+    if (busy >= 0) usage += ', load ${Math.round(busy)}%';
+    lines.push('GPU use: $usage');
+    lines.push('Textures: ${StatStyle.bytes(SystemStats.textureMemory())}');
     return lines;
   }
-
-  static function formatMs(value:Float):String
-  {
-    final rounded:Float = Math.round(value * 10) / 10;
-    final text:String = Std.string(rounded);
-    return text.indexOf('.') < 0 ? '$text.0' : text;
-  }
-
-  public static var lastProbe:Null<String> = null;
 
   function audioLines():Array<String>
   {
@@ -444,42 +459,19 @@ class FunkinDebugDisplay extends Sprite
     return lines;
   }
 
-  function updateFPSGraph():Void
-  {
-    fpsGraph.maxValue = fpsPeak;
-    fpsGraph.update(fps);
-  }
-
-  function updateGcMemGraph():Void
-  {
-    if (gcMemGraph != null)
-    {
-      gcMemGraph.maxValue = gcMemPeak;
-      gcMemGraph.update(gcMem);
-    }
-  }
-
-  function updateTaskMemGraph():Void
-  {
-    if (taskMemGraph != null)
-    {
-      taskMemGraph.maxValue = taskMemPeak;
-      taskMemGraph.update(taskMem);
-    }
-  }
-
   function set_isAdvanced(value:Bool):Bool
   {
-    buildDebugDisplay(value);
-
-    return isAdvanced = value;
+    if (value == isAdvanced) return value;
+    isAdvanced = value;
+    build();
+    return value;
   }
 
   function set_showAudio(value:Bool):Bool
   {
     if (value == showAudio) return value;
     showAudio = value;
-    buildDebugDisplay(isAdvanced);
+    build();
     return value;
   }
 
@@ -490,7 +482,7 @@ class FunkinDebugDisplay extends Sprite
     if (value) funkin.ui.debug.stats.InputMonitor.start();
     else
       funkin.ui.debug.stats.InputMonitor.stop();
-    buildDebugDisplay(isAdvanced);
+    build();
     return value;
   }
 
@@ -500,15 +492,15 @@ class FunkinDebugDisplay extends Sprite
     showSystem = value;
     SystemStats.setGpuTiming(value);
     if (value) SystemStats.prepare();
-    buildDebugDisplay(isAdvanced);
+    build();
     return value;
   }
 
   function set_backgroundOpacity(value:Float):Float
   {
-    if (background != null) background.alpha = value;
-
-    return backgroundOpacity = value;
+    backgroundOpacity = value;
+    if (ready) background.alpha = value;
+    return value;
   }
 }
 

@@ -60,11 +60,43 @@ class CrashHandler
     #end
   }
 
+  /**
+   * Copies the report that Android keeps of the last crash next to the other ones.
+   * @return The name of the report, if the last run crashed.
+   */
+  static function collectAndroidReport():Null<String>
+  {
+    #if android
+    try
+    {
+      final report:Null<String> = lime.system.ExitInfo.savedReport;
+      lime.system.ExitInfo.folder = haxe.io.Path.join([Sys.getCwd(), NATIVE_FOLDER]);
+      if (report == null || !sys.FileSystem.exists(report)) return null;
+
+      final name:String = haxe.io.Path.withoutDirectory(report);
+      final path:String = haxe.io.Path.join([Sys.getCwd(), NATIVE_FOLDER, name]);
+      FileUtil.createDirIfNotExists(NATIVE_FOLDER);
+      if (!sys.FileSystem.exists(path)) sys.io.File.copy(report, path);
+      return name;
+    }
+    catch (e:Dynamic)
+    {
+      trace('Could not read the Android crash report: $e');
+    }
+    #end
+    return null;
+  }
+
   static function noticePreviousCrash():Void
   {
     #if (cpp && !ios && sys)
+    final androidReport:Null<String> = collectAndroidReport();
     final reports:Array<String> = hxcpp.CrashReport.pending(NATIVE_FOLDER);
-    if (reports.length == 0) return;
+    if (reports.length == 0)
+    {
+      if (androidReport != null) AntiCrash.notifyLater('The game crashed last time.\nThe report was saved to $NATIVE_FOLDER/$androidReport.');
+      return;
+    }
     final reason:String = hxcpp.CrashReport.reason(reports[0]) ?? 'unknown reason';
     for (report in reports)
     {
@@ -197,6 +229,7 @@ class CrashHandler
   static function exitAfterCrash():Void
   {
     #if sys
+    LogQueue.finish();
     Sys.sleep(1);
 
     try

@@ -223,6 +223,7 @@ class FreeplayState extends MusicBeatSubState
   var djHitbox:FlxObject = new FlxObject((CUTOUT_WIDTH * DJ_POS_MULTI), 320, 400, 400);
   var capsuleHitbox:FlxObject = new FlxObject((CUTOUT_WIDTH * SONGS_POS_MULTI) + 380, 150, CUTOUT_WIDTH + 590, 576);
   #end
+  var chessButton:Null<funkin.ui.chess.ChessMenuButton> = null;
   var ostName:FlxText;
   var albumRoll:AlbumRoll;
   var charSelectHint:FlxText;
@@ -380,6 +381,8 @@ class FreeplayState extends MusicBeatSubState
     result.appendUnique(DifficultyStars.queryAssets(type));
     result.appendUnique(FreeplayFlames.queryAssets(type));
     result.appendUnique(AlbumRoll.queryAssets(type));
+
+    result.appendUnique(funkin.ui.chess.ChessMenuButton.queryAssets(type));
 
     for (asset in BaseFreeplayDJ.queryAssets(type, resolvedCharacterId))
     {
@@ -1022,6 +1025,8 @@ class FreeplayState extends MusicBeatSubState
     FlxG.cameras.add(rankCamera, false);
     rankBg.cameras = [rankCamera];
     rankBg.alpha = 0;
+
+    createChessButton();
 
     #if FEATURE_TOUCH_CONTROLS
     addBackButton(FlxG.width, FlxG.height - 200, FlxColor.WHITE, goBack, 0.3, true);
@@ -2182,6 +2187,12 @@ class FreeplayState extends MusicBeatSubState
     @:privateAccess
     if (!uiStateMachine.canInteract()) return;
 
+    if (chessButton != null && (chessButton.poll(funnyCam) || FlxG.keys.justPressed.C))
+    {
+      openChess();
+      return;
+    }
+
     #if FEATURE_TOUCH_CONTROLS
     handleTouchCapsuleClick();
     handleTouchFavoritesAndDifficulties();
@@ -2687,6 +2698,47 @@ class FreeplayState extends MusicBeatSubState
     clearPreviews();
 
     super.destroy();
+  }
+
+  function createChessButton():Void
+  {
+    final button:Null<funkin.ui.chess.ChessMenuButton> = funkin.ui.chess.ChessMenuButton.build(134);
+    if (button == null) return;
+    final restY:Float = FlxG.height - button.height - 8;
+    button.setPosition(FlxG.width - 420 - button.width / 2, FlxG.height + 30);
+    button.cameras = [funnyCam];
+    chessButton = button;
+    add(button);
+    FlxTween.tween(button, {y: restY}, 0.6, {ease: FlxEase.expoOut, startDelay: 0.2});
+    exitMovers.set([button], {
+      y: FlxG.height + 40,
+      speed: 0.4,
+      wait: 0
+    });
+    exitMoversCharSel.set([button], {
+      y: -270,
+      speed: 0.8,
+      wait: 0.1
+    });
+  }
+
+  function openChess():Void
+  {
+    final button:Null<funkin.ui.chess.ChessMenuButton> = chessButton;
+    @:privateAccess
+    if (button == null || !uiStateMachine.canInteract()) return;
+    dj?.onPlayerAction();
+    backTransitioning = true;
+    uiStateMachine.transition(Exiting);
+    FlxTween.cancelTweensOf(button);
+    button.confirm();
+    FunkinSound.emptyPartialQueue();
+    clearPreviews();
+    FunkinSound.playSoundOnce(Paths.sound('ui/main-menu/confirm-menu'));
+    FlxG.sound.music?.fadeOut(0.5, 0);
+    new FlxTimer(timerManager).start(0.6, _ -> Transition.switchState(() -> new funkin.ui.chess.ChessState(), {
+      assetQuery: funkin.ui.chess.ChessState.queryAssets
+    }));
   }
 
   function goBack():Void

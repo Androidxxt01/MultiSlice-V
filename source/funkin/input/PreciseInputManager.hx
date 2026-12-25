@@ -282,6 +282,21 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
     #end
   }
 
+  /**
+   * Whether the next input to process is a press, when presses and releases wait in separate queues.
+   * Both can happen several times in a slow frame, and they have to be processed in the order they were made.
+   * @param strumline Tells which of two inputs made at the same time goes first.
+   */
+  public static function nextIsPress(presses:Array<PreciseInputEvent>, releases:Array<PreciseInputEvent>, ?strumline:funkin.play.notes.Strumline):Bool
+  {
+    if (presses.length == 0) return false;
+    if (releases.length == 0) return true;
+    final press:PreciseInputEvent = presses[0];
+    final release:PreciseInputEvent = releases[0];
+    if (press.timestamp == release.timestamp) return strumline == null || !strumline.isKeyHeld(release.noteDirection);
+    return press.timestamp < release.timestamp;
+  }
+
   static function getPreventDefaultKeys():Array<FlxKey>
   {
     return FlxG.keys.preventDefaultKeys;
@@ -300,6 +315,7 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
       for (key in keys)
       {
         var input = new FlxKeyInput(key);
+        input.holdsQuickPresses = false;
         _keyList.push(key);
         _keyListArray.push(input);
         _keyListMap.set(key, input);
@@ -329,6 +345,7 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
       for (button in buttons)
       {
         var input = new FlxInput<FlxGamepadInputID>(button);
+        input.holdsQuickPresses = false;
 
         var buttonListEntry = _buttonList.get(gamepad.id);
         if (buttonListEntry == null) _buttonList.set(gamepad.id, buttonListEntry = []);
@@ -692,6 +709,8 @@ class PreciseInputManager extends FlxKeyManager<FlxKey, PreciseInputList>
 
   function clearKeys():Void
   {
+    _keyList.resize(0);
+    _keyPressCodes.clear();
     _keyListArray = [];
     _keyListMap.clear();
     _keyListDir.clear();

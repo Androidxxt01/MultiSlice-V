@@ -758,16 +758,14 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
       #if FEATURE_TOUCH_CONTROLS
       if (TouchUtil.justPressed)
       {
-        tapBeats.push(b);
+        final stamp:Null<Int64> = TouchUtil.pressTimestamp(TouchUtil.touch?.touchPointID ?? -1);
+        tapBeats.push(stamp == null ? b : localConductor.positionAt(stamp) / msPerBeat);
       }
       #else
       while (inputPressQueue.length > 0)
       {
         var input:PreciseInputEvent = inputPressQueue.shift();
-        var inputLatencyNs:Int64 = PreciseInputManager.getCurrentTimestamp() - input.timestamp;
-        var inputLatencyMs:Float = inputLatencyNs.toFloat() / Constants.NS_PER_MS;
-        var hitPosition:Float = (input.position ?? localConductor.songPosition) - inputLatencyMs;
-        tapBeats.push(hitPosition / msPerBeat);
+        tapBeats.push(localConductor.positionAt(input.timestamp) / msPerBeat);
       }
       inputReleaseQueue = [];
       #end
@@ -938,11 +936,7 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
 
   function hitNote(note:NoteSprite, input:PreciseInputEvent):Void
   {
-    var inputPosition:Float = input.position ?? 0.0;
-    var inputLatencyNs:Int64 = PreciseInputManager.getCurrentTimestamp() - input.timestamp;
-    var inputLatencyMs:Float = inputLatencyNs.toFloat() / Constants.NS_PER_MS;
-
-    var noteDiff:Int = Std.int(note.noteData.time - inputPosition + inputLatencyMs);
+    var noteDiff:Int = Std.int(note.noteData.time - localConductor.positionAt(input.timestamp));
     addDifference(noteDiff);
 
     if (noteDiff == 0)
@@ -969,47 +963,31 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
   {
     if (inputPressQueue.length + inputReleaseQueue.length == 0 || shouldOffset != 1) return;
 
-    var notesInRange:Array<NoteSprite> = testStrumline.getNotesMayHit();
-
-    var notesByDirection:Array<Array<NoteSprite>> = [[], [], [], []];
-
-    for (note in notesInRange) notesByDirection[note.direction].push(note);
-
-    while (inputPressQueue.length > 0)
+    while (inputPressQueue.length + inputReleaseQueue.length > 0)
     {
-      var input:PreciseInputEvent = inputPressQueue.shift();
+      if (!PreciseInputManager.nextIsPress(inputPressQueue, inputReleaseQueue, testStrumline))
+      {
+        final release:Null<PreciseInputEvent> = inputReleaseQueue.shift();
+        if (release == null) continue;
+        testStrumline.playStatic(release.noteDirection);
+        testStrumline.releaseKey(release.noteDirection, release.keyCode);
+        continue;
+      }
 
+      final input:Null<PreciseInputEvent> = inputPressQueue.shift();
+      if (input == null) continue;
       testStrumline.pressKey(input.noteDirection, input.keyCode);
 
-      var notesInDirection:Array<NoteSprite> = notesByDirection[input.noteDirection];
-
-      if (notesInDirection.length == 0)
+      final notes:Array<NoteSprite> = testStrumline.getNotesHittableAt(localConductor.positionAt(input.timestamp), input.noteDirection);
+      if (notes.length == 0)
       {
         testStrumline.playPress(input.noteDirection);
+        continue;
       }
-      else
-      {
-        // Choose the first note, deprioritizing low priority notes.
-        var targetNote:Null<NoteSprite> = notesInDirection.find((note) -> !note.lowPriority);
-        if (targetNote == null) targetNote = notesInDirection[0];
-        if (targetNote == null) continue;
 
-        hitNote(targetNote, input);
-        notesInDirection.remove(targetNote);
-
-        // Play the strumline animation.
-        testStrumline.playConfirm(input.noteDirection);
-      }
-    }
-
-    while (inputReleaseQueue.length > 0)
-    {
-      var input:PreciseInputEvent = inputReleaseQueue.shift();
-
-      // Play the strumline animation.
-      testStrumline.playStatic(input.noteDirection);
-
-      testStrumline.releaseKey(input.noteDirection, input.keyCode);
+      // Choose the first note, deprioritizing low priority notes.
+      hitNote(notes.find(note -> !note.lowPriority) ?? notes[0], input);
+      testStrumline.playConfirm(input.noteDirection);
     }
 
     testStrumline.noteVibrations.tryNoteVibration();

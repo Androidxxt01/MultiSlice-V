@@ -369,6 +369,7 @@ class DebugTools
       if (args.length > 0 && args[0] == 'now') openfl.display.GPUWarmup.flush();
       return 'queued $queued, ' + openfl.display.GPUWarmup.report();
     }, 'Uploads cached textures to the GPU ahead of time, NOW to do it at once');
+    Debug.command('antilag', _ -> funkin.util.performance.AntiLag.report(), 'How busy the frames are, the slow ones and what caused them');
     #if cpp
     Watch.add('gc collections', () -> Std.int(cpp.vm.Gc.memInfo64(GC_COLLECTIONS)), 'memory');
     Watch.add('gc last pause ms', () -> Math.round(cpp.vm.Gc.memInfo64(GC_LAST_PAUSE_MS) * 100) / 100, 'memory');

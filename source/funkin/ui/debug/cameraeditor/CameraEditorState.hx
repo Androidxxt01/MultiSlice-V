@@ -46,7 +46,6 @@ import funkin.play.event.SongEvent;
 import funkin.play.notes.NoteSprite;
 import funkin.play.stage.Stage;
 import funkin.save.Save;
-import funkin.ui.debug.FunkinDebugDisplay.DebugDisplayMode;
 import funkin.ui.debug.cameraeditor.commands.AddEventCommand;
 import funkin.ui.debug.cameraeditor.commands.AddLayerCommand;
 import funkin.ui.debug.cameraeditor.commands.AutoSortLayersCommand.AutoSortPlan;
@@ -652,6 +651,17 @@ class CameraEditorState extends UIState implements ConsoleClass
 
   var camRelative:FlxCamera;
 
+  #if FEATURE_FOXLITE
+  /**
+   * The 3D cameras of the song, with their own view of the stage.
+   */
+  var mode3D:Null<funkin.ui.debug.cameraeditor.camera3d.CameraEditor3DMode> = null;
+  #end
+
+  var in3DMode(get, never):Bool;
+
+  inline function get_in3DMode():Bool return #if FEATURE_FOXLITE mode3D != null && mode3D.active #else false #end;
+
   /**
    * The default zoom level of the stage's camera, used for calculating relative zoom levels for events like ZoomCamera. Updated whenever a new stage is built.
    */
@@ -860,7 +870,9 @@ class CameraEditorState extends UIState implements ConsoleClass
 
     menubarItemDoSongEvents.selected = true;
     menubarItemDoSongEvents.onChange = _ -> if (doSongEvents != menubarItemDoSongEvents.selected) doSongEvents = menubarItemDoSongEvents.selected;
-    funkin.ui.debug.cameraeditor.handlers.CameraEditor3DHandler.initialize(this);
+    #if FEATURE_FOXLITE
+    mode3D = new funkin.ui.debug.cameraeditor.camera3d.CameraEditor3DMode(this);
+    #end
 
     zoomToPlayhead = Save.instance.cameraEditorZoomToPlayhead.value;
     timeline.viewport.zoomToPlayhead = zoomToPlayhead;
@@ -1446,7 +1458,7 @@ class CameraEditorState extends UIState implements ConsoleClass
       ChartEditorScaleMode.apply(uiScale);
     }
 
-    Preferences.debugDisplay == DebugDisplayMode.Off ? menubar.paddingLeft = null : menubar.paddingLeft = 256;
+    Main.debugDisplayMargin.set(mainView.screenLeft, menubar.height);
 
     if (seekReplayCooldown > 0) seekReplayCooldown -= elapsed;
 
@@ -1462,7 +1474,9 @@ class CameraEditorState extends UIState implements ConsoleClass
       }
     }
 
-    funkin.ui.debug.cameraeditor.handlers.CameraEditor3DHandler.update(this, elapsed);
+    #if FEATURE_FOXLITE
+    mode3D?.update(elapsed);
+    #end
 
     if (currentStage != null)
     {
@@ -2079,7 +2093,7 @@ class CameraEditorState extends UIState implements ConsoleClass
 
   function applyCameraViewportScale():Void
   {
-    if (!fitCameraToViewport)
+    if (!fitCameraToViewport || in3DMode)
     {
       for (camera in [camRelative, camGame])
       {
@@ -2860,7 +2874,10 @@ class CameraEditorState extends UIState implements ConsoleClass
   function performCleanup():Void
   {
     criticalFailure = true;
-    funkin.ui.debug.cameraeditor.handlers.CameraEditor3DHandler.shutdown(this);
+    #if FEATURE_FOXLITE
+    mode3D?.destroy();
+    mode3D = null;
+    #end
 
     // Remove reference to stage and remove sprites from it to save memory and prevent crashes.
     if (currentStage != null)
@@ -3025,8 +3042,14 @@ class CameraEditorState extends UIState implements ConsoleClass
         selectedSongEvents = [];
 
       // User Guide
-      case [FlxKey.F3, false, false, false, _]:
-        funkin.ui.debug.cameraeditor.handlers.CameraEditor3DHandler.toggle(this);
+      #if FEATURE_FOXLITE
+      case [FlxKey.THREE, false, false, false, _]: // 3 -> 3D mode
+        mode3D?.toggle();
+      case [FlxKey.V, false, false, false, _] if (in3DMode): // v -> camera view or free view
+        mode3D.freeView = !mode3D.freeView;
+      case [FlxKey.C, false, false, false, _] if (in3DMode): // c -> 3D camera at the playhead
+        mode3D.addKey();
+      #end
       case [FlxKey.F1, false, false, false, _]: // F1 -> open user guide
         onUserGuide(null);
       default:
@@ -3246,7 +3269,7 @@ class CameraEditorState extends UIState implements ConsoleClass
       return;
     }
 
-    final blocked:Bool = funkin.ui.debug.cameraeditor.handlers.CameraEditor3DHandler.blocksPan() || modal;
+    final blocked:Bool = in3DMode || modal;
 
     if (!blocked && mainView != null && funkin.util.input.TouchUtil.justDoubleTapped && !funkin.util.input.TouchUtil.startedOverUI
       && mainView.isFreeGamePoint(funkin.util.input.TouchUtil.startGameX, funkin.util.input.TouchUtil.startGameY))
@@ -3293,7 +3316,9 @@ class CameraEditorState extends UIState implements ConsoleClass
 
   function onViewportZoom(e:CameraViewportEvent):Void
   {
-    if (funkin.ui.debug.cameraeditor.handlers.CameraEditor3DHandler.onZoom(this, e)) return;
+    #if FEATURE_FOXLITE
+    if (mode3D != null && mode3D.zoom(e.zoomDelta)) return;
+    #end
     var scaledDelta:Float = e.zoomDelta * 10.0;
     var rawScale:Float = Math.exp(scaledDelta / 100.0);
     rawScale = Math.min(1.25, Math.max(0.75, rawScale));
@@ -3327,19 +3352,21 @@ class CameraEditorState extends UIState implements ConsoleClass
 
   function onViewportPanStart(_:CameraViewportEvent):Void
   {
-    if (funkin.ui.debug.cameraeditor.handlers.CameraEditor3DHandler.blocksPan()) return;
+    if (in3DMode) return;
     MouseUtil.mouseCamDrag(goToPoint, true, true);
   }
 
   function onViewportPan(_:CameraViewportEvent):Void
   {
-    if (funkin.ui.debug.cameraeditor.handlers.CameraEditor3DHandler.blocksPan()) return;
+    if (in3DMode) return;
     MouseUtil.mouseCamDrag(goToPoint, false, true);
   }
 
   function onViewportGesturePan(e:CameraViewportEvent):Void
   {
-    if (funkin.ui.debug.cameraeditor.handlers.CameraEditor3DHandler.onGesturePan(this, e)) return;
+    #if FEATURE_FOXLITE
+    if (mode3D != null && mode3D.pan(e.panDeltaX, e.panDeltaY)) return;
+    #end
     var zoom:Float = FlxG.camera.zoom;
     if (zoom <= 0) zoom = 1;
     goToPoint.x -= e.panDeltaX / zoom;

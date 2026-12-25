@@ -262,56 +262,49 @@ class VersusMatch
       return;
     }
 
-    if (pressQueue.length > 0)
+    while (pressQueue.length + releaseQueue.length > 0)
     {
-      final byDirection:Array<Array<NoteSprite>> = [[], [], [], []];
-      for (note in strumline.getNotesMayHit())
-        byDirection[note.direction].push(note);
-
-      while (pressQueue.length > 0)
+      final pressed:Bool = PreciseInputManager.nextIsPress(pressQueue, releaseQueue, strumline);
+      final input:Null<PreciseInputEvent> = pressed ? pressQueue.shift() : releaseQueue.shift();
+      if (input == null) continue;
+      input.position = Conductor.instance.positionAt(input.timestamp);
+      if (pressed) processPress(input);
+      else
       {
-        final input:Null<PreciseInputEvent> = pressQueue.shift();
-        if (input == null) continue;
-        strumline.pressKey(input.noteDirection, input.keyCode);
-        final notes:Array<NoteSprite> = byDirection[input.noteDirection];
-        if (notes.length == 0)
-        {
-          strumline.playPress(input.noteDirection);
-          if (!Preferences.ghostTapping) ghostMiss(input.noteDirection);
-          continue;
-        }
-        var target:Null<NoteSprite> = notes.find(note -> !note.lowPriority);
-        if (target == null) target = notes[0];
-        if (funkin.modding.psych.PsychNoteRules.causesMiss(target.noteData))
-        {
-          notes.remove(target);
-          target.hasBeenHit = true;
-          target.handledMiss = true;
-          strumline.killNote(target);
-          missNote(target, Constants.HEALTH_MISS_PENALTY);
-          strumline.playPress(input.noteDirection);
-          continue;
-        }
-        hitNote(target, input);
-        notes.remove(target);
-        strumline.playConfirm(input.noteDirection);
+        strumline.releaseKey(input.noteDirection, input.keyCode);
+        if (!strumline.isKeyHeld(input.noteDirection)) strumline.playStatic(input.noteDirection);
       }
     }
+  }
 
-    while (releaseQueue.length > 0)
+  function processPress(input:PreciseInputEvent):Void
+  {
+    final strumline:Strumline = state.opponentStrumline;
+    strumline.pressKey(input.noteDirection, input.keyCode);
+    final notes:Array<NoteSprite> = strumline.getNotesHittableAt(input.position ?? Conductor.instance.songPosition, input.noteDirection);
+    if (notes.length == 0)
     {
-      final input:Null<PreciseInputEvent> = releaseQueue.shift();
-      if (input == null) continue;
-      strumline.releaseKey(input.noteDirection, input.keyCode);
-      if (!strumline.isKeyHeld(input.noteDirection)) strumline.playStatic(input.noteDirection);
+      strumline.playPress(input.noteDirection);
+      if (!Preferences.ghostTapping) ghostMiss(input.noteDirection);
+      return;
     }
+    final target:NoteSprite = notes.find(note -> !note.lowPriority) ?? notes[0];
+    if (funkin.modding.psych.PsychNoteRules.causesMiss(target.noteData))
+    {
+      target.hasBeenHit = true;
+      target.handledMiss = true;
+      strumline.killNote(target);
+      missNote(target, Constants.HEALTH_MISS_PENALTY);
+      strumline.playPress(input.noteDirection);
+      return;
+    }
+    hitNote(target, input);
+    strumline.playConfirm(input.noteDirection);
   }
 
   function hitNote(note:NoteSprite, input:PreciseInputEvent):Void
   {
-    final position:Float = input.position ?? Conductor.instance.songPosition;
-    final latencyMs:Float = (PreciseInputManager.getCurrentTimestamp() - input.timestamp).toFloat() / Constants.NS_PER_MS;
-    final diff:Int = Std.int(position - note.noteData.time - latencyMs);
+    final diff:Int = Std.int((input.position ?? Conductor.instance.songPosition) - note.noteData.time);
     final rating:String = Scoring.judgeNote(diff);
     var healthChange:Float = 0;
     var comboBreak:Bool = false;
@@ -643,8 +636,8 @@ class VersusMatch
     rematchButton.alpha = selection == 0 ? 1 : 0.5;
     exitButton.alpha = selection == 1 ? 1 : 0.5;
     if (FlxG.mouse.justReleased && (mouseOnRematch || mouseOnExit)) choose();
-    else if (controls.ACCEPT) choose();
-    else if (controls.BACK)
+    else if (controls.ACCEPT_P) choose();
+    else if (controls.BACK_P)
     {
       selection = 1;
       choose();

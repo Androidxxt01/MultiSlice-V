@@ -275,8 +275,8 @@ class UpdatePopup extends MusicBeatSubState
     if (controls.UI_UP) notesScroll -= 400 * elapsed;
     if (controls.UI_DOWN) notesScroll += 400 * elapsed;
     if (FlxG.mouse.wheel != 0) notesScroll -= FlxG.mouse.wheel * 40;
-    if (controls.ACCEPT) buttons[selected].action();
-    else if (controls.BACK) dismiss(false);
+    if (controls.ACCEPT_P) buttons[selected].action();
+    else if (controls.BACK_P) dismiss(false);
 
     if (TouchUtil.pressed)
     {

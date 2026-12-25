@@ -1190,6 +1190,11 @@ class OnlineState extends MusicBeatState
       case 'error':
         setNotice(Std.string(message.message));
         FunkinSound.playOnce(Paths.sound('ui/main-menu/cancel-menu').toFlxSoundAsset());
+      case 'joined' if (message.mode == funkin.chess.ChessOnline.MODE):
+        client.onMessage.remove(onMessage);
+        busy = true;
+        Transition.switchState(() -> new funkin.ui.chess.ChessState({online: true}), {assetQuery: funkin.ui.chess.ChessState.queryAssets});
+        return;
       case 'joined':
         creating = false;
         syncHostSong();
@@ -1746,8 +1751,8 @@ class OnlineState extends MusicBeatState
     #end
     if (FlxG.gamepads.anyJustPressed(LEFT_SHOULDER)) switchTab(-1);
     if (FlxG.gamepads.anyJustPressed(RIGHT_SHOULDER)) switchTab(1);
-    if (controls.ACCEPT) acceptSelected();
-    else if (controls.BACK) goBack();
+    if (controls.ACCEPT_P) acceptSelected();
+    else if (controls.BACK_P) goBack();
 
     if (TouchUtil.justReleased && TouchUtil.pressAction())
     {

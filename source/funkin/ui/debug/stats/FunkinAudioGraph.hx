@@ -87,7 +87,7 @@ class FunkinAudioGraph extends Sprite
     field.selectable = false;
     field.mouseEnabled = false;
     field.multiline = true;
-    field.defaultTextFormat = new TextFormat('Monsterrat', size, color);
+    field.defaultTextFormat = new TextFormat(StatStyle.font(), size, color);
     return field;
   }
 

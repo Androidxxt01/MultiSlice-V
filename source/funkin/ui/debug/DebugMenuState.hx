@@ -163,7 +163,7 @@ class DebugMenuState extends MusicBeatState
     if (leaving) return;
 
     var androidBack:Bool = #if android FlxG.android.justReleased.BACK #else false #end;
-    if (controls.BACK || androidBack)
+    if (controls.BACK_P || androidBack)
     {
       FunkinSound.playOnce(funkin.assets.paths.ValidatedPaths.sound('ui/main-menu/cancel-menu').toString());
       exit();

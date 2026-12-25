@@ -68,6 +68,7 @@ class Perf
   {
     var label:String = label ?? (posInfos == null ? 'unknown' : '${posInfos.className}#${posInfos.methodName}()');
 
+    lime.addons.TraceRecorder.add(label, startTime / 1000, duration() / 1000);
     trace('[PERF] [$label] Took ${durationClean()}ms.');
   }
 }

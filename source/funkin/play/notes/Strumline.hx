@@ -518,6 +518,27 @@ class Strumline extends FlxSpriteGroup
   }
 
   /**
+   * Return the notes that a press made at this song position can hit, the first one to come first.
+   * Unlike `getNotesMayHit` it does not depend on when the frame started, so presses made during a slow frame count.
+   * @param position The song position of the press in milliseconds.
+   * @param direction Only look at this direction.
+   */
+  public function getNotesHittableAt(position:Float, ?direction:NoteDirection):Array<NoteSprite>
+  {
+    final result:Array<NoteSprite> = [];
+    for (note in notes.members)
+    {
+      if (note == null || !note.alive || note.hasBeenHit || note.hasMissed || note.handledMiss) continue;
+      if (direction != null && note.direction != direction) continue;
+      if (Math.abs(note.strumTime - position) > Constants.HIT_WINDOW_MS) continue;
+      var index:Int = result.length;
+      while (index > 0 && result[index - 1].strumTime > note.strumTime) index--;
+      result.insert(index, note);
+    }
+    return result;
+  }
+
+  /**
    * Return hold notes that are within `Constants.HIT_WINDOW` ms of the strumline.
    * @return An array of `SustainTrail` objects.
    */

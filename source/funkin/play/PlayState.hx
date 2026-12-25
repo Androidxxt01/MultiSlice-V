@@ -3139,6 +3139,29 @@ class PlayState extends MusicBeatSubState
   {
     PreciseInputManager.instance.onInputPressed.add(onKeyPress);
     PreciseInputManager.instance.onInputReleased.add(onKeyRelease);
+    funkin.util.performance.AntiLag.timeToAction = timeToNextNote;
+  }
+
+  /**
+   * How many milliseconds are left until the next note that the player has to hit.
+   */
+  function timeToNextNote():Float
+  {
+    if (isGamePaused || playerStrumline == null || playerStrumline.notes == null) return Math.POSITIVE_INFINITY;
+    final position:Float = Conductor.instance.songPosition;
+    for (holdNote in playerStrumline.holdNotes.members)
+    {
+      if (holdNote != null && holdNote.alive && holdNote.hitNote && !holdNote.missedNote && holdNote.sustainLength > 0) return 0;
+    }
+    var nearest:Float = Math.POSITIVE_INFINITY;
+    for (note in playerStrumline.notes.members)
+    {
+      if (note == null || !note.alive || note.hasBeenHit || note.handledMiss) continue;
+      nearest = Math.min(nearest, note.strumTime - position);
+    }
+    final next = playerStrumline.noteData[playerStrumline.nextNoteIndex];
+    if (next != null) nearest = Math.min(nearest, next.time - position);
+    return nearest;
   }
 
   /**
@@ -3894,50 +3917,49 @@ class PlayState extends MusicBeatSubState
       return;
     }
 
-    // Generate a list of notes within range.
-    var notesInRange:Array<NoteSprite> = playerStrumline.getNotesMayHit();
-
-    var notesByDirection:Array<Array<NoteSprite>> = [[], [], [], []];
-
-    for (note in notesInRange) notesByDirection[note.direction].push(note);
-
-    while (inputPressQueue.length > 0)
+    while (inputPressQueue.length + inputReleaseQueue.length > 0)
     {
-      var input:Null<PreciseInputEvent> = inputPressQueue.shift();
+      final pressed:Bool = PreciseInputManager.nextIsPress(inputPressQueue, inputReleaseQueue, playerStrumline);
+      final input:Null<PreciseInputEvent> = pressed ? inputPressQueue.shift() : inputReleaseQueue.shift();
       if (input == null) continue;
-
-      // Whether this direction is already held by another key.
-      playerStrumline.pressKey(input.noteDirection, input.keyCode);
-
-      if (isBotPlayMode) continue;
-
-      #if FEATURE_LUA
-      if (luaScripts?.psychState.blocksPress(input.noteDirection) == true) continue;
-      if (luaScripts?.callAll('onKeyPressPre', [(input.noteDirection : Int)]) == funkin.modding.lua.LuaScript.FUNCTION_STOP) continue;
-      #end
-      processNotePress(input, notesInRange, notesByDirection[input.noteDirection]);
-      #if FEATURE_LUA
-      luaScripts?.callAll('onKeyPress', [(input.noteDirection : Int)]);
-      #end
-    }
-
-    while (inputReleaseQueue.length > 0)
-    {
-      var input:Null<PreciseInputEvent> = inputReleaseQueue.shift();
-      if (input == null) continue;
-
-      playerStrumline.releaseKey(input.noteDirection, input.keyCode);
-      #if FEATURE_LUA
-      if (!isBotPlayMode && luaScripts?.callAll('onKeyReleasePre', [(input.noteDirection : Int)]) == funkin.modding.lua.LuaScript.FUNCTION_STOP) continue;
-      #end
-
-      if (!playerStrumline.isKeyHeld(input.noteDirection)) playerStrumline.playStatic(input.noteDirection);
-      #if FEATURE_LUA
-      if (!isBotPlayMode) luaScripts?.callAll('onKeyRelease', [(input.noteDirection : Int)]);
-      #end
+      input.position = Conductor.instance.positionAt(input.timestamp);
+      if (pressed) processKeyPress(input);
+      else
+        processKeyRelease(input);
     }
 
     playerStrumline.noteVibrations.tryNoteVibration();
+  }
+
+  function processKeyPress(input:PreciseInputEvent):Void
+  {
+    // Whether this direction is already held by another key.
+    playerStrumline.pressKey(input.noteDirection, input.keyCode);
+
+    if (isBotPlayMode) return;
+
+    #if FEATURE_LUA
+    if (luaScripts?.psychState.blocksPress(input.noteDirection) == true) return;
+    if (luaScripts?.callAll('onKeyPressPre', [(input.noteDirection : Int)]) == funkin.modding.lua.LuaScript.FUNCTION_STOP) return;
+    #end
+    final notesInRange:Array<NoteSprite> = playerStrumline.getNotesHittableAt(input.position ?? Conductor.instance.songPosition);
+    processNotePress(input, notesInRange, notesInRange.filter(note -> note.direction == input.noteDirection));
+    #if FEATURE_LUA
+    luaScripts?.callAll('onKeyPress', [(input.noteDirection : Int)]);
+    #end
+  }
+
+  function processKeyRelease(input:PreciseInputEvent):Void
+  {
+    playerStrumline.releaseKey(input.noteDirection, input.keyCode);
+    #if FEATURE_LUA
+    if (!isBotPlayMode && luaScripts?.callAll('onKeyReleasePre', [(input.noteDirection : Int)]) == funkin.modding.lua.LuaScript.FUNCTION_STOP) return;
+    #end
+
+    if (!playerStrumline.isKeyHeld(input.noteDirection)) playerStrumline.playStatic(input.noteDirection);
+    #if FEATURE_LUA
+    if (!isBotPlayMode) luaScripts?.callAll('onKeyRelease', [(input.noteDirection : Int)]);
+    #end
   }
 
   function restartFresh():Bool
@@ -4020,16 +4042,8 @@ class PlayState extends MusicBeatSubState
   function goodNoteHit(note:NoteSprite, input:PreciseInputEvent):Void
   {
     if (!isBotPlayMode && !isChartingMode) funkin.save.stats.SaveStats.noteHit(Highscore.tallies.combo + 1);
-    var inputPosition:Float = input.position ?? 0.0;
-    // Calculate the input latency (do this as late as possible).
-    // trace('Compare: ${PreciseInputManager.getCurrentTimestamp()} - ${input.timestamp}');
-    var inputLatencyNs:Int64 = PreciseInputManager.getCurrentTimestamp() - input.timestamp;
-    var inputLatencyMs:Float = inputLatencyNs.toFloat() / Constants.NS_PER_MS;
-    // trace('Input: ${daNote.noteData.getDirectionName()} pressed ${inputLatencyMs}ms ago!');
-
-    // Use the input's song position when calculating the ms difference.
-    // Also compensate for input latency.
-    var noteDiff:Int = Std.int(inputPosition - note.noteData.time - inputLatencyMs);
+    // The song position when the key was pressed, not when this frame started.
+    var noteDiff:Int = Std.int((input.position ?? Conductor.instance.songPosition) - note.noteData.time);
 
     var score = Scoring.scoreNote(noteDiff);
     var daRating = Scoring.judgeNote(noteDiff);
@@ -5030,6 +5044,7 @@ class PlayState extends MusicBeatSubState
     // Remove listeners.
     PreciseInputManager.instance.onInputPressed.remove(onKeyPress);
     PreciseInputManager.instance.onInputReleased.remove(onKeyRelease);
+    funkin.util.performance.AntiLag.timeToAction = null;
 
     /**#if FEATURE_TOUCH_CONTROLS
       VideoCutscene.onVideoEnded.remove(tweenPauseButtonIn);

@@ -57,7 +57,6 @@ import funkin.play.notes.notestyle.NoteStyle;
 import funkin.play.song.Song;
 import funkin.play.stage.Stage;
 import funkin.save.Save;
-import funkin.ui.debug.FunkinDebugDisplay.DebugDisplayMode;
 import funkin.ui.debug.cameraeditor.CameraEditorState;
 import funkin.ui.debug.charting.commands.ChartEditorCommand;
 import funkin.ui.debug.charting.commands.comments.AddCommentCommand;
@@ -3846,7 +3845,7 @@ class ChartEditorState extends UIState // UIState derives from MusicBeatState
 
     if (gridTiledSprite != null && (FlxG.width != layoutWidth || FlxG.height != layoutHeight || gridTiledSprite.x != GRID_X_POS)) relayoutToGameSize();
 
-    Preferences.debugDisplay == DebugDisplayMode.Off ? menubar.paddingLeft = null : menubar.paddingLeft = 256;
+    menubar.paddingLeft = Main.debugDisplayPadding();
 
     var previewInputUsed:Bool = ChartEditorMetadataToolbox.handleAltInstrumentalPreview(this);
 

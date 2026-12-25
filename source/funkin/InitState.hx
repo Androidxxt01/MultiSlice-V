@@ -125,6 +125,7 @@ class InitState extends FlxState
       funkin.graphics.quality.GraphicsQuality.autoApplyOnce();
       funkin.graphics.quality.DynamicResolution.init();
       funkin.graphics.quality.ScreenQuality.init();
+      funkin.util.performance.AntiLag.init();
 
       #if FEATURE_HAXEUI
       funkin.ui.haxeui.HaxeUITouch.init();

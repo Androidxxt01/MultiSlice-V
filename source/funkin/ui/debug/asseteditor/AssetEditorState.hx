@@ -45,7 +45,6 @@ import funkin.ui.debug.asseteditor.components.AssetEditorWelcomeDialog;
 import funkin.ui.debug.asseteditor.handlers.AssetEditorPixelHitHandler;
 import funkin.ui.debug.asseteditor.toolboxes.AssetEditorObjectsToolbox;
 import funkin.ui.debug.asseteditor.toolboxes.AssetEditorPropertiesToolbox;
-import funkin.ui.debug.FunkinDebugDisplay.DebugDisplayMode;
 import funkin.ui.debug.charting.ChartEditorState.ChartEditorTheme;
 import funkin.ui.debug.charting.util.ChartEditorScaleMode;
 import funkin.ui.haxeui.components.editors.camera.CameraViewportEvent;
@@ -1256,7 +1255,7 @@ class AssetEditorState extends UIState
     }
 
     // Leave room for the debug display.
-    menubar.paddingLeft = funkin.Preferences.debugDisplay == DebugDisplayMode.Off ? null : 256.0;
+    menubar.paddingLeft = Main.debugDisplayPadding();
 
     if (mainView != null && (FlxG.mouse.deltaWheel.x != 0 || FlxG.mouse.deltaWheel.y != 0) && !isCursorOverHaxeUI) mainView.handleTrackpadScroll();
 

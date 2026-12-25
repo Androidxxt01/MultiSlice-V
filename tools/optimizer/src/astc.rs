@@ -1,4 +1,4 @@
-use crate::image;
+use crate::{detail, image};
 use ctt_astcenc::bindings::{astcenc_image, astcenc_type_ASTCENC_TYPE_U8};
 use ctt_astcenc::{config_init, Context, Flags, Preset, Profile, Swizzle};
 use rayon::prelude::*;
@@ -270,6 +270,20 @@ impl Encoder<'_> {
         Ok((output, score))
     }
 
+    fn decode(&self, block: (u32, u32), blocks: &[u8]) -> Result<Vec<u8>, String> {
+        let source = self.source;
+        let mut decoded = vec![0u8; source.pixels.len()];
+        let region = Region { x: 0, y: 0, width: source.width, height: source.height };
+        self.contexts.with(Codec { srgb: self.srgb, quality: self.quality.to_bits(), block }, |context| {
+            let mut plane = decoded.as_mut_ptr() as *mut c_void;
+            let mut target = describe(&region, &mut plane);
+            context.decompress(blocks, &mut target, Swizzle::IDENTITY).map_err(|e| e.to_string())?;
+            context.decompress_reset().map_err(|e| e.to_string())?;
+            Ok(())
+        })?;
+        Ok(decoded)
+    }
+
     fn compare(&self, region: &Region, decoded: &[u8]) -> Vec<(usize, f64, u32)> {
         let source = self.source;
         let columns = source.width.div_ceil(TILE);
@@ -426,6 +440,8 @@ fn tile_energy(source: &Source, left: usize, top: usize) -> (f64, u32) {
     (energy as f64 / visible.max(1) as f64, visible)
 }
 
+const POLISH_BELOW: f64 = 42.0;
+
 struct Search<'a> {
     encoder: &'a Encoder<'a>,
     sampler: Option<Sampler>,
@@ -483,12 +499,23 @@ impl Search<'_> {
         let floor = (min_psnr + 4.0).max(base - max_loss);
         let mut chosen = start;
         for index in start + 1..LADDER.len() {
-            if self.quick(LADDER[index])? < floor || self.exact(LADDER[index])? < floor {
+            if self.quick(LADDER[index])? < floor || self.exact(LADDER[index])? < floor || !self.looks_the_same(LADDER[index])? {
                 break;
             }
             chosen = index;
         }
         Ok((chosen, if chosen == start { "kept" } else { "smaller" }))
+    }
+}
+
+impl Search<'_> {
+    fn looks_the_same(&self, block: (u32, u32)) -> Result<bool, String> {
+        let Some((blocks, _)) = self.full.get(&block) else {
+            return Ok(true);
+        };
+        let source = self.encoder.source;
+        let decoded = self.encoder.decode(block, blocks)?;
+        Ok(detail::compare(&source.pixels, &decoded, source.width, source.height, source.premultiplied).passes(&detail::Limits::TEXTURE))
     }
 }
 
@@ -548,6 +575,7 @@ fn process(task: &Task, request: &Request, contexts: &Contexts) -> Result<Outcom
             (block, blocks, score, "custom")
         }
     };
+    let (blocks, score) = polish(&encoder, chosen, blocks, score)?;
     let output = container(chosen, &source, &blocks);
     let target = Path::new(&task.output);
     if let Some(folder) = target.parent() {
@@ -560,6 +588,21 @@ fn process(task: &Task, request: &Request, contexts: &Contexts) -> Result<Outcom
         fs::write(target.with_extension("hash"), stamp).map_err(|e| e.to_string())?;
     }
     Ok(Outcome { path: task.path.clone(), blocksize: format!("{}x{}", chosen.0, chosen.1), psnr: score, reason: reason.into(), before, after: output.len() as u64, error: None })
+}
+
+/// Encodes once more with a slower search when the texture is not already close to perfect. The size stays the same and
+/// the picture gets closer to the original.
+fn polish(encoder: &Encoder, block: (u32, u32), blocks: Vec<u8>, score: Option<f64>) -> Result<(Vec<u8>, Option<f64>), String> {
+    let thorough = quality_of("thorough").unwrap_or(encoder.quality);
+    if score.unwrap_or(0.0) >= POLISH_BELOW || encoder.quality >= thorough {
+        return Ok((blocks, score));
+    }
+    let slower = Encoder { source: encoder.source, contexts: encoder.contexts, srgb: encoder.srgb, quality: thorough };
+    let (better, better_score) = slower.encode(block, true)?;
+    if better_score > score {
+        return Ok((better, better_score));
+    }
+    Ok((blocks, score))
 }
 
 pub fn run(request: &Request) -> Vec<Outcome> {

@@ -262,8 +262,8 @@ class SkinsState extends MusicBeatState
 
     if (controls.UI_LEFT_P) change(-1);
     else if (controls.UI_RIGHT_P) change(1);
-    else if (controls.ACCEPT) pick();
-    else if (controls.BACK) leave();
+    else if (controls.ACCEPT_P) pick();
+    else if (controls.BACK_P) leave();
     else if (FlxG.keys.justPressed.TAB) flip();
     else if (FlxG.keys.justPressed.G) funkin.util.system.WindowUtil.openURL(GAMEBANANA_SKINS);
 

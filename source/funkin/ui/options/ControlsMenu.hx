@@ -333,7 +333,7 @@ class ControlsMenu extends Page<OptionsState.OptionsMenuPageName>
     super.update(elapsed);
 
     var controls = PlayerSettings.player1.controls;
-    if (controlGrid.enabled && deviceList != null && deviceListSelected == false && controls.BACK) goToDeviceList();
+    if (controlGrid.enabled && deviceList != null && deviceListSelected == false && controls.BACK_P) goToDeviceList();
 
     if (prompt.exists)
     {
