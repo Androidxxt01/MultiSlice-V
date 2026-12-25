@@ -1,3 +1,4 @@
+use crate::detail;
 use rayon::prelude::*;
 
 const TILE_SIZE: usize = 32;
@@ -270,7 +271,12 @@ pub fn quantize_ladder(data: &[u8], width: usize, height: usize, steps: &[usize]
     let mut kept = Vec::new();
     for &colors in steps {
         match quantize_prepared(&prepared, data, width, height, colors) {
-            Some(result) if result.score >= min_psnr => kept.push(result),
+            Some(result) if result.score >= min_psnr => {
+                if !detail::compare(data, &result.data, width, height, false).passes(&detail::Limits::PALETTE) {
+                    return (kept, Some(result.score));
+                }
+                kept.push(result)
+            }
             Some(result) => return (kept, Some(result.score)),
             None => break,
         }

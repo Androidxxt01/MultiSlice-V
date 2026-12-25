@@ -229,6 +229,7 @@ class CrashHandler
   static function exitAfterCrash():Void
   {
     #if sys
+    LogQueue.finish();
     Sys.sleep(1);
 
     try

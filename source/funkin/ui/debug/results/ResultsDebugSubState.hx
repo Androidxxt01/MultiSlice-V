@@ -39,7 +39,7 @@ class ResultsDebugSubState extends MusicBeatSubState
   {
     super.update(elapsed);
 
-    if (controls.BACK)
+    if (controls.BACK_P)
     {
       Transition.switchState(() -> new MainMenuState(), {
         assetQuery: MainMenuState.queryAssets,

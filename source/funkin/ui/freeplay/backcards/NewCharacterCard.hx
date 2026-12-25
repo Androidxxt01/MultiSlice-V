@@ -192,10 +192,7 @@ class NewCharacterCard extends BackingCard
     friendFoe2 = new BGScrollingText(0, 402, 'COULD IT BE A NEW FRIEND? OR FOE??', FlxG.width, true, 43);
     newUnlock3 = new BGScrollingText(0, 458, 'NEW UNLOCK!', FlxG.width / 2, true, 80);
 
-    var bitmap = BitmapUtil.scalePartByWidth(
-      Assets.getBitmapData(Paths.image('ui/freeplay/styles/unlock/backing-card/dark-back').withPixelData()),
-      FreeplayState.CUTOUT_WIDTH
-    );
+    var bitmap = BitmapUtil.stretchGraphic(Paths.image('ui/freeplay/styles/unlock/backing-card/dark-back'), FreeplayState.CUTOUT_WIDTH);
     darkBg = new FlxSprite(0, 0).loadGraphic(bitmap);
     add(darkBg);
 
@@ -222,10 +219,7 @@ class NewCharacterCard extends BackingCard
     newUnlock3.color = 0xFF99BDF2;
     newUnlock3.speed = 2;
     add(newUnlock3);
-    var bitmap = BitmapUtil.scalePartByWidth(
-      Assets.getBitmapData(Paths.image('ui/freeplay/styles/unlock/backing-card/multiply-bar').withPixelData()),
-      FreeplayState.CUTOUT_WIDTH
-    );
+    var bitmap = BitmapUtil.stretchGraphic(Paths.image('ui/freeplay/styles/unlock/backing-card/multiply-bar'), FreeplayState.CUTOUT_WIDTH);
     multiplyBar = new FlxSprite(-10, 440).loadGraphic(bitmap);
     multiplyBar.blend = BlendMode.MULTIPLY;
     add(multiplyBar);
@@ -236,10 +230,7 @@ class NewCharacterCard extends BackingCard
     ).loadGraphic(Paths.image('ui/freeplay/styles/unlock/backing-card/orange-gradient').toFlxGraphicAsset());
     lightLayer.blend = BlendMode.ADD;
     add(lightLayer);
-    var bitmap = BitmapUtil.scalePartByWidth(
-      Assets.getBitmapData(Paths.image('ui/freeplay/styles/unlock/backing-card/red').withPixelData()),
-      FreeplayState.CUTOUT_WIDTH
-    );
+    var bitmap = BitmapUtil.stretchGraphic(Paths.image('ui/freeplay/styles/unlock/backing-card/red'), FreeplayState.CUTOUT_WIDTH);
     multiply1 = new FlxSprite(-15, -125).loadGraphic(bitmap);
     multiply1.blend = BlendMode.MULTIPLY;
     add(multiply1);
@@ -255,10 +246,7 @@ class NewCharacterCard extends BackingCard
     lightLayer2.blend = BlendMode.ADD;
     add(lightLayer2);
 
-    var bitmap = BitmapUtil.scalePartByWidth(
-      Assets.getBitmapData(Paths.image('ui/freeplay/styles/unlock/backing-card/yellow-bg').withPixelData()),
-      FreeplayState.CUTOUT_WIDTH
-    );
+    var bitmap = BitmapUtil.stretchGraphic(Paths.image('ui/freeplay/styles/unlock/backing-card/yellow-bg'), FreeplayState.CUTOUT_WIDTH);
     yellow = new FlxSprite(0, 0).loadGraphic(bitmap);
     yellow.blend = BlendMode.MULTIPLY;
     add(yellow);

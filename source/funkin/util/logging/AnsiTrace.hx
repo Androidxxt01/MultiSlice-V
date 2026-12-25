@@ -31,6 +31,10 @@ class AnsiTrace
    */
   public static function trace(v:Dynamic, ?info:haxe.PosInfos)
   {
+    #if (sys && !debug)
+    if (!LogQueue.allow(info)) return;
+    final started:Float = haxe.Timer.stamp();
+    #end
     #if (sys && FEATURE_DEBUG_FILE_LOGGING)
     @:nullSafety(Off)
     var logStr:String = haxe.Log.formatOutput(v, info) + "\n";
@@ -71,7 +75,12 @@ class AnsiTrace
     }
     if (logFile != null && !logFileClosed) logFile.writeString(logStr);
     #end
+    #if debug
     Sys.println(str);
+    #else
+    LogQueue.write(str);
+    funkin.util.performance.FrameProbe.addLogTime((haxe.Timer.stamp() - started) * 1000);
+    #end
     #else
     throw new haxe.exceptions.NotImplementedException()
     #end

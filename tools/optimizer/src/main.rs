@@ -1,6 +1,7 @@
 #[cfg(feature = "astc")]
 mod astc;
 mod atlas;
+mod detail;
 mod image;
 #[cfg(feature = "audio")]
 mod ogg;

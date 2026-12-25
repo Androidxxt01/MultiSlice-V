@@ -89,7 +89,7 @@
 			{
 				"name": "flixel",
 				"link": "https://github.com/MultiSliceCrew/flixel",
-				"branch": "5ba393cac1b93951ae05b57ca18be2c907403c32"
+				"branch": "c35e367223558db7407b6fab4b2bf0f8dc65416a"
 			},
 			{
 				"name": "flixel-addons",
@@ -109,7 +109,7 @@
 			{
 				"name": "foxlite",
 				"link": "https://github.com/MultiSliceCrew/foxlite",
-				"branch": "038365c0028c5240f394f89f70118f9956bc91b5"
+				"branch": "0f007ac333374dc4da330e282f59717d0fda06c6"
 			},
 			{
 				"name": "google-drive",
@@ -124,7 +124,7 @@
 			{
 				"name": "hxluau",
 				"link": "https://github.com/MultiSliceCrew/hxluau",
-				"branch": "19b7a4398582acc7e235e60b3282dc30ac757e62"
+				"branch": "a9e03ee47dd44d917e1c3244a27f483d7a99bdc0"
 			},
 			{
 				"name": "hxluajit",
@@ -170,7 +170,7 @@
 			{
 				"name": "hxcpp",
 				"link": "https://github.com/MultiSliceCrew/hxcpp",
-				"branch": "086f8bb571bd194c82e15116bf636f6e502ab800"
+				"branch": "0231591cda25c42f0c4d886f9eab46140b921248"
 			},
 			{
 				"name": "hxcpp-debug-server",
@@ -215,7 +215,7 @@
 			{
 				"name": "hxvlc",
 				"link": "https://github.com/MultiSliceCrew/hxvlc",
-				"branch": "94bd86bdb6d2a0fa2cf608ef1f09d01c1875181d"
+				"branch": "e01a8c5e34b80cc6a8ea6d7bf85d8039479f8b73"
 			},
 			{
 				"name": "json2object",
@@ -234,7 +234,7 @@
 			{
 				"name": "lime",
 				"link": "https://github.com/MultiSliceCrew/lime",
-				"branch": "08bd48d2cdf8ec855534c62534b503e0a6de7ab6"
+				"branch": "1e367e24fb1bf9556f8028b2f8da7d5a27e7ca35"
 			},
 			{
 				"name": "multiscript",
@@ -279,7 +279,7 @@
 			{
 				"name": "openfl",
 				"link": "https://github.com/MultiSliceCrew/openfl",
-				"branch": "e081d80e888ea61144c8ea9f49ce6a3b505c83f1"
+				"branch": "7a18b7dcc26ccfbd3a68b826c7977a9ddc2abf09"
 			},
 			{
 				"name": "polymod",

@@ -87,6 +87,15 @@ class BitmapUtil
     return finalBitmap;
   }
 
+  public static function stretchGraphic(path:funkin.assets.Paths.AssetPath, additionalWidth:Float):flixel.graphics.FlxGraphic
+  {
+    final key:String = '$path#stretch${Math.ceil(additionalWidth)}';
+    final cached:Null<flixel.graphics.FlxGraphic> = FlxG.bitmap.get(key);
+    if (cached != null && cached.bitmap != null) return cached;
+    final source:BitmapData = funkin.assets.Assets.getBitmapData(path.withPixelData());
+    return FlxG.bitmap.add(scalePartByWidth(source, additionalWidth), false, key);
+  }
+
   public static function encode(bitmap:BitmapData, format:ImageFileFormat = null, quality:Int = 90):Bytes
   {
     if (bitmap != null)

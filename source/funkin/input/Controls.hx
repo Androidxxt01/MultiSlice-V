@@ -1664,13 +1664,17 @@ class FunkinAction extends FlxActionDigital
   public var namePressed(default, null):Null<String>;
   public var nameReleased(default, null):Null<String>;
 
-  var cache:Map<String,
-    {timestamp:Float, value:Bool}> = [];
+  static inline final CACHE_SIZE:Int = 5 * 12;
+
+  final cachedTicks:haxe.ds.Vector<Float> = new haxe.ds.Vector<Float>(CACHE_SIZE);
+  final cachedValues:haxe.ds.Vector<Bool> = new haxe.ds.Vector<Bool>(CACHE_SIZE);
   var lastInputUpdateTimestamp:Float = -1;
 
   public function new(?name:String = '', ?namePressed:String, ?nameReleased:String)
   {
     super(name);
+
+    for (index in 0...CACHE_SIZE) cachedTicks[index] = -1;
 
     this.namePressed = namePressed;
     this.nameReleased = nameReleased;
@@ -1793,13 +1797,9 @@ class FunkinAction extends FlxActionDigital
   public function checkFiltered(?filterTrigger:FlxInputState, ?filterDevice:FlxInputDevice):Bool
   {
     // Make sure we only update the inputs once per frame.
-    var key = '${filterTrigger}:${filterDevice}';
-    var cacheEntry = cache.get(key);
+    final slot:Int = cacheSlot(filterTrigger, filterDevice);
 
-    if (cacheEntry != null && cacheEntry.timestamp == FlxG.game.ticks)
-    {
-      return cacheEntry.value;
-    }
+    if (cachedTicks[slot] == FlxG.game.ticks) return cachedValues[slot];
 
     var shouldUpdateInputs:Bool = lastInputUpdateTimestamp != FlxG.game.ticks;
     if (shouldUpdateInputs) lastInputUpdateTimestamp = FlxG.game.ticks;
@@ -1843,12 +1843,24 @@ class FunkinAction extends FlxActionDigital
       }
     }
 
-    cache.set(key, {
-      timestamp: FlxG.game.ticks,
-      value: triggered
-    });
+    cachedTicks[slot] = FlxG.game.ticks;
+    cachedValues[slot] = triggered;
 
     return triggered;
+  }
+
+  static function cacheSlot(trigger:Null<FlxInputState>, device:Null<FlxInputDevice>):Int
+  {
+    final triggerIndex:Int = switch (trigger)
+    {
+      case null: 0;
+      case JUST_RELEASED: 1;
+      case RELEASED: 2;
+      case PRESSED: 3;
+      case JUST_PRESSED: 4;
+    }
+    final deviceIndex:Int = device == null ? 0 : Type.enumIndex(device) + 1;
+    return triggerIndex * 12 + deviceIndex;
   }
 
   public static var lastDeviceUsed:FlxInputDevice;

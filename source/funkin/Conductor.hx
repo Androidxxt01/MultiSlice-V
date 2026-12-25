@@ -109,6 +109,7 @@ class Conductor
   public var songPosition(default, null):Float = 0;
 
   var prevTimestamp:Float = 0;
+  var updateTimestamp:Null<haxe.Int64> = null;
   var prevTime:Float = 0;
 
   /**
@@ -520,7 +521,23 @@ class Conductor
       prevTimestamp = Std.int(Timer.stamp() * 1000);
     }
 
+    updateTimestamp = funkin.input.PreciseInputManager.getCurrentTimestamp();
+
     if (this == Conductor.instance) @:privateAccess SongSequence.update.dispatch();
+  }
+
+  /**
+   * The song position at the moment an input happened, which is usually between two frames.
+   * It does not depend on the framerate, so a press during a slow frame is judged by when it was made.
+   * @param timestamp The time of the input, from the same clock as `PreciseInputManager.getCurrentTimestamp()`.
+   * @return The song position in milliseconds.
+   */
+  public function positionAt(timestamp:haxe.Int64):Float
+  {
+    if (updateTimestamp == null) return songPosition;
+    final difference:Float = funkin.util.tools.Int64Tools.toFloat(timestamp - updateTimestamp) / Constants.NS_PER_MS;
+    if (Math.abs(difference) > 1000) return songPosition;
+    return songPosition + difference * (FlxG.sound.music?.pitch ?? 1.0);
   }
 
   /**

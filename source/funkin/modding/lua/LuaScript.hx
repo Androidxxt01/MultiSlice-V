@@ -468,6 +468,10 @@ class LuaScript
     };
     vm.onError = message -> reportError(message);
     vm.onPrint = text -> reportPrint([text]);
+    vm.unwrapObject = value -> Std.isOfType(value, hxluajit.wrapper.LuaObject.LuaObjectRef) ? (cast value : hxluajit.wrapper.LuaObject.LuaObjectRef).object : null;
+    vm.objectFilter = (object, field) -> !hxluajit.wrapper.LuaObject.blockedFields.contains(field)
+      && (hxluajit.wrapper.LuaObject.canRead == null || hxluajit.wrapper.LuaObject.canRead(object, field));
+    LuauInput.add(vm);
 
     set('FUNCTION_CONTINUE', FUNCTION_CONTINUE);
     set('FUNCTION_STOP', FUNCTION_STOP);
@@ -857,6 +861,7 @@ class LuaScript
     {
       final vm = luau;
       luau = null;
+      LuauInput.remove(vm);
       vm.close();
     }
     #end

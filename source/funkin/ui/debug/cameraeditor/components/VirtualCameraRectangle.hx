@@ -363,51 +363,38 @@ class VirtualCameraRectangle extends FlxSpriteGroup
   }
 
   /**
+   * The point of the stage that a focus event looks at, or `null` when there is no such character.
+   */
+  public function focusTargetOf(eventData:SongEventData):Null<FlxPoint>
+  {
+    var offsetX:Float = eventData.getFloat('x') ?? 0.0;
+    var offsetY:Float = eventData.getFloat('y') ?? 0.0;
+    var char:Null<Int> = eventData.getInt('char');
+    if (char == null) char = cast eventData.value;
+    if (char == null) return null;
+    if (char == -1) return FlxPoint.get(offsetX, offsetY);
+
+    var target = switch (char)
+    {
+      case 0: currentStage.getBoyfriend();
+      case 1: currentStage.getDad();
+      case 2: currentStage.getGirlfriend();
+      default: null;
+    }
+    return target == null ? null : FlxPoint.get(target.cameraFocusPoint.x + offsetX, target.cameraFocusPoint.y + offsetY);
+  }
+
+  /**
    * Handles a camera focus event, updating the camera follow point based on the event data.
    * @param eventData The event data containing the focus information. Expected fields:
    */
   public function handleFocusCamera(eventData:SongEventData):Void
   {
-    var x:Null<Float> = eventData.getFloat('x');
-    var y:Null<Float> = eventData.getFloat('y');
-    var char:Null<Int> = eventData.getInt('char');
-    var offsetX:Float = 0;
-    var offsetY:Float = 0;
-    if (x != null) offsetX = x;
-    if (y != null) offsetY = y;
-
-    if (char == null) char = cast eventData.value;
-
-    if (char != null)
+    var target:Null<FlxPoint> = focusTargetOf(eventData);
+    if (target != null)
     {
-      if (char == -1)
-      {
-        setFocusPoint(offsetX, offsetY);
-      }
-      else
-      {
-        switch (char)
-        {
-          case 0:
-            var bf = currentStage.getBoyfriend();
-            if (bf != null)
-            {
-              setFocusPoint(bf.cameraFocusPoint.x + offsetX, bf.cameraFocusPoint.y + offsetY);
-            }
-          case 1:
-            var dad = currentStage.getDad();
-            if (dad != null)
-            {
-              setFocusPoint(dad.cameraFocusPoint.x + offsetX, dad.cameraFocusPoint.y + offsetY);
-            }
-          case 2:
-            var gf = currentStage.getGirlfriend();
-            if (gf != null)
-            {
-              setFocusPoint(gf.cameraFocusPoint.x + offsetX, gf.cameraFocusPoint.y + offsetY);
-            }
-        }
-      }
+      setFocusPoint(target.x, target.y);
+      target.put();
     }
 
     var duration:Null<Float> = eventData.getFloat('duration');

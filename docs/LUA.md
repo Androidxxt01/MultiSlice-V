@@ -217,6 +217,27 @@ print(#notes)
 - `isObject(value)` tells if a value would become a live object, and `getLiveObjects()` counts the live objects that exist.
 - Errors from live objects are written to the log instead of stopping the script.
 
+## Luau scripts
+
+Scripts that end in `.luau` run in Luau, the language of Roblox, with the same functions and callbacks as `.lua` scripts. They also have types, `continue`, `+=`, text like `` `score: {score}` ``, `task.wait`, `Vector3`, `CFrame`, `TweenService` and the rest of what Roblox scripts use.
+
+```lua
+--!native
+local UserInputService = game:GetService("UserInputService")
+local bf = getObject("boyfriend")
+
+UserInputService.InputBegan:Connect(function(input)
+	if input.KeyCode == Enum.KeyCode.Space then
+		bf.x += 50
+		task.wait(0.2)
+		bf.x -= 50
+	end
+end)
+```
+
+- `--!native` in the first line turns the script into machine code on Windows, Linux, macOS and Android, for scripts that do a lot of math. On iOS the line does nothing.
+- `getObject`, `getGame`, `getCurrentState` and `getConductor` return the real objects, as in Lua.
+
 ## Functions as values
 
 Lua functions can be passed straight to these functions, no tags needed:

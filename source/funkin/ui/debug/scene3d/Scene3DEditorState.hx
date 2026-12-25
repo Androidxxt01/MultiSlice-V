@@ -3,155 +3,126 @@ package funkin.ui.debug.scene3d;
 #if (FEATURE_HAXEUI && FEATURE_FOXLITE)
 import flixel.text.FlxText;
 import flixel.util.FlxColor;
-import foxlite.FoxCamera;
-import foxlite.FoxModel;
-import foxlite.FoxScene;
-import foxlite.FoxShader;
-import foxlite.material.FoxMaterial;
-import foxlite.mesh.FoxLineMesh;
+import foxlite.FoxObject;
 import funkin.data.scene3d.Scene3DData;
 import funkin.graphics.FunkinCamera;
 import funkin.graphics.scene3d.Scene3DInstance;
-import funkin.graphics.scene3d.Scene3DOrbit;
 import funkin.input.Cursor;
 import funkin.ui.debug.EditorUI;
+import funkin.ui.debug.scene3d.TransformGizmo.GizmoTool;
 import funkin.util.file.FileUtil;
 import haxe.ui.backend.flixel.UIState;
-import haxe.ui.components.DropDown;
+import haxe.ui.components.Button;
 import haxe.ui.components.Label;
-import haxe.ui.components.NumberStepper;
-import haxe.ui.components.TextField;
 import haxe.ui.containers.HBox;
-import haxe.ui.containers.ScrollView;
-import haxe.ui.containers.VBox;
-import haxe.ui.core.Screen;
+import haxe.ui.containers.dialogs.CommandPalette;
 import haxe.ui.containers.dialogs.Dialogs;
+import haxe.ui.containers.menus.MenuBar;
+import haxe.ui.core.Component;
+import haxe.ui.core.Screen;
 import haxe.ui.util.Shortcuts;
-import openfl.geom.Vector3D;
 
 using StringTools;
 
+/**
+ * Makes 3D scenes for games, characters and stages.
+ */
 class Scene3DEditorState extends UIState
 {
-  static final PANEL_WIDTH:Int = 420;
+  /**
+   * The name that the start camera has in the selection.
+   */
+  public static inline final CAMERA_ID:String = '@camera';
 
-  static final CLICK_DISTANCE:Float = 6;
+  public static final TYPE_NAMES:Map<String, String> = [
+    'empty' => 'Empty',
+    'cube' => 'Cube',
+    'plane' => 'Plane',
+    'sphere' => 'Sphere',
+    'cylinder' => 'Cylinder',
+    'cone' => 'Cone',
+    'torus' => 'Torus',
+    'floor' => 'Floor',
+    'model' => 'Model',
+    'sprite' => 'Sprite',
+    'pointLight' => 'Point Light',
+    'spotLight' => 'Spot Light',
+    'directionalLight' => 'Sun'
+  ];
 
-  static final PICK_RADIUS:Float = 48;
+  static inline final LEFT_WIDTH:Int = 236;
+  static inline final RIGHT_WIDTH:Int = 330;
+  static inline final FOOT_HEIGHT:Int = 26;
+  static inline final HISTORY_LIMIT:Int = 100;
 
-  static final TOOLS:Array<String> = ['orbit', 'move', 'rotate', 'scale'];
+  static var clipboard:Null<Array<Dynamic>> = null;
 
-  static final AXES:Array<String> = ['free', 'x', 'y', 'z'];
+  public var data(default, null):Dynamic;
+  public var instance(default, null):Scene3DInstance;
 
-  static final HISTORY_LIMIT:Int = 100;
+  /**
+   * The names of the selected objects. The last one is the main one.
+   */
+  public final selection:Array<String> = [];
 
-  var data:Dynamic;
+  public var selected(get, never):String;
+
+  function get_selected():String return selection.length > 0 ? selection[selection.length - 1] : '';
 
   var filePath:String = '';
 
-  var instance:Scene3DInstance;
-
-  var foxScene:FoxScene;
-
-  var camera3D:FoxCamera;
-
-  var orbit:Scene3DOrbit = new Scene3DOrbit();
-
-  var gizmo:Null<FoxModel> = null;
-
-  var grid:Null<FoxModel> = null;
-
+  var viewport:Scene3DViewport;
+  var hierarchy:Scene3DHierarchy;
+  var inspector:Scene3DInspector;
   var camUI:FunkinCamera;
 
-  var viewWidth:Int = 0;
+  var topBar:HBox;
+  var foot:HBox;
+  var titleLabel:Label;
+  var statusLabel:Label;
+  var infoLabel:Label;
+  var spaceButton:Button;
+  var snapButton:Button;
+  final toolButtons:Map<String, Button> = [];
+  var diagnostics:FlxText;
 
-  var viewHeight:Int = 0;
-
-  var selected:String = '';
-
-  var tool:String = 'orbit';
-
-  var axis:String = 'free';
-
-  var syncing:Bool = false;
+  var panelsHidden:Bool = false;
+  var layoutWidth:Int = 0;
+  var layoutHeight:Int = 0;
 
   var dirty:Bool = false;
-
-  var inspectorDirty:Bool = false;
-
-  var dragButton:Int = 0;
-
-  var dragStartX:Float = 0;
-
-  var dragStartY:Float = 0;
-
-  var lastX:Float = 0;
-
-  var lastY:Float = 0;
-
-  var dragMoved:Bool = false;
-
-  var transforming:Bool = false;
+  var listDirty:Bool = false;
+  var valuesDirty:Bool = false;
+  var touched:Bool = false;
 
   var history:Array<String> = [];
-
   var future:Array<String> = [];
-
   var snapshot:String = '';
-
   var savedSnapshot:String = '';
+  var historyTimer:Float = 0;
 
   var shortcuts:Null<Shortcuts> = null;
 
-  var historyTimer:Float = 0;
-
-  var objectDropDown:DropDown;
-
-  var nameField:TextField;
-
-  var kindDropDown:DropDown;
-
-  var toolDropDown:DropDown;
-
-  var axisDropDown:DropDown;
-
-  var inspector:VBox;
-
-  var sceneFields:VBox;
-
-  var statusLabel:Label;
-
-  var hud:FlxText;
-
-  var diagnostics:FlxText;
-
   var showDiagnostics:Bool = false;
-
   var autoDiagnostics:Bool = false;
-
   var framesDrawn:Int = 0;
-
   var blankFrames:Int = 0;
 
-  var layoutWidth:Int = 0;
-
-  var layoutHeight:Int = 0;
-
-  var panelScroll:Null<ScrollView> = null;
-
-  var vectorSteppers:Map<String, Array<NumberStepper>> = [];
-
-  static var clipboard:Null<Dynamic> = null;
-
-  var snapEnabled:Bool = false;
-
-  var dragRaw:Null<Array<Float>> = null;
+  /**
+   * What was saved and where the view was before playing the scene.
+   */
+  static var kept:Null<{saved:String, view:Array<Float>, selection:Array<String>}> = null;
 
   public function new(?initialData:Dynamic, ?path:String)
   {
     super();
     data = initialData != null ? Scene3DData.normalize(Scene3DData.copy(initialData)) : Scene3DData.defaults('game');
     if (path != null) filePath = path;
+  }
+
+  public static function titleOf(name:String):String
+  {
+    return name == CAMERA_ID ? 'Start Camera' : name;
   }
 
   override public function create():Void
@@ -170,223 +141,238 @@ class Scene3DEditorState extends UIState
     root.cameras = [camUI];
     root.scrollFactor.set();
 
-    viewWidth = FlxG.width - PANEL_WIDTH;
-    viewHeight = FlxG.height;
-    foxScene = new FoxScene(viewWidth, viewHeight);
-    foxScene.antialiasing = true;
-    foxScene.setPosition(PANEL_WIDTH, 0);
-    foxScene.scrollFactor.set();
-    camera3D = new FoxCamera(0, 0, 0, 0xFF202028);
-    camera3D.near = 0.05;
-    camera3D.far = 3000;
-    camera3D.fov = 60;
-    foxScene.foxCameras.push(camera3D);
-    add(foxScene);
-
+    viewport = new Scene3DViewport(this, viewLeft(), viewTop(), viewWidth(), viewHeight());
+    add(viewport.scene);
+    add(viewport.canvas);
+    for (label in viewport.labels) add(label);
     instance = new Scene3DInstance(data, 'data/${Scene3DData.PATH_PREFIX}');
-    foxScene.add(instance.root);
-    final helperErrors:Array<String> = [];
-    try
-    {
-      grid = createGrid();
-      foxScene.add(grid);
-    }
-    catch (e:Dynamic)
-    {
-      grid = null;
-      helperErrors.push('grid: $e');
-    }
-    try
-    {
-      gizmo = createGizmo();
-      foxScene.add(gizmo);
-    }
-    catch (e:Dynamic)
-    {
-      gizmo = null;
-      helperErrors.push('gizmo: $e');
-    }
-    instance.applyEnvironment(foxScene, camera3D);
-    orbit.focus(0, 0.5, 0, 10);
-    orbit.yaw = 30;
-    orbit.pitch = -25;
+    final problem:Null<String> = viewport.build(instance);
+    instance.applyEnvironment(viewport.scene, viewport.camera);
 
-    hud = new FlxText(PANEL_WIDTH + 10, 8, viewWidth - 20, '', 14);
-    hud.setBorderStyle(OUTLINE, FlxColor.BLACK, 1);
-    hud.scrollFactor.set();
-    add(hud);
-
-    diagnostics = new FlxText(PANEL_WIDTH + 10, 34, viewWidth - 20, '', 13);
+    diagnostics = new FlxText(viewLeft() + 10, viewTop() + 8, viewWidth() - 120, '', 13);
     diagnostics.setBorderStyle(OUTLINE, FlxColor.BLACK, 1);
     diagnostics.color = 0xFFFFD27A;
     diagnostics.scrollFactor.set();
     diagnostics.visible = false;
     add(diagnostics);
-    layoutWidth = FlxG.width;
-    layoutHeight = FlxG.height;
     foxlite.renderer.FoxRenderer.onIssue.add(onRendererIssue);
 
-    buildPanel();
-    selected = instance.names()[0] ?? '';
+    buildTopBar();
+    hierarchy = new Scene3DHierarchy(this, LEFT_WIDTH, viewHeight());
+    place(hierarchy.panel);
+    inspector = new Scene3DInspector(this, RIGHT_WIDTH, viewHeight());
+    place(inspector.panel);
+    buildFoot();
+    layout();
+
+    final first:Null<String> = [for (name in instance.names()) if (!isLight(name)) name][0] ?? instance.names()[0];
+    if (first != null) selection.push(first);
     snapshot = Scene3DData.serialize(data);
     savedSnapshot = snapshot;
+    final before = kept;
+    kept = null;
+    if (before != null)
+    {
+      savedSnapshot = before.saved;
+      viewport.orbit.focus(before.view[0], before.view[1], before.view[2], before.view[3]);
+      viewport.orbit.yaw = before.view[4];
+      viewport.orbit.pitch = before.view[5];
+      selection.resize(0);
+      for (name in before.selection) selection.push(name);
+    }
+    setTool(MOVE);
+    setSnapping(false);
+    setLocalAxes(false);
+    inspector.show(false);
     refreshAll();
     buildShortcuts();
 
     #if FEATURE_TOUCH_CONTROLS
-    addBackButton(FlxG.width - 230, FlxG.height - 160, FlxColor.WHITE, exitEditor, 0.5);
+    addBackButton(FlxG.width - RIGHT_WIDTH - 230, FlxG.height - 190, FlxColor.WHITE, exitEditor, 0.5);
     #end
 
     Cursor.show();
-    final problems:Array<String> = helperErrors.concat(instance.errors);
-    if (problems.length > 0) setStatus('Some parts could not be built: ' + problems.join(' | '));
-    else
-      setStatus('Left drag orbits, right drag pans, wheel zooms. Click an object to select it.');
+    final problems:Array<String> = instance.errors.copy();
+    if (problem != null) problems.push(problem);
+    setStatus(problems.length > 0 ? 'Some parts could not be built: ' + problems.join(' | ') : HELP);
   }
 
-  function lineMaterial():FoxMaterial
+  static final HELP:String = #if mobile 'Drag to turn the view, two fingers to move and zoom. Drag the arrows to change the object.' #else 'Drag turns the view, the middle button moves it, the right button with WASD flies. Drag the arrows to change the object.' #end;
+
+  function isLight(name:String):Bool
   {
-    final material:FoxMaterial = new FoxMaterial(FoxShader.fromAsset(FoxShader.BASIC, ['SOLID', 'UNSHADED', 'VERTEX_COLORS']));
-    material.renderMode = 1;
-    material.lineWidth = 1;
-    return material;
+    final entry:Null<Dynamic> = Scene3DData.findObject(data, name);
+    return entry != null && Scene3DData.isLight(Scene3DData.string(entry, 'type', 'empty'));
   }
 
-  function createGrid():FoxModel
+  function place(component:Component):Void
   {
-    final mesh:FoxLineMesh = new FoxLineMesh(lineMaterial());
-    final size:Int = 20;
-    for (index in -size...size + 1)
+    component.cameras = [camUI];
+    component.scrollFactor.set();
+    EditorUI.releaseKeys(component);
+    EditorUI.withoutFocus(() -> add(component));
+  }
+
+  inline function viewLeft():Int return panelsHidden ? 0 : LEFT_WIDTH;
+
+  inline function viewTop():Int return Std.int(EditorUI.barHeight());
+
+  inline function viewWidth():Int return Std.int(Math.max(64, FlxG.width - (panelsHidden ? 0 : LEFT_WIDTH + RIGHT_WIDTH)));
+
+  inline function viewHeight():Int return Std.int(Math.max(64, FlxG.height - viewTop() - FOOT_HEIGHT));
+
+  function buildTopBar():Void
+  {
+    topBar = EditorUI.bar(EditorUI.barHeight());
+    final menus:MenuBar = new MenuBar();
+    menus.customStyle.backgroundColor = EditorUI.BAR_COLOR;
+    menus.customStyle.borderSize = 0;
+    menus.customStyle.filter = [];
+    menus.customStyle.padding = 0;
+    final scenes:Array<String> = listModScenes();
+    menus.addComponent(EditorUI.menu('File', [
+      {text: 'New', shortcut: 'Ctrl+N', action: askNewScene},
+      {text: 'Open...', shortcut: 'Ctrl+O', action: openFile},
+      {
+        text: 'Open from Mods',
+        items: scenes.length > 0 ? [for (id in scenes) {text: id, action: () -> loadModScene(id)}] : [{text: 'No scenes found'}]
+      },
+      {text: 'Save...', shortcut: 'Ctrl+S', action: saveFile},
+      null,
+      {text: 'Play', shortcut: 'P', action: playScene},
+      null,
+      {text: 'Exit', shortcut: 'Esc', action: exitEditor}
+    ]));
+    menus.addComponent(EditorUI.menu('Edit', [
+      {text: 'Undo', shortcut: 'Ctrl+Z', action: undo},
+      {text: 'Redo', shortcut: 'Ctrl+Y', action: redo},
+      null,
+      {text: 'Copy', shortcut: 'Ctrl+C', action: copySelected},
+      {text: 'Paste', shortcut: 'Ctrl+V', action: pasteClipboard},
+      {text: 'Duplicate', shortcut: 'Ctrl+D', action: duplicateSelected},
+      {text: 'Delete', shortcut: 'Del', action: deleteSelected},
+      null,
+      {text: 'Group', shortcut: 'Ctrl+G', action: groupSelected},
+      {text: 'Select All', shortcut: 'Ctrl+A', action: selectAll},
+      {text: 'Show or Hide', shortcut: 'H', action: toggleVisible},
+      {text: 'Put on the Ground', shortcut: 'B', action: dropToGround}
+    ]));
+    menus.addComponent(EditorUI.menu('Add', addMenu()));
+    menus.addComponent(EditorUI.menu('View', [
+      {text: 'Focus', shortcut: 'F', action: focusSelected},
+      {text: 'Show Everything', shortcut: 'Shift+F', action: focusAll},
+      {text: 'Look from the Start Camera', shortcut: 'Home', action: goToStartView},
+      null,
+      {text: 'Front', shortcut: '1', action: () -> viewFrom(0, 0, 'Front')},
+      {text: 'Right', shortcut: '3', action: () -> viewFrom(90, 0, 'Right')},
+      {text: 'Top', shortcut: '7', action: () -> viewFrom(0, -89, 'Top')},
+      null,
+      {text: 'Grid', shortcut: 'Shift+G', action: toggleGrid},
+      {text: 'Icons', shortcut: 'Shift+I', action: toggleIcons},
+      {text: 'Panels', shortcut: 'N', action: togglePanels},
+      {text: 'Renderer Details', action: toggleDiagnostics},
+      {text: 'All Commands', shortcut: 'Ctrl+Shift+P', action: () -> CommandPalette.show()}
+    ]));
+    topBar.addComponent(EditorUI.centered(menus));
+
+    titleLabel = EditorUI.label('');
+    titleLabel.customStyle.color = EditorUI.DIM_TEXT_COLOR;
+    topBar.addComponent(EditorUI.centered(titleLabel));
+    topBar.addComponent(EditorUI.spacer());
+
+    for (item in [
+      {tool: SELECT, text: 'Select'},
+      {tool: MOVE, text: 'Move'},
+      {tool: ROTATE, text: 'Rotate'},
+      {tool: SCALE, text: 'Scale'}
+    ])
     {
-      final color:FlxColor = index == 0 ? 0xFF606070 : 0xFF34343E;
-      mesh.addLine(new Vector3D(index, 0, -size), new Vector3D(index, 0, size), index == 0 ? 0xFF3060FF : color, index == 0 ? 0xFF3060FF : color);
-      mesh.addLine(new Vector3D(-size, 0, index), new Vector3D(size, 0, index), index == 0 ? 0xFFFF4040 : color, index == 0 ? 0xFFFF4040 : color);
+      final button:Button = EditorUI.toggle(item.text, () -> setTool(item.tool));
+      toolButtons.set(item.tool, button);
+      topBar.addComponent(EditorUI.centered(button));
     }
-    mesh.build();
-    final model:FoxModel = new FoxModel(0, 0, 0);
-    model.frustumCulling = false;
-    model.castShadows = false;
-    model.addMesh(mesh);
-    return model;
+    spaceButton = EditorUI.toggle('Local', () -> setLocalAxes(!viewport.localAxes));
+    snapButton = EditorUI.toggle('Snap', () -> setSnapping(!viewport.snapping));
+    topBar.addComponent(EditorUI.centered(spaceButton));
+    topBar.addComponent(EditorUI.centered(snapButton));
+    topBar.addComponent(EditorUI.spacer());
+    topBar.addComponent(EditorUI.centered(EditorUI.button('Undo', undo)));
+    topBar.addComponent(EditorUI.centered(EditorUI.button('Redo', redo)));
+    topBar.addComponent(EditorUI.centered(EditorUI.button('Play', playScene)));
+    topBar.addComponent(EditorUI.centered(EditorUI.button('Exit', exitEditor)));
+    place(topBar);
   }
 
-  function createGizmo():FoxModel
+  function buildFoot():Void
   {
-    final material:FoxMaterial = lineMaterial();
-    material.depthTest = false;
-    material.renderPriority = 100;
-    material.lineWidth = 3;
-    final mesh:FoxLineMesh = new FoxLineMesh(material);
-    final origin:Vector3D = new Vector3D(0, 0, 0);
-    mesh.addLine(origin, new Vector3D(1, 0, 0), 0xFFFF4040, 0xFFFF4040);
-    mesh.addLine(origin, new Vector3D(0, 1, 0), 0xFF40FF40, 0xFF40FF40);
-    mesh.addLine(origin, new Vector3D(0, 0, 1), 0xFF4080FF, 0xFF4080FF);
-    mesh.build();
-    final model:FoxModel = new FoxModel(0, 0, 0);
-    model.frustumCulling = false;
-    model.castShadows = false;
-    model.addMesh(mesh);
-    return model;
+    foot = EditorUI.bar(FOOT_HEIGHT);
+    statusLabel = EditorUI.label('');
+    statusLabel.percentWidth = 100;
+    foot.addComponent(EditorUI.centered(statusLabel));
+    infoLabel = EditorUI.label('');
+    infoLabel.customStyle.color = EditorUI.DIM_TEXT_COLOR;
+    foot.addComponent(EditorUI.centered(infoLabel));
+    place(foot);
   }
 
-  function buildPanel():Void
+  function layout():Void
   {
-    final built = EditorUI.panel(PANEL_WIDTH, FlxG.height);
-    final scroll:ScrollView = built.scroll;
-    panelScroll = scroll;
-    final panel:VBox = built.content;
-    scroll.cameras = [camUI];
-    scroll.scrollFactor.set();
-    add(scroll);
+    layoutWidth = FlxG.width;
+    layoutHeight = FlxG.height;
+    topBar.width = FlxG.width;
+    foot.width = FlxG.width;
+    foot.top = FlxG.height - FOOT_HEIGHT;
+    hierarchy.panel.hidden = panelsHidden;
+    inspector.panel.hidden = panelsHidden;
+    hierarchy.panel.top = inspector.panel.top = viewTop();
+    hierarchy.panel.height = inspector.panel.height = viewHeight();
+    inspector.panel.left = FlxG.width - RIGHT_WIDTH;
+    viewport.resize(viewLeft(), viewTop(), viewWidth(), viewHeight());
+    diagnostics.setPosition(viewLeft() + 10, viewTop() + 8);
+    diagnostics.fieldWidth = viewWidth() - 120;
+    Main.debugDisplayAnchor = BOTTOM_LEFT;
+    Main.debugDisplayMargin.set(viewLeft(), FOOT_HEIGHT);
+  }
 
-    panel.addComponent(EditorUI.title('3D Editor'));
+  /**
+   * What can be added, as the lines of a menu.
+   */
+  public function addMenu():Array<Null<EditorMenuItem>>
+  {
+    final line = (type:String) -> ({text: TYPE_NAMES.get(type) ?? type, action: () -> addObject(type)} : EditorMenuItem);
+    return [
+      line('cube'), line('sphere'), line('cylinder'), line('cone'), line('torus'), line('plane'), line('floor'),
+      null,
+      line('sprite'), line('model'), line('empty'),
+      null,
+      line('pointLight'), line('spotLight'), line('directionalLight')
+    ];
+  }
 
-    final fileRow:HBox = EditorUI.row();
-    fileRow.addComponent(EditorUI.button('New', askNewScene));
-    fileRow.addComponent(EditorUI.button('Open', openFile));
-    fileRow.addComponent(EditorUI.button('Save', saveFile));
-    fileRow.addComponent(EditorUI.button('Play', playScene));
-    panel.addComponent(fileRow);
-
-    final historyRow:HBox = EditorUI.row();
-    historyRow.addComponent(EditorUI.button('Undo', undo));
-    historyRow.addComponent(EditorUI.button('Redo', redo));
-    historyRow.addComponent(EditorUI.button('Exit', exitEditor));
-    panel.addComponent(historyRow);
-
-    final modScenes:Array<String> = listModScenes();
-    if (modScenes.length > 0)
+  public function openContextMenu(x:Float, y:Float, name:String):Void
+  {
+    if (name.length > 0 && !selection.contains(name)) select(name);
+    final items:Array<Null<EditorMenuItem>> = [{text: 'Add', items: addMenu()}];
+    if (clipboard != null) items.push({text: 'Paste', shortcut: 'Ctrl+V', action: pasteClipboard});
+    if (name == CAMERA_ID)
     {
-      final modDropDown:DropDown = EditorUI.dropDown(modScenes, true);
-      final modRow:HBox = EditorUI.row();
-      modRow.addComponent(modDropDown);
-      modRow.addComponent(EditorUI.button('Load', () -> loadModScene(EditorUI.selectedId(modDropDown, ''))));
-      panel.addComponent(EditorUI.labeled('Mod Scene', modRow, 100));
+      items.push(null);
+      items.push({text: 'Look Through It', shortcut: 'Home', action: goToStartView});
+      items.push({text: 'Put It Here', action: useCurrentView});
     }
-
-    panel.addComponent(EditorUI.title('Scene'));
-    nameField = EditorUI.textField(Scene3DData.string(data, 'name', 'Untitled'));
-    nameField.onChange = _ -> if (!syncing) data.name = nameField.text;
-    panel.addComponent(EditorUI.labeled('Name', nameField, 100));
-    kindDropDown = EditorUI.dropDown(Scene3DData.KINDS);
-    kindDropDown.onChange = _ -> if (!syncing)
+    else if (name.length > 0)
     {
-      data.kind = EditorUI.selectedId(kindDropDown, 'game');
-      rebuildSceneFields();
-    };
-    panel.addComponent(EditorUI.labeled('Kind', kindDropDown, 100));
-
-    panel.addComponent(EditorUI.title('Tools'));
-    toolDropDown = EditorUI.dropDown(TOOLS);
-    toolDropDown.onChange = _ -> if (!syncing) setTool(EditorUI.selectedId(toolDropDown, 'orbit'));
-    panel.addComponent(EditorUI.labeled('Tool (Q W E R)', toolDropDown, 140));
-    axisDropDown = EditorUI.dropDown(AXES);
-    axisDropDown.onChange = _ -> if (!syncing) setAxis(EditorUI.selectedId(axisDropDown, 'free'));
-    panel.addComponent(EditorUI.labeled('Axis (X Y Z)', axisDropDown, 140));
-
-    panel.addComponent(EditorUI.title('Add'));
-    final addRow1:HBox = EditorUI.row();
-    addRow1.addComponent(EditorUI.button('Cube', () -> addObject('cube', 'Cube')));
-    addRow1.addComponent(EditorUI.button('Plane', () -> addObject('plane', 'Plane')));
-    addRow1.addComponent(EditorUI.button('Sprite', () -> addObject('sprite', 'Sprite')));
-    addRow1.addComponent(EditorUI.button('Model', () -> addObject('model', 'Model')));
-    panel.addComponent(addRow1);
-    final addRow2:HBox = EditorUI.row();
-    addRow2.addComponent(EditorUI.button('Empty', () -> addObject('empty', 'Empty')));
-    addRow2.addComponent(EditorUI.button('Point', () -> addObject('pointLight', 'Point Light')));
-    addRow2.addComponent(EditorUI.button('Spot', () -> addObject('spotLight', 'Spot Light')));
-    addRow2.addComponent(EditorUI.button('Sun', () -> addObject('directionalLight', 'Sun')));
-    panel.addComponent(addRow2);
-    final addRow3:HBox = EditorUI.row();
-    addRow3.addComponent(EditorUI.button('Sphere', () -> addObject('sphere', 'Sphere')));
-    addRow3.addComponent(EditorUI.button('Cylinder', () -> addObject('cylinder', 'Cylinder')));
-    addRow3.addComponent(EditorUI.button('Cone', () -> addObject('cone', 'Cone')));
-    addRow3.addComponent(EditorUI.button('Torus', () -> addObject('torus', 'Torus')));
-    addRow3.addComponent(EditorUI.button('Floor', () -> addObject('floor', 'Floor')));
-    panel.addComponent(addRow3);
-
-    panel.addComponent(EditorUI.title('Objects'));
-    objectDropDown = EditorUI.dropDown([], true);
-    objectDropDown.onChange = _ -> if (!syncing) select(EditorUI.selectedId(objectDropDown, ''));
-    panel.addComponent(objectDropDown);
-    final objectRow:HBox = EditorUI.row();
-    objectRow.addComponent(EditorUI.button('Duplicate', duplicateSelected));
-    objectRow.addComponent(EditorUI.button('Delete', deleteSelected));
-    objectRow.addComponent(EditorUI.button('Focus', focusSelected));
-    panel.addComponent(objectRow);
-
-    inspector = new VBox();
-    inspector.percentWidth = 100;
-    panel.addComponent(inspector);
-
-    sceneFields = new VBox();
-    sceneFields.percentWidth = 100;
-    panel.addComponent(sceneFields);
-
-    panel.addComponent(EditorUI.wrapLabel('Left drag orbits (or uses the tool), right drag pans, wheel zooms. Click picks objects. F focuses, Delete removes, Ctrl+D duplicates, Ctrl+Z/Y undo/redo, Ctrl+S saves, P plays.'));
-    statusLabel = EditorUI.wrapLabel('');
-    statusLabel.customStyle.marginTop = 6;
-    panel.addComponent(statusLabel);
+      items.push(null);
+      items.push({text: 'Focus', shortcut: 'F', action: focusSelected});
+      items.push({text: 'Copy', shortcut: 'Ctrl+C', action: copySelected});
+      items.push({text: 'Duplicate', shortcut: 'Ctrl+D', action: duplicateSelected});
+      items.push({text: 'Group', shortcut: 'Ctrl+G', action: groupSelected});
+      items.push({text: 'Show or Hide', shortcut: 'H', action: toggleVisible});
+      items.push({text: 'Put on the Ground', shortcut: 'B', action: dropToGround});
+      items.push(null);
+      items.push({text: 'Delete', shortcut: 'Del', action: deleteSelected});
+    }
+    EditorUI.popup(items, x, y);
   }
 
   function listModScenes():Array<String>
@@ -406,146 +392,59 @@ class Scene3DEditorState extends UIState
   function refreshAll():Void
   {
     instance.sync();
-    instance.applyEnvironment(foxScene, camera3D);
-    if (instance.get(selected) == null) selected = instance.names()[0] ?? '';
-    syncing = true;
-    nameField.text = Scene3DData.string(data, 'name', 'Untitled');
-    EditorUI.select(kindDropDown, Scene3DData.string(data, 'kind', 'game'));
-    EditorUI.select(toolDropDown, tool);
-    EditorUI.select(axisDropDown, axis);
-    syncing = false;
-    refreshObjectList();
-    rebuildInspector();
-    rebuildSceneFields();
+    instance.applyEnvironment(viewport.scene, viewport.camera);
+    keepSelection();
+    hierarchy.refresh();
+    inspector.rebuild();
   }
 
-  function refreshObjectList():Void
+  function keepSelection():Void
   {
-    syncing = true;
-    EditorUI.setItems(objectDropDown, instance.names(), selected);
-    syncing = false;
+    for (name in selection.copy()) if (name != CAMERA_ID && instance.get(name) == null) selection.remove(name);
   }
 
-  function markDirty():Void
+  public function selectedEntry():Null<Dynamic>
   {
-    dirty = true;
+    if (selected.length == 0) return null;
+    return selected == CAMERA_ID ? Scene3DData.child(data, 'camera') : Scene3DData.findObject(data, selected);
   }
 
-  function selectedEntry():Null<Dynamic>
+  /**
+   * Selects an object, or nothing with an empty name.
+   *
+   * @param more  Keeps what is selected already, or takes the object out when it is one of them.
+   */
+  public function select(name:String, more:Bool = false):Void
   {
-    return selected.length > 0 ? Scene3DData.findObject(data, selected) : null;
-  }
-
-  function select(name:String):Void
-  {
-    if (name == selected) return;
-    selected = name;
-    syncing = true;
-    EditorUI.select(objectDropDown, name);
-    syncing = false;
-    rebuildInspector();
-  }
-
-  function setTool(value:String):Void
-  {
-    tool = TOOLS.contains(value) ? value : 'orbit';
-    syncing = true;
-    EditorUI.select(toolDropDown, tool);
-    syncing = false;
-  }
-
-  function setAxis(value:String):Void
-  {
-    axis = AXES.contains(value) ? value : 'free';
-    syncing = true;
-    EditorUI.select(axisDropDown, axis);
-    syncing = false;
-  }
-
-  function addObject(type:String, baseName:String):Void
-  {
-    final name:String = Scene3DData.uniqueName(data, baseName);
-    final entry:Dynamic = Scene3DData.objectDefaults(type, name);
-    if (type != 'directionalLight')
+    if (more)
     {
-      final position:Array<Float> = Scene3DData.vector(entry, 'position', 0);
-      entry.position = [round(orbit.targetX), position[1] + Math.max(0, round(orbit.targetY)), round(orbit.targetZ)];
+      if (name.length == 0) return;
+      if (selection.contains(name)) selection.remove(name);
+      else
+        selection.push(name);
     }
-    Scene3DData.objects(data).push(entry);
-    selected = name;
-    afterStructureChange();
-    setStatus('Added $name.');
-  }
-
-  function duplicateSelected():Void
-  {
-    final entry:Null<Dynamic> = selectedEntry();
-    if (entry == null) return;
-    final copy:Dynamic = Scene3DData.copy(entry);
-    copy.name = Scene3DData.uniqueName(data, selected);
-    final list:Array<Dynamic> = Scene3DData.objects(data);
-    list.insert(list.indexOf(entry) + 1, copy);
-    selected = copy.name;
-    afterStructureChange();
-    setStatus('Duplicated into ${copy.name}.');
-  }
-
-  function deleteSelected():Void
-  {
-    final entry:Null<Dynamic> = selectedEntry();
-    if (entry == null) return;
-    final removed:String = selected;
-    Scene3DData.objects(data).remove(entry);
-    for (other in Scene3DData.objects(data))
+    else
     {
-      if (Scene3DData.string(other, 'parent', '') == removed) other.parent = '';
+      if (selection.length == (name.length > 0 ? 1 : 0) && selected == name) return;
+      selection.resize(0);
+      if (name.length > 0) selection.push(name);
     }
-    selected = '';
-    afterStructureChange();
-    setStatus('Deleted $removed.');
+    selectionChanged();
   }
 
-  function copySelected():Void
+  function selectionChanged():Void
   {
-    final entry:Null<Dynamic> = selectedEntry();
-    if (entry == null) return;
-    clipboard = Scene3DData.copy(entry);
-    setStatus('Copied $selected.');
+    hierarchy.mark();
+    if (selection.length > 0) inspector.showObject();
+    else
+      inspector.rebuild();
   }
 
-  function pasteClipboard():Void
+  function selectAll():Void
   {
-    if (clipboard == null)
-    {
-      setStatus('Nothing to paste. Copy an object with Ctrl+C first.');
-      return;
-    }
-    final copy:Dynamic = Scene3DData.copy(clipboard);
-    copy.name = Scene3DData.uniqueName(data, Scene3DData.string(copy, 'name', 'Object'));
-    if (instance.get(Scene3DData.string(copy, 'parent', '')) == null) copy.parent = '';
-    if (Scene3DData.string(copy, 'type', '') != 'directionalLight')
-    {
-      final position:Array<Float> = Scene3DData.vector(copy, 'position', 0);
-      copy.position = [round(orbit.targetX), position[1], round(orbit.targetZ)];
-    }
-    Scene3DData.objects(data).push(copy);
-    selected = copy.name;
-    afterStructureChange();
-    setStatus('Pasted ${copy.name}.');
-  }
-
-  function toggleSnap():Void
-  {
-    snapEnabled = !snapEnabled;
-    setStatus(snapEnabled ? 'Snapping on: 0.25 units, 15 degrees, 0.1 scale. Hold Ctrl to move freely.' : 'Snapping off. Hold Ctrl to snap.');
-    updateHud();
-  }
-
-  function viewFrom(yaw:Float, pitch:Float, name:String):Void
-  {
-    orbit.yaw = yaw;
-    orbit.pitch = pitch;
-    setStatus('$name view.');
+    selection.resize(0);
+    for (name in instance.names()) selection.push(name);
+    selectionChanged();
   }
 
   function cycleSelection(step:Int):Void
@@ -556,310 +455,350 @@ class Scene3DEditorState extends UIState
     select(names[((index < 0 ? 0 : index + step) % names.length + names.length) % names.length]);
   }
 
-  function focusSelected():Void
+  function setTool(tool:GizmoTool):Void
   {
-    final position:Null<Vector3D> = instance.worldPosition(selected);
-    if (position == null) return;
-    orbit.focus(position.x, position.y, position.z, Math.min(orbit.distance, 6));
+    if (viewport.busy) return;
+    viewport.gizmo.tool = tool;
+    for (id => button in toolButtons) EditorUI.setOn(button, id == tool);
   }
 
-  function afterStructureChange():Void
+  function setLocalAxes(value:Bool):Void
   {
-    instance.sync();
-    if (instance.get(selected) == null) selected = instance.names()[0] ?? '';
-    refreshObjectList();
-    rebuildInspector();
-    rebuildSceneFields();
+    viewport.localAxes = value;
+    EditorUI.setOn(spaceButton, value);
+  }
+
+  function setSnapping(value:Bool):Void
+  {
+    viewport.snapping = value;
+    EditorUI.setOn(snapButton, value);
+  }
+
+  function toggleSnap():Void
+  {
+    setSnapping(!viewport.snapping);
+    setStatus(viewport.snapping ? 'Snapping on: ${viewport.moveStep} units, ${viewport.turnStep} degrees, ${viewport.sizeStep} scale. Hold Ctrl to move freely.' : 'Snapping off. Hold Ctrl to snap.');
+  }
+
+  function toggleGrid():Void
+  {
+    viewport.showGrid = !viewport.showGrid;
+  }
+
+  function toggleIcons():Void
+  {
+    viewport.showIcons = !viewport.showIcons;
+  }
+
+  function togglePanels():Void
+  {
+    panelsHidden = !panelsHidden;
+    layout();
+  }
+
+  function toggleDiagnostics():Void
+  {
+    showDiagnostics = !showDiagnostics;
+    autoDiagnostics = false;
+  }
+
+  function addObject(type:String):Void
+  {
+    final name:String = Scene3DData.uniqueName(data, TYPE_NAMES.get(type) ?? 'Object');
+    final entry:Dynamic = Scene3DData.objectDefaults(type, name);
+    if (type != 'directionalLight')
+    {
+      final position:Array<Float> = Scene3DData.vector(entry, 'position', 0);
+      final height:Float = Math.abs(viewport.orbit.targetY) < 1.5 ? 0 : viewport.orbit.targetY;
+      entry.position = [round(viewport.orbit.targetX), position[1] + round(height), round(viewport.orbit.targetZ)];
+    }
+    Scene3DData.objects(data).push(entry);
+    choose([name]);
+    setStatus('Added $name.');
+  }
+
+  /**
+   * Shows a change in what objects there are, with some of them selected.
+   */
+  function choose(names:Array<String>):Void
+  {
+    selection.resize(0);
+    for (name in names) selection.push(name);
+    refreshAll();
     commitHistory();
   }
 
-  function rebuildInspector():Void
+  function chosenObjects():Array<String>
   {
-    syncing = true;
-    inspector.removeAllComponents();
-    vectorSteppers.clear();
-    final entry:Null<Dynamic> = selectedEntry();
-    if (entry == null)
+    return [for (name in selection) if (name != CAMERA_ID) name];
+  }
+
+  /**
+   * The selected objects with everything that is inside of them, outer ones first.
+   */
+  function chosenTrees():Array<Dynamic>
+  {
+    final names:Array<String> = chosenObjects();
+    final result:Array<Dynamic> = [];
+    for (entry in Scene3DData.objects(data))
     {
-      inspector.addComponent(EditorUI.title('Inspector'));
-      inspector.addComponent(EditorUI.wrapLabel('Nothing selected.'));
-      syncing = false;
+      if (names.contains(Scene3DData.string(entry, 'name', '')) || Scene3DTransformer.hasAncestorIn(instance, entry, names)) result.push(entry);
+    }
+    return result;
+  }
+
+  /**
+   * Adds copies with free names, still inside of each other like the originals.
+   */
+  function addCopies(entries:Array<Dynamic>):Array<Dynamic>
+  {
+    final renamed:Map<String, String> = [];
+    final copies:Array<Dynamic> = [];
+    for (entry in entries)
+    {
+      final copy:Dynamic = Scene3DData.copy(entry);
+      final name:String = Scene3DData.string(entry, 'name', 'Object');
+      copy.name = Scene3DData.uniqueName(data, ~/ \d+$/.replace(name, ''));
+      renamed.set(name, copy.name);
+      Scene3DData.objects(data).push(copy);
+      copies.push(copy);
+    }
+    for (copy in copies)
+    {
+      final parent:String = Scene3DData.string(copy, 'parent', '');
+      final moved:Null<String> = renamed.get(parent);
+      if (moved != null) copy.parent = moved;
+      else if (Scene3DData.findObject(data, parent) == null) copy.parent = '';
+    }
+    return copies;
+  }
+
+  static function outerNames(copies:Array<Dynamic>):Array<String>
+  {
+    final names:Array<String> = [for (copy in copies) Scene3DData.string(copy, 'name', '')];
+    return [for (copy in copies) if (!names.contains(Scene3DData.string(copy, 'parent', ''))) Scene3DData.string(copy, 'name', '')];
+  }
+
+  public function duplicateSelected():Void
+  {
+    final entries:Array<Dynamic> = chosenTrees();
+    if (entries.length == 0) return;
+    final names:Array<String> = outerNames(addCopies(entries));
+    choose(names);
+    setStatus('Duplicated into ${names.join(', ')}.');
+  }
+
+  function copySelected():Void
+  {
+    final entries:Array<Dynamic> = chosenTrees();
+    if (entries.length == 0) return;
+    clipboard = [for (entry in entries) Scene3DData.copy(entry)];
+    setStatus('Copied ${chosenObjects().join(', ')}.');
+  }
+
+  function pasteClipboard():Void
+  {
+    final entries:Null<Array<Dynamic>> = clipboard;
+    if (entries == null)
+    {
+      setStatus('Nothing to paste. Copy an object with Ctrl+C first.');
       return;
     }
-    final type:String = Scene3DData.string(entry, 'type', 'empty');
-    inspector.addComponent(EditorUI.title('Inspector: $type'));
+    final names:Array<String> = outerNames(addCopies(entries));
+    choose(names);
+    setStatus('Pasted ${names.join(', ')}.');
+  }
 
-    final nameInput:TextField = EditorUI.textField(selected);
-    nameInput.onChange = _ -> if (!syncing) renameSelected(nameInput.text);
-    inspector.addComponent(EditorUI.labeled('Name', nameInput, 100));
-
-    final parents:Array<String> = ['(none)'].concat([for (name in instance.names()) if (name != selected) name]);
-    final parentDropDown:DropDown = EditorUI.dropDown(parents, true);
-    final currentParent:String = Scene3DData.string(entry, 'parent', '');
-    EditorUI.select(parentDropDown, currentParent.length > 0 ? currentParent : '(none)');
-    parentDropDown.onChange = _ -> if (!syncing)
+  public function deleteSelected():Void
+  {
+    final names:Array<String> = chosenObjects();
+    if (names.length == 0)
     {
-      final value:String = EditorUI.selectedId(parentDropDown, '(none)');
-      entry.parent = value == '(none)' ? '' : value;
-      markDirty();
-    };
-    inspector.addComponent(EditorUI.labeled('Parent', parentDropDown, 100));
-
-    inspector.addComponent(EditorUI.check('Visible', Scene3DData.bool(entry, 'visible', true), value ->
-    {
-      entry.visible = value;
-      markDirty();
-    }));
-
-    vectorRow(entry, 'position', 'Position', 0.1, 2, -10000, 10000);
-    vectorRow(entry, 'rotation', 'Rotation', 5, 1, -360, 360);
-    if (!Scene3DData.isLight(type)) vectorRow(entry, 'scale', 'Scale', 0.1, 2, -1000, 1000);
-
-    switch (type)
-    {
-      case 'cube':
-        vectorRow(entry, 'size', 'Size', 0.1, 2, 0.01, 1000);
-        materialFields(entry);
-      case 'plane':
-        vectorRow(entry, 'size', 'Size', 0.1, 2, 0.01, 1000, 2);
-        materialFields(entry);
-      case 'sphere' | 'cylinder' | 'cone' | 'torus' | 'floor':
-        vectorRow(entry, 'size', type == 'torus' ? 'Ring / Tube' : 'Size', 0.1, 2, 0.01, 1000, type == 'sphere' ? 1 : (type == 'floor' ? 3 : 2));
-        numberRow(entry, 'segments', 'Segments', 24, 3, 128, 1, 0);
-        if (type == 'floor') numberRow(entry, 'tiling', 'Texture Tiling', 1, 0.01, 100, 0.5, 2);
-        textRow(entry, 'asset', 'Texture', 'images/path (optional)');
-        materialFields(entry);
-      case 'sprite':
-        textRow(entry, 'asset', 'Image', 'images/path or mod image key');
-        vectorRow(entry, 'size', 'Size', 0.1, 2, 0, 1000, 2);
-        checkRow(entry, 'billboard', 'Face the Camera', false);
-        materialFields(entry);
-      case 'model':
-        textRow(entry, 'asset', 'Model', 'models/thing.glb (.gltf .obj)');
-        final clips:Array<String> = ['(none)'].concat(instance.animationNames(selected));
-        final clipDropDown:DropDown = EditorUI.dropDown(clips);
-        final currentClip:String = Scene3DData.string(entry, 'animation', '');
-        EditorUI.select(clipDropDown, currentClip.length > 0 ? currentClip : '(none)');
-        clipDropDown.onChange = _ -> if (!syncing)
-        {
-          final value:String = EditorUI.selectedId(clipDropDown, '(none)');
-          entry.animation = value == '(none)' ? '' : value;
-          markDirty();
-        };
-        inspector.addComponent(EditorUI.labeled('Animation', clipDropDown, 100));
-        checkRow(entry, 'castShadows', 'Cast Shadows', true);
-      case 'pointLight' | 'spotLight' | 'directionalLight':
-        textRow(entry, 'color', 'Color', '#FFFFFF');
-        numberRow(entry, 'energy', 'Energy', 1, 0, 100, 0.1, 2);
-        if (type != 'directionalLight') numberRow(entry, 'range', 'Range', 8, 0.1, 1000, 0.5, 1);
-        checkRow(entry, 'shadow', 'Shadows', false);
-      default:
+      if (selected == CAMERA_ID) setStatus('The start camera is part of every scene.');
+      return;
     }
-    syncing = false;
-  }
-
-  function materialFields(entry:Dynamic):Void
-  {
-    textRow(entry, 'color', 'Color', '#FFFFFF');
-    numberRow(entry, 'alpha', 'Alpha', 1, 0, 1, 0.05, 2);
-    textRow(entry, 'emissive', 'Glow', '#000000');
-    numberRow(entry, 'roughness', 'Roughness', 0.5, 0, 1, 0.05, 2);
-    numberRow(entry, 'metallic', 'Metallic', 0, 0, 1, 0.05, 2);
-    checkRow(entry, 'unshaded', 'Unshaded', false);
-    checkRow(entry, 'castShadows', 'Cast Shadows', true);
-  }
-
-  function vectorRow(entry:Dynamic, field:String, title:String, step:Float, precision:Int, min:Float, max:Float, count:Int = 3):Void
-  {
-    final fallback:Float = field == 'scale' || field == 'size' ? 1 : 0;
-    final values:Array<Float> = Scene3DData.vector(entry, field, fallback);
-    final row:HBox = EditorUI.row();
-    final label:Label = EditorUI.label(title, 70);
-    row.addComponent(label);
-    final steppers:Array<NumberStepper> = [];
-    for (index in 0...count)
+    for (name in names)
     {
-      final stepper:NumberStepper = EditorUI.stepper(values[index], min, max, step, precision);
-      stepper.percentWidth = count == 2 ? 48 : 32;
-      stepper.onChange = _ -> if (!syncing)
+      final entry:Null<Dynamic> = Scene3DData.findObject(data, name);
+      if (entry == null) continue;
+      final outer:String = Scene3DData.string(entry, 'parent', '');
+      for (other in Scene3DData.objects(data))
       {
-        final current:Array<Float> = Scene3DData.vector(entry, field, fallback);
-        current[index] = EditorUI.stepperValue(stepper, current[index]);
-        Reflect.setField(entry, field, current);
-        markDirty();
-      };
-      steppers.push(stepper);
-      row.addComponent(stepper);
+        final child:String = Scene3DData.string(other, 'name', '');
+        if (Scene3DData.string(other, 'parent', '') == name && !names.contains(child)) Scene3DTransformer.setParent(instance, child, outer);
+      }
+      Scene3DData.objects(data).remove(entry);
     }
-    vectorSteppers.set(field, steppers);
-    inspector.addComponent(row);
+    choose([]);
+    setStatus('Deleted ${names.join(', ')}.');
   }
 
-  function textRow(entry:Dynamic, field:String, title:String, placeholder:String, ?target:VBox):Void
+  function groupSelected():Void
   {
-    final input:TextField = EditorUI.textField(Scene3DData.string(entry, field, ''), placeholder);
-    input.onChange = _ -> if (!syncing)
+    final names:Array<String> = [
+      for (name in chosenObjects()) if (!Scene3DTransformer.hasAncestorIn(instance, Scene3DData.findObject(data, name), chosenObjects())) name
+    ];
+    if (names.length == 0) return;
+    final center:Array<Float> = [0, 0, 0];
+    for (name in names)
     {
-      Reflect.setField(entry, field, input.text);
-      markDirty();
-    };
-    (target ?? inspector).addComponent(EditorUI.labeled(title, input, 100));
+      final position:Array<Float> = SceneMath.position(instance.get(name));
+      for (i in 0...3) center[i] += position[i] / names.length;
+    }
+    final group:String = Scene3DData.uniqueName(data, 'Group');
+    final entry:Dynamic = Scene3DData.objectDefaults('empty', group);
+    entry.position = [for (value in center) round(value)];
+    Scene3DData.objects(data).push(entry);
+    instance.sync();
+    instance.root.update(0);
+    for (name in names) Scene3DTransformer.setParent(instance, name, group);
+    choose([group]);
+    setStatus('Grouped ${names.length} into $group.');
   }
 
-  function numberRow(entry:Dynamic, field:String, title:String, fallback:Float, min:Float, max:Float, step:Float, precision:Int, ?target:VBox):Void
+  function toggleVisible():Void
   {
-    final stepper:NumberStepper = EditorUI.stepper(Scene3DData.float(entry, field, fallback), min, max, step, precision);
-    stepper.onChange = _ -> if (!syncing)
+    final names:Array<String> = chosenObjects();
+    if (names.length == 0) return;
+    final show:Bool = !Scene3DData.bool(Scene3DData.findObject(data, names[names.length - 1]), 'visible', true);
+    for (name in names)
     {
-      Reflect.setField(entry, field, EditorUI.stepperValue(stepper, fallback));
-      markDirty();
-    };
-    (target ?? inspector).addComponent(EditorUI.labeled(title, stepper, 100));
+      final entry:Null<Dynamic> = Scene3DData.findObject(data, name);
+      if (entry != null) entry.visible = show;
+    }
+    refreshAll();
+    commitHistory();
   }
 
-  function checkRow(entry:Dynamic, field:String, title:String, fallback:Bool, ?target:VBox):Void
+  function dropToGround():Void
   {
-    (target ?? inspector).addComponent(EditorUI.check(title, Scene3DData.bool(entry, field, fallback), value ->
+    final box:SceneBox = new SceneBox();
+    for (name in chosenObjects())
     {
-      if (syncing) return;
-      Reflect.setField(entry, field, value);
-      markDirty();
-    }));
+      final node:Null<FoxObject> = instance.get(name);
+      if (node == null || isLight(name)) continue;
+      final lowest:Float = box.measure(node) ? box.bottom() : SceneMath.position(node)[1];
+      viewport.transformer.begin(instance, [name], SceneMath.position(node));
+      viewport.transformer.move([0, -lowest, 0]);
+      viewport.transformer.end();
+    }
+    objectsMoved();
+    transformDone();
   }
 
-  function renameSelected(value:String):Void
+  public function focusSelected():Void
   {
+    if (selection.length > 0) viewport.frame(selection);
+  }
+
+  function focusAll():Void
+  {
+    final names:Array<String> = [for (name in instance.names()) if (!isLight(name)) name];
+    viewport.frame(names.length > 0 ? names : [CAMERA_ID]);
+  }
+
+  function viewFrom(yaw:Float, pitch:Float, name:String):Void
+  {
+    viewport.lookFrom(yaw, pitch);
+    setStatus('$name view.');
+  }
+
+  /**
+   * The objects that the selected one can be put inside of.
+   */
+  public function possibleParents():Array<String>
+  {
+    return [
+      for (name in instance.names())
+        if (name != selected && !Scene3DTransformer.hasAncestorIn(instance, Scene3DData.findObject(data, name), [selected])) name
+    ];
+  }
+
+  public function setParent(parent:String):Void
+  {
+    for (name in chosenObjects())
+    {
+      if (name == parent) continue;
+      Scene3DTransformer.setParent(instance, name, parent);
+    }
+    refreshAll();
+    commitHistory();
+    setStatus(parent.length > 0 ? 'Now inside of $parent.' : 'Now outside of everything.');
+  }
+
+  public function renameSelected(value:String):Void
+  {
+    final before:String = selected;
     final name:String = value.trim();
-    final entry:Null<Dynamic> = selectedEntry();
-    if (entry == null || name.length == 0 || name == selected) return;
+    final entry:Null<Dynamic> = Scene3DData.findObject(data, before);
+    if (entry == null || name.length == 0 || name == before || name == CAMERA_ID) return;
     if (Scene3DData.findObject(data, name) != null)
     {
       setStatus('Another object is already called $name.');
       return;
     }
-    for (other in Scene3DData.objects(data))
-    {
-      if (Scene3DData.string(other, 'parent', '') == selected) other.parent = name;
-    }
+    for (other in Scene3DData.objects(data)) if (Scene3DData.string(other, 'parent', '') == before) other.parent = name;
     final settings:Dynamic = Reflect.field(data, 'camera');
-    if (Scene3DData.string(settings, 'target', '') == selected) settings.target = name;
+    if (Scene3DData.string(settings, 'target', '') == before) settings.target = name;
     final character:Dynamic = Reflect.field(data, 'character');
-    if (Scene3DData.string(character, 'model', '') == selected) character.model = name;
+    if (Scene3DData.string(character, 'model', '') == before) character.model = name;
     entry.name = name;
-    selected = name;
+    selection[selection.length - 1] = name;
     instance.sync();
-    refreshObjectList();
+    listDirty = true;
   }
 
-  function rebuildSceneFields():Void
+  /**
+   * Shows a value that a field changed.
+   */
+  public function valueChanged(inList:Bool = false):Void
   {
-    syncing = true;
-    sceneFields.removeAllComponents();
-
-    final environment:Dynamic = Scene3DData.child(data, 'environment');
-    sceneFields.addComponent(EditorUI.title('Environment'));
-    textRow(environment, 'background', 'Background', '#202028', sceneFields);
-    textRow(environment, 'ambient', 'Ambient', '#5A5A66', sceneFields);
-    textRow(environment, 'sky', 'Sky Image', 'images/sky (panorama)', sceneFields);
-    checkRow(environment, 'fog', 'Fog', false, sceneFields);
-    textRow(environment, 'fogColor', 'Fog Color', '#202028', sceneFields);
-    numberRow(environment, 'fogStart', 'Fog Start', 10, 0, 10000, 1, 1, sceneFields);
-    numberRow(environment, 'fogEnd', 'Fog End', 60, 0, 10000, 1, 1, sceneFields);
-
-    final settings:Dynamic = Scene3DData.child(data, 'camera');
-    sceneFields.addComponent(EditorUI.title('Start Camera'));
-    final modeDropDown:DropDown = EditorUI.dropDown(Scene3DData.CAMERA_MODES);
-    EditorUI.select(modeDropDown, Scene3DData.string(settings, 'mode', 'orbit'));
-    modeDropDown.onChange = _ -> if (!syncing) settings.mode = EditorUI.selectedId(modeDropDown, 'orbit');
-    sceneFields.addComponent(EditorUI.labeled('Mode', modeDropDown, 100));
-    final targets:Array<String> = ['(none)'].concat(instance.names());
-    final targetDropDown:DropDown = EditorUI.dropDown(targets, true);
-    final currentTarget:String = Scene3DData.string(settings, 'target', '');
-    EditorUI.select(targetDropDown, currentTarget.length > 0 ? currentTarget : '(none)');
-    targetDropDown.onChange = _ -> if (!syncing)
-    {
-      final value:String = EditorUI.selectedId(targetDropDown, '(none)');
-      settings.target = value == '(none)' ? '' : value;
-    };
-    sceneFields.addComponent(EditorUI.labeled('Orbit Target', targetDropDown, 100));
-    numberRow(settings, 'fov', 'FOV', 70, 10, 150, 1, 0, sceneFields);
-    final cameraRow:HBox = EditorUI.row();
-    cameraRow.addComponent(EditorUI.button('Use Current View', useCurrentView));
-    cameraRow.addComponent(EditorUI.button('Go to Start View', goToStartView));
-    sceneFields.addComponent(cameraRow);
-
-    switch (Scene3DData.string(data, 'kind', 'game'))
-    {
-      case 'game':
-        final game:Dynamic = Scene3DData.child(data, 'game');
-        sceneFields.addComponent(EditorUI.title('Game'));
-        final scriptInput:TextField = EditorUI.textField(Scene3DData.string(data, 'script', ''), 'Script class that extends Scene3DGame');
-        scriptInput.onChange = _ -> if (!syncing) data.script = scriptInput.text.trim();
-        sceneFields.addComponent(EditorUI.labeled('Script Class', scriptInput, 100));
-        numberRow(game, 'playerSpeed', 'Player Speed', 5, 0, 1000, 0.5, 1, sceneFields);
-        textRow(game, 'music', 'Music', 'music key', sceneFields);
-        sceneFields.addComponent(EditorUI.wrapLabel('Start it from a script with funkin.ui.scene3d.Scene3DPlayState.start("your-scene-id").'));
-      case 'character':
-        final character:Dynamic = Scene3DData.child(data, 'character');
-        final animations:Dynamic = Scene3DData.child(character, 'animations');
-        sceneFields.addComponent(EditorUI.title('Character'));
-        final modelDropDown:DropDown = EditorUI.dropDown(['(none)'].concat(instance.names()), true);
-        final currentModel:String = Scene3DData.string(character, 'model', '');
-        EditorUI.select(modelDropDown, currentModel.length > 0 ? currentModel : '(none)');
-        modelDropDown.onChange = _ -> if (!syncing)
-        {
-          final value:String = EditorUI.selectedId(modelDropDown, '(none)');
-          character.model = value == '(none)' ? '' : value;
-          rebuildSceneFields();
-        };
-        sceneFields.addComponent(EditorUI.labeled('Animated Model', modelDropDown, 120));
-        final clips:Array<String> = ['(none)'].concat(instance.animationNames(currentModel));
-        for (animation in Scene3DData.CHARACTER_ANIMATIONS)
-        {
-          final clipDropDown:DropDown = EditorUI.dropDown(clips);
-          final current:String = Scene3DData.string(animations, animation, '');
-          EditorUI.select(clipDropDown, current.length > 0 ? current : '(none)');
-          clipDropDown.onChange = _ -> if (!syncing)
-          {
-            final value:String = EditorUI.selectedId(clipDropDown, '(none)');
-            Reflect.setField(animations, animation, value == '(none)' ? '' : value);
-            if (value != '(none)' && currentModel.length > 0) instance.play(currentModel, value, true);
-          };
-          sceneFields.addComponent(EditorUI.labeled(animation, clipDropDown, 120));
-        }
-        sceneFields.addComponent(EditorUI.wrapLabel('Use it in a character JSON with "model3D": {"scene": "your-scene-id", "scale": 1, "offset": [0, 0]}.'));
-      case 'stage':
-        sceneFields.addComponent(EditorUI.title('Stage'));
-        sceneFields.addComponent(EditorUI.wrapLabel('Add it to a stage JSON in "models": [{"assetPath": "data/scenes3d/your-scene-id.json", "position": [0, 0], "zIndex": 0}]. One unit is 100 pixels.'));
-      default:
-    }
-    syncing = false;
+    dirty = true;
+    touched = true;
+    if (inList) listDirty = true;
   }
 
-  function useCurrentView():Void
+  /**
+   * Shows positions that changed by dragging.
+   */
+  public function objectsMoved():Void
   {
-    final settings:Dynamic = Scene3DData.child(data, 'camera');
-    final position:Array<Float> = orbit.position();
-    settings.position = [round(position[0]), round(position[1]), round(position[2])];
-    settings.rotation = [round(orbit.pitch), round(orbit.yaw), 0.0];
-    setStatus('Start camera set to the current view.');
+    instance.sync();
+    valuesDirty = true;
+  }
+
+  public function transformDone():Void
+  {
+    valuesDirty = true;
     commitHistory();
   }
 
-  function goToStartView():Void
+  public function revertTransform():Void
   {
-    final settings:Dynamic = Scene3DData.child(data, 'camera');
-    final position:Array<Float> = Scene3DData.vector(settings, 'position', 0);
-    final rotation:Array<Float> = Scene3DData.vector(settings, 'rotation', 0);
-    orbit.yaw = rotation[1];
-    orbit.pitch = Math.max(-Scene3DOrbit.MAX_PITCH, Math.min(Scene3DOrbit.MAX_PITCH, rotation[0]));
-    final forward:Array<Float> = orbit.forward();
-    orbit.focus(position[0] + forward[0] * orbit.distance, position[1] + forward[1] * orbit.distance, position[2] + forward[2] * orbit.distance);
+    restore(snapshot);
+    setStatus('Left as it was.');
   }
 
-  static function round(value:Float):Float
+  public function useCurrentView():Void
   {
-    return Math.round(value * 100) / 100;
+    final settings:Dynamic = Scene3DData.child(data, 'camera');
+    settings.position = [for (value in viewport.orbit.position()) round(value)];
+    settings.rotation = [round(viewport.orbit.pitch), round(viewport.orbit.yaw), 0.0];
+    setStatus('The start camera sees what you see now.');
+    valuesDirty = true;
+    commitHistory();
+  }
+
+  public function goToStartView():Void
+  {
+    final settings:Dynamic = Scene3DData.child(data, 'camera');
+    final rotation:Array<Float> = Scene3DData.vector(settings, 'rotation', 0);
+    viewport.lookThrough(Scene3DData.vector(settings, 'position', 0), rotation[0], rotation[1]);
+  }
+
+  static inline function round(value:Float):Float
+  {
+    return Scene3DTransformer.round(value);
   }
 
   override public function update(elapsed:Float):Void
@@ -870,335 +809,74 @@ class Scene3DEditorState extends UIState
     {
       dirty = false;
       instance.sync();
-      instance.applyEnvironment(foxScene, camera3D);
+      instance.applyEnvironment(viewport.scene, viewport.camera);
+      reportErrors();
     }
 
-    handleViewport();
-    #if mobile
-    handleTouch();
-    #end
-
-    if (FlxG.width != layoutWidth || FlxG.height != layoutHeight) relayout();
-    if (FlxG.keys.justPressed.F3)
-    {
-      showDiagnostics = !showDiagnostics;
-      autoDiagnostics = false;
-    }
-
-    orbit.apply(camera3D);
-    camera3D.update(0);
-    updateGizmo();
-    updateHud();
+    if (FlxG.width != layoutWidth || FlxG.height != layoutHeight) layout();
+    viewport.update(elapsed, overUI(), true);
     updateDiagnostics();
 
-    historyTimer -= elapsed;
-    if (historyTimer <= 0 && !FlxG.mouse.pressed && !transforming)
+    if (listDirty)
     {
+      listDirty = false;
+      hierarchy.refresh();
+    }
+    if (valuesDirty)
+    {
+      valuesDirty = false;
+      inspector.refreshValues();
+    }
+
+    if (FlxG.mouse.justReleased || FlxG.keys.justReleased.ANY) touched = true;
+    historyTimer -= elapsed;
+    if (touched && historyTimer <= 0 && !FlxG.mouse.pressed && !viewport.busy)
+    {
+      touched = false;
       historyTimer = 0.4;
       commitHistory();
     }
+    updateInfo();
+  }
 
-    if (inspectorDirty && !transforming)
-    {
-      inspectorDirty = false;
-      syncVectorSteppers();
-    }
+  override public function draw():Void
+  {
+    viewport.drawOverlay();
+    super.draw();
+  }
 
+  var lastErrors:String = '';
+
+  function reportErrors():Void
+  {
+    final text:String = instance.errors.join(' | ');
+    if (text == lastErrors) return;
+    lastErrors = text;
+    if (text.length > 0) setStatus(text);
   }
 
   function overUI():Bool
   {
-    final x:Float = FlxG.mouse.screenX;
-    final y:Float = FlxG.mouse.screenY;
-    return x < PANEL_WIDTH || Screen.instance.hasSolidComponentUnderPoint(x, y);
+    if (EditorUI.popupOpen) return true;
+    final x:Float = FlxG.mouse.viewX;
+    final y:Float = FlxG.mouse.viewY;
+    if (x < viewLeft() || y < viewTop() || x >= viewLeft() + viewWidth() || y >= viewTop() + viewHeight()) return true;
+    return Screen.instance.hasSolidComponentUnderPoint(x, y);
   }
 
-  function handleViewport():Void
+  function updateInfo():Void
   {
-    final x:Float = FlxG.mouse.screenX;
-    final y:Float = FlxG.mouse.screenY;
-    #if mobile
-    if (FlxG.touches.list.length > 1)
-    {
-      dragButton = 0;
-      transforming = false;
-      return;
-    }
-    #end
-    if (dragButton == 0)
-    {
-      if (overUI()) return;
-      if (FlxG.mouse.wheel != 0) orbit.zoom(FlxG.mouse.wheel > 0 ? 0.88 : 1.12);
-      if (FlxG.mouse.justPressed) dragButton = 1;
-      else if (FlxG.mouse.justPressedRight) dragButton = 2;
-      else if (FlxG.mouse.justPressedMiddle) dragButton = 3;
-      if (dragButton == 0) return;
-      dragStartX = lastX = x;
-      dragStartY = lastY = y;
-      dragMoved = false;
-      transforming = false;
-      return;
-    }
-
-    final released:Bool = switch (dragButton)
-    {
-      case 1: !FlxG.mouse.pressed;
-      case 2: !FlxG.mouse.pressedRight;
-      default: !FlxG.mouse.pressedMiddle;
-    };
-    final dx:Float = x - lastX;
-    final dy:Float = y - lastY;
-    lastX = x;
-    lastY = y;
-    if (!dragMoved && Math.abs(x - dragStartX) + Math.abs(y - dragStartY) > CLICK_DISTANCE) dragMoved = true;
-
-    if (released)
-    {
-      if (!dragMoved && dragButton == 1) pick(x, y);
-      dragRaw = null;
-      if (transforming)
-      {
-        transforming = false;
-        inspectorDirty = true;
-        commitHistory();
-      }
-      dragButton = 0;
-      return;
-    }
-    if (!dragMoved || (dx == 0 && dy == 0)) return;
-
-    final panning:Bool = dragButton == 3 || (dragButton == 2) || (dragButton == 1 && FlxG.keys.pressed.SHIFT && tool == 'orbit');
-    if (dragButton == 1 && tool != 'orbit' && selectedEntry() != null)
-    {
-      transforming = true;
-      applyTool(dx, dy);
-    }
-    else if (panning)
-    {
-      orbit.pan(dx, dy, viewHeight, camera3D.fov);
-    }
-    else
-    {
-      orbit.orbit(-dx * 0.3, -dy * 0.3);
-    }
-  }
-
-  #if mobile
-  function handleTouch():Void
-  {
-    if (!funkin.util.input.TouchGestureUtil.update()) return;
-    if (funkin.util.input.TouchGestureUtil.centerX < PANEL_WIDTH) return;
-    final ratio:Float = funkin.util.input.TouchGestureUtil.zoomRatio;
-    if (ratio != 1 && ratio > 0) orbit.zoom(1 / ratio);
-    orbit.pan(funkin.util.input.TouchGestureUtil.panX, funkin.util.input.TouchGestureUtil.panY, viewHeight, camera3D.fov);
-  }
-  #end
-
-  function screenPoint(position:Vector3D):Null<Array<Float>>
-  {
-    final cam:Array<Float> = orbit.position();
-    final forward:Array<Float> = orbit.forward();
-    final depth:Float = (position.x - cam[0]) * forward[0] + (position.y - cam[1]) * forward[1] + (position.z - cam[2]) * forward[2];
-    if (depth <= camera3D.near) return null;
-    final point = camera3D.getFlixelScreenPoint(position, viewWidth, viewHeight);
-    final result:Array<Float> = [point.x + PANEL_WIDTH, point.y, depth];
-    point.put();
-    return result;
-  }
-
-  function pick(x:Float, y:Float):Void
-  {
-    final ray:foxlite.math.FoxRay = camera3D.screenRay(x - PANEL_WIDTH, y, viewWidth, viewHeight);
-    final hit:Null<foxlite.math.FoxRay.FoxRayHit> = foxScene.raycast(ray);
-    if (hit != null)
-    {
-      final owner:Null<String> = ownerOf(hit.object);
-      if (owner != null)
-      {
-        select(owner);
-        return;
-      }
-    }
-
-    var best:String = '';
-    var bestScore:Float = PICK_RADIUS;
-    for (name in instance.names())
-    {
-      final position:Null<Vector3D> = instance.worldPosition(name);
-      if (position == null) continue;
-      final point:Null<Array<Float>> = screenPoint(position);
-      if (point == null) continue;
-      final distance:Float = Math.sqrt((point[0] - x) * (point[0] - x) + (point[1] - y) * (point[1] - y));
-      if (distance < bestScore)
-      {
-        bestScore = distance;
-        best = name;
-      }
-    }
-    if (best.length > 0) select(best);
-  }
-
-  function ownerOf(object:Dynamic):Null<String>
-  {
-    for (name in instance.names())
-    {
-      final content:Null<foxlite.FoxObject> = instance.getContent(name);
-      if (content == null) continue;
-      if (content == object || containsObject(content, object)) return name;
-    }
-    return null;
-  }
-
-  function containsObject(parent:Dynamic, object:Dynamic):Bool
-  {
-    final children:Dynamic = Reflect.field(parent, 'members');
-    if (children == null || !Std.isOfType(children, Array)) return false;
-    for (child in (children : Array<Dynamic>))
-      if (child == object || containsObject(child, object)) return true;
-    return false;
-  }
-
-  function axisVector():Array<Float>
-  {
-    return switch (axis)
-    {
-      case 'x': [1, 0, 0];
-      case 'y': [0, 1, 0];
-      case 'z': [0, 0, 1];
-      default: [0, 0, 0];
-    };
-  }
-
-  function applyTool(dx:Float, dy:Float):Void
-  {
-    final entry:Null<Dynamic> = selectedEntry();
-    if (entry == null) return;
-    final snap:Bool = snapEnabled != FlxG.keys.pressed.CONTROL;
-    switch (tool)
-    {
-      case 'move':
-        if (dragRaw == null) dragRaw = Scene3DData.vector(entry, 'position', 0).copy();
-        var position:Array<Float> = dragRaw.copy();
-        if (axis == 'free')
-        {
-          final world:Null<Vector3D> = instance.worldPosition(selected);
-          final cam:Array<Float> = orbit.position();
-          var distance:Float = orbit.distance;
-          if (world != null)
-          {
-            final ox:Float = world.x - cam[0];
-            final oy:Float = world.y - cam[1];
-            final oz:Float = world.z - cam[2];
-            distance = Math.sqrt(ox * ox + oy * oy + oz * oz);
-          }
-          final unitsPerPixel:Float = 2 * distance * Math.tan(camera3D.fov * Math.PI / 360) / Math.max(1, viewHeight);
-          final a:Float = orbit.yaw * Math.PI / 180;
-          final b:Float = orbit.pitch * Math.PI / 180;
-          position[0] += (dx * Math.cos(a) - dy * Math.sin(a) * Math.sin(b)) * unitsPerPixel;
-          position[1] += (-dy * Math.cos(b)) * unitsPerPixel;
-          position[2] += (-dx * Math.sin(a) - dy * Math.cos(a) * Math.sin(b)) * unitsPerPixel;
-        }
-        else
-        {
-          final amount:Float = axisAmount(dx, dy);
-          final vector:Array<Float> = axisVector();
-          for (index in 0...3) position[index] += vector[index] * amount;
-        }
-        dragRaw = position.copy();
-        if (snap) position = [for (value in position) Math.round(value * 4) / 4];
-        entry.position = [for (value in position) round(value)];
-      case 'rotate':
-        if (dragRaw == null) dragRaw = Scene3DData.vector(entry, 'rotation', 0).copy();
-        final rotation:Array<Float> = dragRaw.copy();
-        final index:Int = axis == 'x' ? 0 : (axis == 'z' ? 2 : 1);
-        rotation[index] = Scene3DOrbit.wrap(rotation[index] + dx * 0.5);
-        dragRaw = rotation.copy();
-        if (snap) rotation[index] = Scene3DOrbit.wrap(Math.round(rotation[index] / 15) * 15);
-        entry.rotation = [for (value in rotation) round(value)];
-      case 'scale':
-        if (dragRaw == null) dragRaw = Scene3DData.vector(entry, 'scale', 1).copy();
-        var scale:Array<Float> = dragRaw.copy();
-        final factor:Float = Math.max(0.01, 1 + (dx - dy) * 0.01);
-        if (axis == 'free') scale = [for (value in scale) value * factor];
-        else
-        {
-          final index:Int = axis == 'x' ? 0 : (axis == 'y' ? 1 : 2);
-          scale[index] *= factor;
-        }
-        dragRaw = scale.copy();
-        if (snap) scale = [for (value in scale) (value < 0 ? -1 : 1) * Math.max(0.1, Math.round(Math.abs(value) * 10) / 10)];
-        entry.scale = [for (value in scale) round(Math.max(0.01, Math.abs(value)) * (value < 0 ? -1 : 1))];
-      default:
-    }
-    instance.sync();
-    inspectorDirty = true;
-  }
-
-  function axisAmount(dx:Float, dy:Float):Float
-  {
-    final world:Null<Vector3D> = instance.worldPosition(selected);
-    if (world == null) return 0;
-    final vector:Array<Float> = axisVector();
-    final start:Null<Array<Float>> = screenPoint(world);
-    final end:Null<Array<Float>> = screenPoint(new Vector3D(world.x + vector[0], world.y + vector[1], world.z + vector[2]));
-    if (start == null || end == null) return 0;
-    final sx:Float = end[0] - start[0];
-    final sy:Float = end[1] - start[1];
-    final length:Float = sx * sx + sy * sy;
-    if (length < 0.0001) return 0;
-    return (dx * sx + dy * sy) / length;
-  }
-
-  function syncVectorSteppers():Void
-  {
-    final entry:Null<Dynamic> = selectedEntry();
-    if (entry == null) return;
-    syncing = true;
-    for (field => steppers in vectorSteppers)
-    {
-      final values:Array<Float> = Scene3DData.vector(entry, field, field == 'scale' || field == 'size' ? 1 : 0);
-      for (index in 0...steppers.length)
-      {
-        if (steppers[index].pos != values[index]) steppers[index].pos = values[index];
-      }
-    }
-    syncing = false;
-  }
-
-  function updateGizmo():Void
-  {
-    final helper:Null<FoxModel> = gizmo;
-    if (helper == null) return;
-    final world:Null<Vector3D> = instance.worldPosition(selected);
-    helper.visible = world != null;
-    if (world == null) return;
-    final cam:Array<Float> = orbit.position();
-    final dx:Float = world.x - cam[0];
-    final dy:Float = world.y - cam[1];
-    final dz:Float = world.z - cam[2];
-    final size:Float = Math.max(0.05, Math.sqrt(dx * dx + dy * dy + dz * dz) * 0.15);
-    helper.setPosition(world.x, world.y, world.z);
-    helper.setScale(size, size, size);
-  }
-
-  function relayout():Void
-  {
-    layoutWidth = FlxG.width;
-    layoutHeight = FlxG.height;
-    viewWidth = Std.int(Math.max(64, FlxG.width - PANEL_WIDTH));
-    viewHeight = Std.int(Math.max(64, FlxG.height));
-    foxScene.setupBuffers(viewWidth, viewHeight);
-    foxScene.setPosition(PANEL_WIDTH, 0);
-    camera3D.aspect = camera3D.aspect;
-    hud.fieldWidth = viewWidth - 20;
-    diagnostics.fieldWidth = viewWidth - 20;
-    final scroll:Null<ScrollView> = panelScroll;
-    if (scroll != null) scroll.height = FlxG.height;
+    final changed:Bool = snapshot != savedSnapshot;
+    final title:String = '${Scene3DData.string(data, 'name', 'Untitled')}${changed ? ' *' : ''}';
+    if (titleLabel.text != title) titleLabel.text = title;
+    final eye:Array<Float> = viewport.view.eye;
+    final info:String = '${selection.length > 1 ? '${selection.length} selected   ' : ''}View ${Math.round(eye[0] * 10) / 10}, ${Math.round(eye[1] * 10) / 10}, ${Math.round(eye[2] * 10) / 10}';
+    if (infoLabel.text != info) infoLabel.text = info;
   }
 
   function onRendererIssue(message:String):Void
   {
-    setStatus('3D renderer: $message (F3 shows details)');
+    setStatus('3D renderer: $message (View > Renderer Details shows more)');
   }
 
   function updateDiagnostics():Void
@@ -1211,69 +889,75 @@ class Scene3DEditorState extends UIState
     {
       autoDiagnostics = true;
       showDiagnostics = true;
-      setStatus('The 3D view has a problem, the details are on the viewport. F3 hides them.');
+      setStatus('The 3D view has a problem, the details are over it. View > Renderer Details hides them.');
     }
     diagnostics.visible = showDiagnostics;
     if (!showDiagnostics || framesDrawn % 15 != 0) return;
-    var text:String = foxScene.describe();
+    var text:String = viewport.scene.describe();
     if (blankFrames > 30) text = 'Nothing was drawn in the last frames.\n' + text;
     if (instance.errors.length > 0) text += '\nScene: ' + instance.errors.join(' | ');
-    diagnostics.text = text + '\nF3 hides this';
-  }
-
-  function updateHud():Void
-  {
-    final entry:Null<Dynamic> = selectedEntry();
-    final info:String = entry == null ? 'Nothing selected' : '$selected (${Scene3DData.string(entry, 'type', 'empty')})';
-    hud.text = '${Scene3DData.string(data, 'name', 'Untitled')} [${Scene3DData.string(data, 'kind', 'game')}]  |  Tool: ${tool.toUpperCase()}  Axis: ${axis.toUpperCase()}${snapEnabled ? '  SNAP' : ''}  |  $info';
+    diagnostics.text = text;
   }
 
   function buildShortcuts():Void
   {
-    shortcuts = new Shortcuts()
-      .add('Ctrl+Z', undo)
-      .add('Ctrl+Y', redo)
-      .add('Ctrl+Shift+Z', redo)
-      .add('Ctrl+S', saveFile)
-      .add('Ctrl+N', askNewScene)
-      .add('Ctrl+O', openFile)
-      .add('Ctrl+D', duplicateSelected)
-      .add('Ctrl+C', copySelected)
-      .add('Ctrl+V', pasteClipboard)
-      .add('G', toggleSnap)
-      .add('Tab', () -> cycleSelection(1))
-      .add('Shift+Tab', () -> cycleSelection(-1))
-      .add('1', () -> viewFrom(0, 0, 'Front'))
-      .add('3', () -> viewFrom(90, 0, 'Right'))
-      .add('7', () -> viewFrom(0, -89, 'Top'))
-      .add('Home', goToStartView)
-      .add('Q', () -> setTool('orbit'))
-      .add('W', () -> setTool('move'))
-      .add('E', () -> setTool('rotate'))
-      .add('R', () -> setTool('scale'))
-      .add('X', () -> setAxis(axis == 'x' ? 'free' : 'x'))
-      .add('Y', () -> setAxis(axis == 'y' ? 'free' : 'y'))
-      .add('Z', () -> setAxis(axis == 'z' ? 'free' : 'z'))
-      .add('F', focusSelected)
-      .add('P', playScene)
-      .add('Delete', deleteSelected)
-      .add('Escape', exitEditor);
-    haxe.ui.containers.dialogs.CommandPalette.clear();
-    for (command in [
-      ['Undo', 'Ctrl+Z'], ['Redo', 'Ctrl+Y'], ['Save Scene', 'Ctrl+S'], ['New Scene', 'Ctrl+N'], ['Open Scene', 'Ctrl+O'], ['Duplicate', 'Ctrl+D'], ['Copy', 'Ctrl+C'], ['Paste', 'Ctrl+V'],
-      ['Toggle Snapping', 'G'], ['Next Object', 'Tab'], ['Previous Object', 'Shift+Tab'], ['Front View', '1'], ['Right View', '3'], ['Top View', '7'],
-      ['Start View', 'Home'],
-      ['Orbit Tool', 'Q'], ['Move Tool', 'W'], ['Rotate Tool', 'E'], ['Scale Tool', 'R'], ['Focus Selection', 'F'], ['Play Scene', 'P'], ['Delete', 'Delete'],
-      ['Exit Editor', 'Escape']
-    ])
+    final keys:Shortcuts = new Shortcuts();
+    shortcuts = keys;
+    CommandPalette.clear();
+    function bind(combo:String, title:String, action:Void->Void):Void
     {
-      haxe.ui.containers.dialogs.CommandPalette.register(command[0], () -> shortcuts.trigger(command[1]), command[1], 'Scene');
+      final guarded:Void->Void = () -> if (!viewport.flying && !viewport.transforming) action();
+      keys.add(combo, guarded);
+      if (title.length > 0) CommandPalette.register(title, action, combo, 'Scene');
     }
-    haxe.ui.containers.dialogs.CommandPalette.bind(shortcuts);
-    shortcuts.listen();
+    bind('Ctrl+Z', 'Undo', undo);
+    bind('Ctrl+Y', 'Redo', redo);
+    bind('Ctrl+Shift+Z', '', redo);
+    bind('Ctrl+S', 'Save Scene', saveFile);
+    bind('Ctrl+N', 'New Scene', askNewScene);
+    bind('Ctrl+O', 'Open Scene', openFile);
+    bind('Ctrl+D', 'Duplicate', duplicateSelected);
+    bind('Ctrl+C', 'Copy', copySelected);
+    bind('Ctrl+V', 'Paste', pasteClipboard);
+    bind('Ctrl+G', 'Group', groupSelected);
+    bind('Ctrl+A', 'Select All', selectAll);
+    bind('Delete', 'Delete', deleteSelected);
+    bind('Tab', 'Next Object', () -> cycleSelection(1));
+    bind('Shift+Tab', 'Previous Object', () -> cycleSelection(-1));
+    bind('Q', 'Select Tool', () -> setTool(SELECT));
+    bind('W', 'Move Tool', () -> setTool(MOVE));
+    bind('E', 'Rotate Tool', () -> setTool(ROTATE));
+    bind('R', 'Scale Tool', () -> setTool(SCALE));
+    bind('L', 'Local or World Axes', () -> setLocalAxes(!viewport.localAxes));
+    bind('G', 'Toggle Snapping', toggleSnap);
+    bind('H', 'Show or Hide Selection', toggleVisible);
+    bind('B', 'Put on the Ground', dropToGround);
+    bind('F', 'Focus Selection', focusSelected);
+    bind('Shift+F', 'Show Everything', focusAll);
+    bind('Home', 'Look from the Start Camera', goToStartView);
+    bind('1', 'Front View', () -> viewFrom(0, 0, 'Front'));
+    bind('3', 'Right View', () -> viewFrom(90, 0, 'Right'));
+    bind('7', 'Top View', () -> viewFrom(0, -89, 'Top'));
+    bind('Shift+G', 'Toggle Grid', toggleGrid);
+    bind('Shift+I', 'Toggle Icons', toggleIcons);
+    bind('N', 'Toggle Panels', togglePanels);
+    bind('P', 'Play Scene', playScene);
+    CommandPalette.register('Put the Start Camera Here', useCurrentView, '', 'Scene');
+    CommandPalette.register('Renderer Details', toggleDiagnostics, '', 'Scene');
+    CommandPalette.register('Exit Editor', exitEditor, 'Escape', 'Scene');
+    keys.add('Escape', () ->
+    {
+      if (EditorUI.popupOpen) EditorUI.closePopup();
+      else if (!viewport.cancelTransform()) exitEditor();
+    });
+    CommandPalette.bind(keys);
+    keys.listen();
   }
 
-  function commitHistory():Void
+  /**
+   * Keeps how the scene is now, to be able to come back to it.
+   */
+  public function commitHistory():Void
   {
     final current:String = Scene3DData.serialize(data);
     if (current == snapshot) return;
@@ -1326,51 +1010,48 @@ class Scene3DEditorState extends UIState
 
   function newScene(?name:String):Void
   {
-    commitHistory();
     final kind:String = Scene3DData.string(data, 'kind', 'game');
-    data = Scene3DData.defaults(kind);
-    if (name != null && StringTools.trim(name).length > 0) data.name = StringTools.trim(name);
-    filePath = '';
-    instance.setData(data);
-    selected = '';
-    refreshAll();
-    commitHistory();
+    final fresh:Dynamic = Scene3DData.defaults(kind);
+    if (name != null && name.trim().length > 0) fresh.name = name.trim();
+    openData(fresh, '');
     setStatus('New $kind scene.');
   }
 
   function loadModScene(id:String):Void
   {
     if (id.length == 0) return;
-    commitHistory();
-    data = Scene3DData.load(id);
-    filePath = id;
-    instance.setData(data);
-    selected = '';
-    refreshAll();
-    commitHistory();
-    savedSnapshot = Scene3DData.serialize(data);
+    openData(Scene3DData.load(id), id);
+    savedSnapshot = snapshot;
     setStatus('Loaded $id.');
   }
 
   function openFile():Void
   {
-    FileUtil.browseForFile('Open 3D Scene', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.file.FileUtil.SelectedFileData):Void {
+    FileUtil.browseForFile('Open 3D Scene', [FileUtil.FILE_FILTER_JSON], function(file:funkin.util.file.FileUtil.SelectedFileData):Void
+    {
       final parsed:Null<Dynamic> = Scene3DData.parse(file?.bytes?.toString() ?? '');
       if (parsed == null)
       {
         setStatus('That file is not a 3D scene.');
         return;
       }
-      commitHistory();
-      data = parsed;
-      filePath = haxe.io.Path.withoutExtension(file.name);
-      instance.setData(data);
-      selected = '';
-      refreshAll();
-      commitHistory();
-      savedSnapshot = Scene3DData.serialize(data);
-    setStatus('Opened ${file.name}.');
+      openData(parsed, haxe.io.Path.withoutExtension(file.name));
+      savedSnapshot = snapshot;
+      setStatus('Opened ${file.name}.');
     });
+  }
+
+  function openData(value:Dynamic, path:String):Void
+  {
+    commitHistory();
+    data = value;
+    filePath = path;
+    instance.setData(data);
+    selection.resize(0);
+    refreshAll();
+    commitHistory();
+    instance.root.update(0);
+    focusAll();
   }
 
   function fileId():String
@@ -1385,9 +1066,9 @@ class Scene3DEditorState extends UIState
   {
     commitHistory();
     final id:String = fileId();
-    final bytes:haxe.io.Bytes = haxe.io.Bytes.ofString(Scene3DData.serialize(data));
-    final saving:String = Scene3DData.serialize(data);
-    FileUtil.saveFile('Save 3D Scene', bytes, [FileUtil.FILE_FILTER_JSON], function(path:String):Void {
+    final saving:String = snapshot;
+    FileUtil.saveFile('Save 3D Scene', haxe.io.Bytes.ofString(saving), [FileUtil.FILE_FILTER_JSON], function(path:String):Void
+    {
       savedSnapshot = saving;
       setStatus('Saved to $path. Put it in data/${Scene3DData.PATH_PREFIX}$id.json of your mod.');
     }, null, '$id.json');
@@ -1399,10 +1080,14 @@ class Scene3DEditorState extends UIState
     final saved:Dynamic = Scene3DData.copy(data);
     final path:String = filePath;
     final id:String = fileId();
+    final orbit = viewport.orbit;
+    final view:Array<Float> = [orbit.targetX, orbit.targetY, orbit.targetZ, orbit.distance, orbit.yaw, orbit.pitch];
+    final returnTo = {saved: savedSnapshot, view: view, selection: selection.copy()};
     Scene3DData.setPreview(id, saved);
     funkin.ui.transition.Transition.switchState(() -> new funkin.ui.scene3d.Scene3DPlayState(id, saved, () ->
     {
       Scene3DData.setPreview(id, null);
+      kept = returnTo;
       funkin.ui.transition.Transition.switchState(() -> new Scene3DEditorState(saved, path), {assetQuery: funkin.ui.transition.Transition.NO_ASSETS});
     }), {assetQuery: funkin.ui.transition.Transition.NO_ASSETS});
   }
@@ -1410,7 +1095,7 @@ class Scene3DEditorState extends UIState
   function exitEditor():Void
   {
     commitHistory();
-    if (Scene3DData.serialize(data) == savedSnapshot)
+    if (snapshot == savedSnapshot)
     {
       funkin.ui.debug.DebugMenuState.leaveEditor();
       return;
@@ -1425,6 +1110,7 @@ class Scene3DEditorState extends UIState
 
   override public function destroy():Void
   {
+    EditorUI.closePopup();
     shortcuts?.unlisten();
     foxlite.renderer.FoxRenderer.onIssue.remove(onRendererIssue);
     instance?.destroy();
