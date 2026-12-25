@@ -151,6 +151,12 @@ class PsychApi
       }
       final className:String = str(args[1]);
       final callArgs:Array<Dynamic> = list(PsychLuaFunctions.resolveInstances(manager, args[2])) ?? [];
+      final emulated:Null<PsychClass> = PsychClasses.of(manager, script.ownerMod).find(className);
+      if (emulated != null && emulated.canCreate())
+      {
+        MultiSlice.setGlobal('lua:$name', emulated.create(callArgs));
+        return true;
+      }
       final cls:Null<Class<Dynamic>> = LuaFunctions.resolveClass(className);
       if (cls == null)
       {

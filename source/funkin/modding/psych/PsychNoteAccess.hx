@@ -68,6 +68,7 @@ class PsychNoteAccess
       }
     }
     if (isFlag(field)) return PsychNoteFlags.has(data, field) ? PsychNoteFlags.get(data, field) : fallback(data, field);
+    if (isPending(target) && PsychNoteLook.handles(field)) return PsychNoteLook.get(data, field);
     final sprite:Null<NoteSprite> = Std.isOfType(target, NoteSprite) ? cast target : null;
     return switch (field)
     {
@@ -111,7 +112,15 @@ class PsychNoteAccess
     final data:Null<SongNoteData> = dataOf(target);
     if (data == null) return false;
     final sprite:Null<NoteSprite> = Std.isOfType(target, NoteSprite) ? cast target : null;
-    if (sprite == null && !field.contains('.')) Reflect.setField(target, field, value);
+    if (sprite == null)
+    {
+      if (PsychNoteLook.handles(field))
+      {
+        PsychNoteLook.set(data, field, value);
+        return true;
+      }
+      if (!field.contains('.')) Reflect.setField(target, field, value);
+    }
     if (PsychNoteFlags.isRgbField(field))
     {
       new PsychRGBReference(sprite, data).write(field.substr('rgbShader.'.length), value);
@@ -120,8 +129,9 @@ class PsychNoteAccess
     if (field == 'noteSplashData.useRGB') field = 'noteSplashData.useRGBShader';
     if (isFlag(field))
     {
+      final before:Float = PsychNoteFlags.float(data, field, 0);
       PsychNoteFlags.set(data, field, value);
-      if (sprite != null) applyToSprite(sprite, data, field, value);
+      if (sprite != null) applyToSprite(sprite, data, field, value, before);
       return true;
     }
     switch (field)
@@ -146,10 +156,12 @@ class PsychNoteAccess
     return true;
   }
 
-  static function applyToSprite(note:NoteSprite, data:SongNoteData, field:String, value:Dynamic):Void
+  static function applyToSprite(note:NoteSprite, data:SongNoteData, field:String, value:Dynamic, before:Float):Void
   {
     switch (field)
     {
+      case 'offsetX' | 'offsetY' | 'offsetAngle':
+        PsychNoteLook.change(note, field, before, PsychChartConverter.toFloat(value, 0));
       case 'multAlpha':
         note.alpha = PsychChartConverter.toFloat(value, 1);
       case 'multSpeed':

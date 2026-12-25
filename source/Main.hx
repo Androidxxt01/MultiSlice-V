@@ -44,6 +44,7 @@ class Main extends Sprite
     }
     catch (_:Dynamic) {}
     extension.linuxtools.CrashHandler.install(crashFolder + '/native-crash.log');
+    extension.linuxtools.Usage.raiseOpenFilesLimit();
     #end
 
     #if (cpp && mobile)

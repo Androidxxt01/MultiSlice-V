@@ -1,6 +1,7 @@
 package funkin.graphics.quality;
 
 import flixel.text.FlxText;
+import funkin.graphics.quality.GraphicsQuality.QualityPreset;
 import openfl.display.RenderQuality;
 
 /**
@@ -29,7 +30,23 @@ class ScreenQuality
     RenderQuality.mipmaps = Preferences.sharpDownscaling;
     RenderQuality.sharpness = Preferences.sharpening / 100;
     RenderQuality.antialiasing = Preferences.smoothEdges;
+    applyUpscaling();
     applyText();
+  }
+
+  /**
+   * How much detail sprites get back when they are drawn bigger than their picture.
+   */
+  static inline final UPSCALING:Float = 0.75;
+
+  /**
+   * Redraws sprites that are enlarged with a better curve, on devices whose GPU has room for it.
+   */
+  public static function applyUpscaling():Void
+  {
+    final wanted:Bool = !Preferences.lowQuality && !GraphicsQuality.emergency && Preferences.antialiasing && !Preferences.dynamicResolution
+      && Preferences.detectedQuality == QualityPreset.HIGH;
+    RenderQuality.upscaling = wanted ? UPSCALING : 0;
   }
 
   /**

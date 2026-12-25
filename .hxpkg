@@ -25,7 +25,7 @@
 			{
 				"name": "android-manager",
 				"link": "https://github.com/MultiSliceCrew/android-manager",
-				"branch": "063e3fae85d68ce7412f080d25fe486e84122c2c"
+				"branch": "d1ea02243170ed5039e47c478ef69375fc636103"
 			},
 			{
 				"name": "extension-bluetooth",
@@ -60,7 +60,7 @@
 			{
 				"name": "extension-linuxtools",
 				"link": "https://github.com/MultiSliceCrew/extension-linuxtools",
-				"branch": "d83cad49de31ed2544aa012b191fa9810e7b86af"
+				"branch": "89c5a6a54f8817366f604fc2eccf20b1f5dbdc5e"
 			},
 			{
 				"name": "dox",
@@ -89,7 +89,7 @@
 			{
 				"name": "flixel",
 				"link": "https://github.com/MultiSliceCrew/flixel",
-				"branch": "c35e367223558db7407b6fab4b2bf0f8dc65416a"
+				"branch": "a530dd3a2d50035082a4d33c509e77ad1cf44950"
 			},
 			{
 				"name": "flixel-addons",
@@ -170,7 +170,7 @@
 			{
 				"name": "hxcpp",
 				"link": "https://github.com/MultiSliceCrew/hxcpp",
-				"branch": "0231591cda25c42f0c4d886f9eab46140b921248"
+				"branch": "cac06fead64ff9b6d5a373a5bdb8ad4ab111c703"
 			},
 			{
 				"name": "hxcpp-debug-server",
@@ -259,7 +259,7 @@
 			{
 				"name": "miniaudio",
 				"link": "https://github.com/MultiSliceCrew/miniaudio",
-				"branch": "95eaca018d3679556d929b02dd8c8a6835beeb52"
+				"branch": "13d4d6346c831e0726f465ac435ed46bff0e1b4e"
 			},
 			{
 				"name": "moonchart",
@@ -279,7 +279,7 @@
 			{
 				"name": "openfl",
 				"link": "https://github.com/MultiSliceCrew/openfl",
-				"branch": "7a18b7dcc26ccfbd3a68b826c7977a9ddc2abf09"
+				"branch": "ce203a7be3b9f46b09f1f5e373b0df55ff0da923"
 			},
 			{
 				"name": "polymod",

@@ -32,6 +32,7 @@ class PsychGameState
     'autoUpdateRPC' => true,
     'camZoomingDecay' => 1.0,
     'cameraTwn' => null,
+    'canPause' => true,
     'canReset' => true,
     'canResync' => true,
     'changedDifficulty' => false,
@@ -114,6 +115,7 @@ class PsychGameState
       .getter('curBeat', () -> Conductor.instance.currentBeat)
       .getter('curStep', () -> Conductor.instance.currentStep)
       .getter('songTime', () -> Conductor.instance.songPosition)
+      .getter('curSong', () -> game.currentSong?.songName ?? '')
       .getter('songLength', () -> values.get('songLength') ?? (FlxG.sound.music?.length ?? 0.0), value -> values.set('songLength', value))
       .getter('isDead', () -> game.isPlayerDying)
       .getter('paused', () -> game.subState != null, _ -> {})
@@ -134,6 +136,17 @@ class PsychGameState
         if (gf != null) gf.danceEvery = gfSpeed;
       });
     for (name in STATIC_FIELDS) fields.getter(name, () -> PsychLuaFunctions.emulatedClassProperty(manager, 'PlayState', name));
+  }
+
+  static final COUNTDOWN_SPRITES:Array<Null<String>> = [null, 'countdownReady', 'countdownSet', 'countdownGo'];
+
+  /**
+   * Gives scripts the graphic of a step of the countdown.
+   */
+  public function setCountdownGraphic(index:Int, sprite:Null<flixel.FlxSprite>):Void
+  {
+    final name:Null<String> = COUNTDOWN_SPRITES[index];
+    if (name != null) values.set(name, sprite);
   }
 
   public function syncRatings():Void
@@ -178,7 +191,7 @@ class PsychGameState
     return values.exists(name) ? values.get(name) : NOT_FOUND;
   }
 
-  static final COMPUTED:Array<String> = ['opponentVocals', 'uiGroup', 'noteGroup', 'songName'];
+  static final COMPUTED:Array<String> = ['opponentVocals', 'uiGroup', 'noteGroup', 'songName', 'curSong'];
 
   static function isField(name:String):Bool
   {

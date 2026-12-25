@@ -35,6 +35,11 @@ class Countdown
   static var noteStyle:NoteStyle;
 
   /**
+   * The graphic of the current step while it is on the screen, for scripts that change it.
+   */
+  public static var graphic(default, null):Null<flixel.FlxSprite> = null;
+
+  /**
    * The currently running countdown. This will be null if there is no countdown running.
    */
   static var countdownTimer:FlxTimer = null;
@@ -224,8 +229,10 @@ class Countdown
   {
     fetchNoteStyle();
 
+    graphic = null;
     var countdownSprite = noteStyle.buildCountdownSprite(index);
     if (countdownSprite == null) return;
+    graphic = countdownSprite;
 
     var fadeEase = FlxEase.cubeInOut;
     if (noteStyle.isCountdownSpritePixel(index)) fadeEase = EaseUtil.stepped(8);
@@ -237,6 +244,7 @@ class Countdown
       ease: fadeEase,
       onComplete: function(twn:FlxTween)
       {
+        if (graphic == countdownSprite) graphic = null;
         countdownSprite.destroy();
       }
     });

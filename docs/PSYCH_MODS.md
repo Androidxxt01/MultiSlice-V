@@ -1,6 +1,6 @@
 # Psych Engine Mods
 
-MultiSlice loads mods made for Psych Engine 1.0.4 and older versions from the `mods` folder without any changes.
+MultiSlice loads mods made for Psych Engine 1.0.4, 0.7.3 and older versions from the `mods` folder without any changes. Scripts can use the names of any of these versions, so `backend.ClientPrefs.data.downScroll` and the older `ClientPrefs.downScroll` both work.
 
 ## How it works
 
@@ -66,6 +66,8 @@ Images, sounds, music, songs, shaders, videos and fonts are read from the Psych 
 
 - `GF Sing`, `Alt Animation`, `Hey!` and `No Animation` notes work like in Psych Engine, and sections marked as `gfSection` or `altAnim` do too.
 - Scripts can set `noAnimation`, `noMissAnimation`, `gfNote`, `animSuffix`, `ignoreNote` and `multAlpha` on notes in `unspawnNotes` and `notes`.
+- Changes to the look of the notes in `unspawnNotes` are kept until each note scrolls in: `flipX`, `flipY`, `scale`, `offset`, `visible`, `color`, `offsetX`, `offsetY`, `offsetAngle`, `multAlpha`, and `alpha` and `angle` when `copyAlpha` and `copyAngle` are off.
+- `notes`, `playerStrums`, `opponentStrums`, `strumLineNotes` and `grpNoteSplashes` work as groups: `visible`, `alpha`, `cameras`, `members`, `forEach`, `forEachAlive`, `add` and the rest, from Lua and HScript.
 - Note splashes are placed like in Psych Engine. The `.json` next to the splash image (animations, `scale`, `allowRGB`, `rgb`) or the older `.txt` sets them up. The `vanilla`, `electric`, `diamond` and `sparkles` splashes of Psych Engine are included.
 - `custom_notetypes/<name>.txt` sets properties on every note of that type, for example `ignoreNote: true` or `rgbShader.r: 0xFF00FF00`.
 - `goodNoteHit` and `opponentNoteHit` are also called for each step of a sustain, with `isSustainNote` set to `true`.
@@ -135,6 +137,10 @@ Psych Engine variables (`curBpm`, `scrollSpeed`, `songLength`, `difficultyName`,
 
 `.hx` files run from the same folders as Lua scripts, and `runHaxeCode` and `runHaxeFunction` work inside Lua. Both use the names from Psych Engine (`PlayState`, `Character`, `ClientPrefs`, `Conductor`, `CustomSubstate`, `game`, `controls`, `parentLua`, ...). Fields and functions of the game can be used without `game.`, and `createCallback` and `createGlobalCallback` add functions to Lua. `game.updateScore`, `updateScoreText`, `fullComboFunction`, `updateIconsScale` and `updateIconsPosition` can be replaced with your own functions.
 
+Imports work with the packages of Psych Engine 0.7 and 1.0 and with the names without package of 0.6, with `import x.Y as Z`, `import x.Y.field`, `using` and `package`. Modifiers such as `public` and `static` are accepted. Imports of classes that moved in Flixel, like `flixel.system.FlxSound`, find the new ones. Errors in the log have the name of the script and the line.
+
+`game.members`, `insert`, `remove`, `addBehindBF`, `addBehindDad` and `addBehindGF` use the drawing order of Psych Engine, so objects can be put between the characters and the stage.
+
 Functions and variables declared in the file stay available to callbacks, `callOnHScript` and `runHaxeFunction`.
 
 These Psych Engine classes work in HScript, and in `getPropertyFromClass`, `setPropertyFromClass` and `callMethodFromClass` from Lua, with or without their package (`backend.CoolUtil`):
@@ -143,6 +149,9 @@ These Psych Engine classes work in HScript, and in `getPropertyFromClass`, `setP
 - `CoolUtil`, `Mods`, `Difficulty`, `WeekData`, `Highscore`, `Song`, `Language`, `Achievements`, `Controls` and `ClientPrefs.data`
 - `Conductor` with `crochet`, `stepCrochet`, `getBeat`, `getStep` and `bpmChangeMap`
 - `File` and `FileSystem`, only for files inside `mods/` and the game's assets
+- `Note`, `StrumNote`, `NoteSplash`, `Character`, `HealthIcon`, `Bar`, `HealthBar`, `AttachedSprite`, `AttachedText`, `Alphabet`, `BGSprite`, `CutsceneHandler` and `ColorSwap` can be created with `new`
+- `LuaUtils`, `FunkinLua`, `CustomSubstate`, `Rating`, `InputFormatter`, `StageData` and `TJSON`
+- `MusicBeatState.switchState` with the menus of Psych Engine (`MainMenuState`, `FreeplayState`, `StoryMenuState`, `OptionsState`, `TitleState`, ...) opens the ones of MultiSlice
 - `PlayState.SONG = Song.loadFromJson(chart, song)` followed by `LoadingState.loadAndSwitchState(new PlayState())` or `MusicBeatState.resetState()` opens another song
 
 `PlayState` fields that change the song also work from both languages: `healthGain`, `healthLoss`, `instakillOnMiss`, `skipCountdown`, `skipArrowStartTween`, `camZoomingDecay`, `gfSpeed`, `canReset`, `strumsBlocked`, `updateTime`, `songLength`, `startCallback`, `endCallback`, `uiGroup` and `noteGroup`.

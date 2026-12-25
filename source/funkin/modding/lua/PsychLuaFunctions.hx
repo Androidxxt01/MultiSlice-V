@@ -34,6 +34,9 @@ class PsychLuaFunctions
     script.set('Function_StopHScript', LuaScript.FUNCTION_STOP_HSCRIPT);
     script.set('luaDebugMode', false);
     script.set('luaDeprecatedWarnings', true);
+    script.set('inChartEditor', false);
+    script.set('cameraX', 0.0);
+    script.set('cameraY', 0.0);
     script.set('psychVersion', PSYCH_VERSION);
     script.set('buildTarget', MultiSlice.getPlatform() == 'web' ? 'browser' : MultiSlice.getPlatform());
     script.set('currentModDirectory', script.ownerMod ?? '');
@@ -474,6 +477,9 @@ class PsychLuaFunctions
     'StrumNote' => 'funkin.play.notes.StrumlineNote',
     'objects.StrumNote' => 'funkin.play.notes.StrumlineNote',
     'FlxG' => 'flixel.FlxG',
+    'flixel.system.FlxSound' => 'flixel.sound.FlxSound',
+    'flixel.system.FlxSoundGroup' => 'flixel.sound.FlxSoundGroup',
+    'flixel.util.FlxPath' => 'flixel.path.FlxPath',
     'AudioEffects' => 'funkin.audio.effects.AudioEffects',
     'FlxSprite' => 'flixel.FlxSprite',
     'FlxText' => 'flixel.text.FlxText',
@@ -737,6 +743,16 @@ class PsychLuaFunctions
     {
       case 'ClientPrefs' | 'backend.ClientPrefs':
         final name:String = StringTools.startsWith(field, 'data.') ? field.substr(5) : field;
+        final inner:Int = innerField(name);
+        if (inner > 0)
+        {
+          final owner:String = name.substr(0, inner);
+          final stored:Dynamic = emulatedClassProperty(manager, className, owner);
+          if (stored == null) return false;
+          LuaFunctions.setChain(stored, name.substr(inner), value);
+          overridesFor(manager).set(owner, stored);
+          return true;
+        }
         switch (name)
         {
           case 'timeBarType':
@@ -751,6 +767,11 @@ class PsychLuaFunctions
         if (field == 'seenCutscene')
         {
           LuaScriptManager.seenCutscene = value == true;
+          return true;
+        }
+        if (StringTools.startsWith(field, 'instance.'))
+        {
+          LuaFunctions.setPath(manager, field.substr(9), value);
           return true;
         }
         if (field == 'SONG' && PsychClasses.chooseSong(value)) return true;
@@ -769,6 +790,17 @@ class PsychLuaFunctions
     }
   }
 
+  /**
+   * Where the path inside of a field starts, like in `comboOffset[0]` and `gameplaySettings.healthgain`.
+   */
+  static function innerField(name:String):Int
+  {
+    final dot:Int = name.indexOf('.');
+    final bracket:Int = name.indexOf('[');
+    if (dot < 0) return bracket;
+    return bracket < 0 || dot < bracket ? dot : bracket;
+  }
+
   public static function emulatedClassProperty(manager:LuaScriptManager, className:String, field:String):Dynamic
   {
     final game:PlayState = manager.game;
@@ -776,6 +808,8 @@ class PsychLuaFunctions
     {
       case 'ClientPrefs' | 'backend.ClientPrefs':
         final name:String = StringTools.startsWith(field, 'data.') ? field.substr(5) : field;
+        final inner:Int = innerField(name);
+        if (inner > 0) return LuaFunctions.getChain(emulatedClassProperty(manager, className, name.substr(0, inner)), name.substr(inner));
         final overrides:Map<String, Dynamic> = overridesFor(manager);
         if (overrides.exists(name)) return overrides.get(name);
         return switch (name)
@@ -811,7 +845,7 @@ class PsychLuaFunctions
           case 'noteSkin': 'Default';
           case 'splashSkin': 'Psych';
           case 'discordRPC': #if FEATURE_DISCORD_RPC Preferences.enabledDiscordRPC #else false #end;
-          case 'fixedTimestep': false;
+          case 'fixedTimestep' | 'controllerMode' | 'imagesPersist' | 'comboCamera': false;
           case 'showFPS': #if FEATURE_DEBUG_DISPLAY Preferences.debugDisplay != funkin.ui.debug.FunkinDebugDisplay.DebugDisplayMode.Off #else false #end;
           case 'opponentStrums': Preferences.opponentNotes;
           case 'autoPause': Preferences.autoPause;
@@ -836,6 +870,7 @@ class PsychLuaFunctions
           case 'SONG.disableNoteRGB': !funkin.play.notes.NoteColors.enabled || !funkin.play.notes.NoteColors.psychRGB;
           case 'SONG.speed': game.playerStrumline?.scrollSpeed ?? 1.0;
           case 'instance': game;
+          case _ if (StringTools.startsWith(field, 'instance.')): LuaFunctions.getPath(manager, field.substr(9));
           case 'deathCounter': game.deathCounter;
           case 'seenCutscene': LuaScriptManager.seenCutscene;
           case 'storyWeek': weekOf(game.currentSong?.id).index;
@@ -856,7 +891,7 @@ class PsychLuaFunctions
           case _ if (StringTools.startsWith(field, 'SONG')): LuaFunctions.getChain(funkin.modding.psych.PsychSong.of(game), field.substr(4));
           default:
             final value:Dynamic = resolveAlias(manager, field);
-            value != NOT_FOUND ? value : LuaFunctions.getChain(game, field);
+            value != NOT_FOUND ? value : LuaFunctions.getPath(manager, field);
         }
       default:
         return NOT_FOUND;

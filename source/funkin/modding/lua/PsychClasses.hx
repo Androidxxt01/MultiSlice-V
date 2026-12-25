@@ -18,12 +18,13 @@ using StringTools;
 @:access(funkin.modding.lua.PsychApi)
 class PsychClasses
 {
-  public static final NAMES:Array<String> = [
+  public static final NAMES:Array<String> = PsychLibrary.NAMES.concat([
     'CoolUtil', 'Paths', 'Conductor', 'Mods', 'Difficulty', 'WeekData', 'Highscore', 'Song', 'Achievements', 'Language', 'Controls', 'ClientPrefs', 'Note',
     'File', 'FileSystem', 'Sys', 'Main', 'LoadingState', 'MusicBeatState', 'GameOverSubstate', 'PauseSubState', 'CustomFadeTransition'
-  ];
+  ]);
 
-  static final PACKAGES:Array<String> = ['backend.', 'states.', 'objects.', 'substates.', 'psychlua.', 'cutscenes.', 'options.', 'debug.', 'sys.io.', 'sys.'];
+  static final PACKAGES:Array<String> = ['backend.', 'states.', 'objects.', 'substates.', 'psychlua.', 'cutscenes.', 'options.', 'debug.', 'shaders.', 'sys.io.', 'sys.',
+    'tjson.'];
 
   static var owner:Null<LuaScriptManager> = null;
 
@@ -34,6 +35,8 @@ class PsychClasses
   final mod:Null<String>;
 
   final classes:Map<String, Null<PsychClass>> = [];
+
+  final library:PsychLibrary;
 
   public static function of(manager:LuaScriptManager, ?mod:String):PsychClasses
   {
@@ -60,6 +63,7 @@ class PsychClasses
   {
     this.manager = manager;
     this.mod = mod;
+    library = new PsychLibrary(manager);
   }
 
   public function find(name:String):Null<PsychClass>
@@ -84,24 +88,89 @@ class PsychClasses
       case 'Song': song();
       case 'Achievements': achievements();
       case 'Language': language();
-      case 'Controls': new PsychClass(name).getter('instance', () -> funkin.PlayerSettings.player1.controls);
+      case 'Controls': new PsychClass(name).value('instance', controlsInstance());
       case 'ClientPrefs': clientPrefs();
       case 'Note': note();
       case 'File': file();
       case 'FileSystem': fileSystem();
       case 'Sys': system();
-      case 'Main': new PsychClass(name, Type.resolveClass('Main')).value('fpsVar', new PsychClass('fpsVar').value('visible', true).value('alpha', 1));
+      case 'Main': new PsychClass(name, Type.resolveClass('Main')).value('fpsVar', fpsCounter()).getter('game', () -> FlxG.game);
       case 'LoadingState' | 'MusicBeatState': states(name);
       case 'GameOverSubstate': gameOver();
-      case 'PauseSubState': new PsychClass(name, funkin.play.PauseSubState).value('songName', null);
+      case 'PauseSubState': new PsychClass(name, funkin.play.PauseSubState).value('songName', null).value('restartSong', (?noTransition:Bool) ->
+        {
+          manager.game.needsReset = true;
+          return null;
+        });
       case 'CustomFadeTransition': new PsychClass(name).value('nextCamera', null).value('finishCallback', null);
-      default: null;
+      default: library.create(name);
     };
+  }
+
+  /**
+   * A package of Psych Engine, for scripts that write the whole path of a class, like `backend.ClientPrefs.data`.
+   */
+  public function packageOf(name:String):Null<PsychClass>
+  {
+    if (!PACKAGES.contains('$name.') || name == 'sys') return null;
+    return new PsychClass(name).otherwise(field -> find(field) ?? (LuaFunctions.resolveClass('$name.$field') : Dynamic));
+  }
+
+  static function displayObject():Null<openfl.display.DisplayObject>
+  {
+    return #if FEATURE_DEBUG_DISPLAY Main.debugDisplay #else null #end;
+  }
+
+  static var displayBefore:Null<{visible:Bool, alpha:Float}> = null;
+
+  /**
+   * Shows the FPS counter again when a script hid it.
+   */
+  public static function restoreDisplay():Void
+  {
+    final display:Null<openfl.display.DisplayObject> = displayObject();
+    if (display == null || displayBefore == null) return;
+    display.visible = displayBefore.visible;
+    display.alpha = displayBefore.alpha;
+    displayBefore = null;
+  }
+
+  static function changeDisplay(change:openfl.display.DisplayObject->Void):Void
+  {
+    final display:Null<openfl.display.DisplayObject> = displayObject();
+    if (display == null) return;
+    if (displayBefore == null) displayBefore = {visible: display.visible, alpha: display.alpha};
+    change(display);
+  }
+
+  static function fpsCounter():PsychClass
+  {
+    return new PsychClass('fpsVar').getter('visible', () -> displayObject()?.visible ?? false, value -> changeDisplay(display -> display.visible = value == true))
+      .getter('alpha', () -> displayObject()?.alpha ?? 1.0, value -> changeDisplay(display -> display.alpha = LuaFunctions.toFloat(value, 1)))
+      .getter('x', () -> displayObject()?.x ?? 10.0, _ -> {})
+      .getter('y', () -> displayObject()?.y ?? 3.0, _ -> {})
+      .getter('currentFPS', () -> Std.int(Math.min(FlxG.updateFramerate, Math.fround(1 / Math.max(0.001, FlxG.elapsed / Math.max(0.01, FlxG.timeScale))))))
+      .getter('memoryMegas', () -> funkin.util.system.MemoryUtil.getGCMemory());
+  }
+
+  function controlsInstance():PsychClass
+  {
+    final native = funkin.PlayerSettings.player1.controls;
+    return new PsychClass('Controls.instance').otherwise(name -> Reflect.getProperty(native, name) ?? PsychClass.NOT_FOUND)
+      .getter('controllerMode', () -> funkin.input.gamepad.GamepadSupport.usingGamepad, _ -> {})
+      .getter('keyboardBinds', () -> keyBinds())
+      .value('gamepadBinds', new Map<String, Dynamic>())
+      .value('justPressed', (key:String) -> LuaFunctions.checkControl(manager.game, key, 'justPressed'))
+      .value('pressed', (key:String) -> LuaFunctions.checkControl(manager.game, key, 'pressed'))
+      .value('justReleased', (key:String) -> LuaFunctions.checkControl(manager.game, key, 'justReleased'));
   }
 
   function coolUtil():PsychClass
   {
-    return new PsychClass('CoolUtil').value('capitalize', (text:String) -> text.charAt(0).toUpperCase() + text.substr(1).toLowerCase())
+    return new PsychClass('CoolUtil').getter('difficulties', difficultyNames)
+      .value('defaultDifficulties', DEFAULT_DIFFICULTIES)
+      .value('defaultDifficulty', 'Normal')
+      .value('difficultyString', () -> (difficultyNames()[Std.int(Math.max(0, difficultyIds().indexOf(manager.game.currentDifficulty)))] ?? 'Normal').toUpperCase()).value('capitalize', (text:String) -> text.charAt(0).toUpperCase() + text.substr(1).toLowerCase())
       .value('coolTextFile', (path:String) -> lines(PsychFiles.read(path)))
       .value('listFromString', (text:String) -> lines(text))
       .value('colorFromString', (color:String) -> LuaFunctions.parseColor(color, FlxColor.WHITE))
@@ -229,7 +298,8 @@ class PsychClasses
   {
     final text = (folder:String, extension:String) -> ((key:String, ?parent:String) -> locate('$folder$key.$extension', parent));
     final result:PsychClass = new PsychClass('Paths', funkin.assets.Paths);
-    result.value('SOUND_EXT', 'ogg')
+    result.getter('currentModDirectory', () -> mod ?? '', _ -> {})
+      .value('SOUND_EXT', 'ogg')
       .value('VIDEO_EXT', 'mp4')
       .value('currentLevel', 'shared')
       .value('currentTrackedAssets', new Map<String, Dynamic>())
@@ -605,6 +675,7 @@ class PsychClasses
     result.value('data', data)
       .value('defaultData', data)
       .getter('keyBinds', () -> keyBinds())
+      .value('copyKey', (?keys:Array<Dynamic>) -> keys == null ? [] : keys.copy())
       .getter('defaultKeys', () -> keyBinds())
       .value('gamepadBinds', new Map<String, Dynamic>())
       .value('defaultButtons', new Map<String, Dynamic>())
@@ -647,7 +718,7 @@ class PsychClasses
 
   function note():PsychClass
   {
-    return new PsychClass('Note', funkin.play.notes.NoteSprite).value('SUSTAIN_SIZE', 44)
+    return new PsychClass('Note', funkin.play.notes.NoteSprite).creates(args -> makeNote(args)).value('SUSTAIN_SIZE', 44)
       .value('swagWidth', 160 * 0.7)
       .value('colArray', ['purple', 'blue', 'green', 'red'])
       .value('defaultNoteSkin', 'noteSkins/NOTE_assets')
@@ -655,6 +726,20 @@ class PsychClasses
       .value('globalRgbShaders', ([] : Array<Dynamic>))
       .value('getNoteSkinPostfix', () -> '')
       .value('initializeGlobalRGBShader', (direction:Int) -> funkin.play.notes.NoteColors.customPsychShader(direction));
+  }
+
+  public static function noteStyle(manager:LuaScriptManager):funkin.play.notes.notestyle.NoteStyle
+  {
+    return manager.game.playerStrumline?.noteStyle ?? funkin.data.notestyle.NoteStyleRegistry.instance.fetchDefault();
+  }
+
+  function makeNote(args:Array<Dynamic>):funkin.play.notes.NoteSprite
+  {
+    final direction:Int = Std.int(LuaFunctions.toFloat(args[1])) % 4;
+    final note:funkin.play.notes.NoteSprite = new funkin.play.notes.NoteSprite(noteStyle(manager), direction);
+    note.noteData = new funkin.data.song.SongData.SongNoteData(LuaFunctions.toFloat(args[0]), direction, 0, '');
+    note.y = 0;
+    return note;
   }
 
   static function file():PsychClass
@@ -699,7 +784,8 @@ class PsychClasses
 
   function open(target:Dynamic):Void
   {
-    if (target == null || target == manager.game || Std.isOfType(target, PsychNextSong)) openSong(manager);
+    if (Std.isOfType(target, PsychLibrary.PsychMenuTarget)) PsychLibrary.openMenu(manager, target);
+    else if (target == null || target == manager.game || Std.isOfType(target, PsychNextSong)) openSong(manager);
     else if (Reflect.isFunction(target)) FlxG.switchState(target);
     else
       FlxG.switchState(() -> target);
@@ -727,14 +813,35 @@ class PsychClasses
         return null;
       })
       .value('getState', () -> manager.game)
-      .value('getVariables', () -> null)
+      .value('getVariables', () -> scriptVariables())
+      .value('startTransition', (?target:Dynamic) ->
+      {
+        open(target);
+        return null;
+      })
       .value('timePassedOnState', 0.0);
+  }
+
+  /**
+   * The variables that scripts share, as a map.
+   */
+  function scriptVariables():Dynamic
+  {
+    return {
+      get: (name:String) -> manager.variable(name),
+      set: (name:String, value:Dynamic) -> MultiSlice.setGlobal('lua:$name', value),
+      exists: (name:String) -> manager.hasVariable(name),
+      remove: (name:String) -> manager.removeVariable(name)
+    };
   }
 
   function gameOver():PsychClass
   {
     final over = funkin.play.GameOverSubState;
-    return new PsychClass('GameOverSubstate', over).value('deathDelay', 0).value('resetVariables', () ->
+    return new PsychClass('GameOverSubstate', over).getter('characterName', () -> over.characterName ?? 'bf-dead', value -> over.characterName = value)
+      .getter('deathSoundName', () -> over.deathSoundName ?? 'fnf_loss_sfx', value -> over.deathSoundName = value)
+      .getter('loopSoundName', () -> over.loopSoundName ?? 'gameOver', value -> over.loopSoundName = value)
+      .getter('endSoundName', () -> over.endSoundName ?? 'gameOverEnd', value -> over.endSoundName = value).value('deathDelay', 0).value('resetVariables', () ->
     {
       over.characterName = 'bf-dead';
       over.deathSoundName = 'fnf_loss_sfx';

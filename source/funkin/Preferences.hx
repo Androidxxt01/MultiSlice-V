@@ -1249,6 +1249,7 @@ class Preferences
     save.options.dynamicResolution = value;
     Save.system.flush();
     funkin.graphics.quality.DynamicResolution.enabled = value;
+    funkin.graphics.quality.ScreenQuality.applyUpscaling();
     return value;
   }
 
@@ -1415,6 +1416,7 @@ class Preferences
     save.options.lowQuality = value;
     Save.system.flush();
     funkin.assets.paths.AssetVariants.refresh();
+    funkin.graphics.quality.ScreenQuality.applyUpscaling();
     funkin.graphics.quality.ScreenQuality.applyText();
     return value;
   }
@@ -1454,6 +1456,7 @@ class Preferences
     var save:Save = Save.instance;
     save.options.antialiasing = value;
     Save.system.flush();
+    funkin.graphics.quality.ScreenQuality.applyUpscaling();
     return value;
   }
 

@@ -1639,11 +1639,11 @@ class Strumline extends FlxSpriteGroup
       noteSprite.x += getXPos(DIRECTIONS[note.getDirection() % KEY_COUNT]);
       noteSprite.x -= (noteSprite.width - Strumline.STRUMLINE_SIZE) / 2; // Center it
       noteSprite.x -= NUDGE;
-      if (funkin.modding.psych.PsychNoteRules.active()) noteSprite.x += funkin.modding.psych.PsychNoteFlags.float(note, 'offsetX', 0);
       noteSprite.modchartX = 0;
       noteSprite.strumDeltaApplied = 0;
       noteSprite.angle -= noteSprite.strumAngleApplied;
       noteSprite.strumAngleApplied = 0;
+      funkin.modding.psych.PsychNoteLook.apply(noteSprite, note);
       noteSprite.modchartBaseScaleX = Math.NaN;
       noteSprite.modchartBaseScaleY = Math.NaN;
       noteSprite.y = -9999;
@@ -1723,6 +1723,7 @@ class Strumline extends FlxSpriteGroup
       holdNoteSprite.x -= holdNoteSprite.width / 2;
       holdNoteSprite.modchartX = 0;
       holdNoteSprite.strumDeltaApplied = 0;
+      funkin.modding.psych.PsychNoteLook.applyHold(holdNoteSprite, note);
       holdNoteSprite.y = -9999;
 
       holdNoteSprite.graphic.destroyOnNoUse = false;

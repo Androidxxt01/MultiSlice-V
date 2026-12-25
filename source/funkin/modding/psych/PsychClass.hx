@@ -18,6 +18,8 @@ class PsychClass
 
   var assign:Null<(String, Dynamic) -> Bool> = null;
 
+  var constructor:Null<Array<Dynamic>->Dynamic> = null;
+
   public function new(name:String, ?native:Class<Dynamic>)
   {
     this.name = name;
@@ -42,6 +44,25 @@ class PsychClass
     fallback = read;
     assign = write;
     return this;
+  }
+
+  /**
+   * Lets scripts make objects of this class with `new`.
+   */
+  public function creates(build:Array<Dynamic>->Dynamic):PsychClass
+  {
+    constructor = build;
+    return this;
+  }
+
+  public function canCreate():Bool
+  {
+    return constructor != null;
+  }
+
+  public function create(args:Array<Dynamic>):Dynamic
+  {
+    return constructor == null ? null : constructor(args);
   }
 
   public function get(field:String):Dynamic

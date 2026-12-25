@@ -14,6 +14,7 @@ import funkin.play.PlayState;
 
 @:access(funkin.modding.lua.LuaFunctions)
 @:access(funkin.play.PlayState)
+@:access(funkin.play.notes.Strumline)
 class LuaScriptManager
 {
   public static final EXTENSIONS:Array<String> = ['.lua', '.luau'#if FEATURE_PYTHON , '.py'#end #if FEATURE_JAVASCRIPT , '.js'#end];
@@ -153,6 +154,7 @@ class LuaScriptManager
   {
     final songId:String = game.currentSong?.id ?? '';
     funkin.modding.psych.PsychNoteRules.prepare(game.currentChart?.notes);
+    if (PsychLuaFunctions.emulatedClassProperty(this, 'PlayState', 'isPixelStage') == true) funkin.modding.psych.PsychNoteLook.baseScale = 6;
     final stageId:String = game.currentStageId;
     final folders:Array<String> = [];
     if (songId != '')
@@ -789,6 +791,11 @@ class LuaScriptManager
         updateHolds();
         PsychObjectAccess.update(update.elapsed);
         psychHud?.update(update.elapsed);
+        if (scripts.length + hscripts.length > 0)
+        {
+          setAll('cameraX', game.cameraFollowPoint.x);
+          setAll('cameraY', game.cameraFollowPoint.y);
+        }
         result = callAll('onUpdate', [update.elapsed]);
       case SONG_BEAT_HIT:
         final time:SongTimeScriptEvent = cast event;
@@ -876,10 +883,11 @@ class LuaScriptManager
         final countdown:CountdownScriptEvent = cast event;
         final step:String = Std.string(countdown.step);
         final index:Int = PsychLuaFunctions.countdownIndex(step);
+        psychState.setCountdownGraphic(index, funkin.play.Countdown.graphic);
         result = callAll('onCountdownTick', [index, step], [index, index]);
       case PAUSE:
         setTweensPaused(true);
-        result = callAll('onPause');
+        result = psychState.flag('canPause') ? callAll('onPause') : LuaScript.FUNCTION_STOP;
         if (result == LuaScript.FUNCTION_STOP) setTweensPaused(false);
       case RESUME:
         setTweensPaused(false);
@@ -1137,6 +1145,45 @@ class LuaScriptManager
     }
   }
 
+  final noteGroups:Map<String, funkin.modding.psych.PsychNoteGroup> = [];
+
+  /**
+   * One of the note groups that `PlayState` has in Psych Engine, or `null` when the name is not one of them.
+   */
+  public function noteGroup(name:String):Null<funkin.modding.psych.PsychNoteGroup>
+  {
+    final existing:Null<funkin.modding.psych.PsychNoteGroup> = noteGroups.get(name);
+    if (existing != null) return existing;
+    final both = () -> [game.opponentStrumline, game.playerStrumline];
+    final layers:Null<Void->Array<FlxBasic>> = switch (name)
+    {
+      case 'playerStrums': () -> [game.playerStrumline?.strumlineNotes];
+      case 'opponentStrums': () -> [game.opponentStrumline?.strumlineNotes];
+      case 'strumLineNotes': () -> [for (line in both()) line?.strumlineNotes];
+      case 'grpNoteSplashes': () -> [for (line in both()) line?.noteSplashes];
+      case 'notes':
+        () ->
+        {
+          final result:Array<FlxBasic> = [];
+          for (line in both())
+          {
+            result.push(line?.notes);
+            result.push(line?.holdNotes);
+          }
+          return result;
+        };
+      default: null;
+    };
+    if (layers == null) return null;
+    final created = new funkin.modding.psych.PsychNoteGroup(() -> PsychLuaFunctions.resolveAlias(this, name) ?? [], layers, object ->
+    {
+      psychState.get('noteGroup').add(object);
+      return object;
+    });
+    noteGroups.set(name, created);
+    return created;
+  }
+
   public function destroy():Void
   {
     for (frames in atlasCache)
@@ -1171,6 +1218,8 @@ class LuaScriptManager
     shaderSources.clear();
     replaced.clear();
     messages = [];
+    noteGroups.clear();
+    PsychClasses.restoreDisplay();
     funkin.modding.psych.PsychSong.clear();
     if (current == this) current = null;
   }
