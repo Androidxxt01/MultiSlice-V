@@ -132,7 +132,8 @@ class PolymodHandler
     PolymodConfig.lenientVersions = true;
     PolymodConfig.variants = funkin.assets.paths.AssetVariants.polymodVariants();
     PolymodConfig.metadataOptional = true;
-    #if sys
+    // The disk-backed parse cache crashes in haxe.Serializer on Android, so keep the cache memory-only there.
+    #if (sys && !android)
     if (PolymodConfig.scriptCacheFolder == null)
     {
       PolymodConfig.scriptCacheFolder = haxe.io.Path.join([lime.system.System.applicationStorageDirectory, 'script-cache']);
