@@ -133,9 +133,8 @@ class ChartEditorToolsHandler
 
   public static function reserveDebugArea(state:ChartEditorState):Void
   {
-    final bar = state.menubar;
-    if (bar == null) return;
-    Main.reserveTopArea(bar.screenTop + bar.height);
+    Main.reserveTopArea(0);
+    Main.debugDisplayMargin.y = -6;
   }
 
   public static function handleToolKeys(state:ChartEditorState):Void

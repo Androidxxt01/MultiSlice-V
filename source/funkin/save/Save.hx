@@ -251,7 +251,7 @@ class Save implements ConsoleClass implements ISerializable
         showInstrumentalWaveform: false,
         waveformFilter: ChartEditorWaveformFilter.None,
         waveformFilterStrength: 0.5,
-        theme: ChartEditorTheme.Light,
+        theme: ChartEditorTheme.Dark,
         playtestStartTime: false,
         playtestAudioSettings: false,
         playtestResultsSettings: false,
@@ -441,7 +441,7 @@ class Save implements ConsoleClass implements ISerializable
   public var chartEditorPlaytestSongScripts:SaveProperty<Bool>;
   @:saveProperty(data.optionsChartEditor.stackedNoteThreshold, 0.0)
   public var chartEditorStackedNoteThreshold:SaveProperty<Float>;
-  @:saveProperty(data.optionsChartEditor.theme, ChartEditorTheme.Light)
+  @:saveProperty(data.optionsChartEditor.theme, ChartEditorTheme.Dark)
   public var chartEditorTheme:SaveProperty<ChartEditorTheme>;
   @:saveProperty(data.optionsChartEditor.metronomeVolume, 1.0)
   public var chartEditorMetronomeVolume:SaveProperty<Float>;
@@ -459,7 +459,7 @@ class Save implements ConsoleClass implements ISerializable
   public var chartEditorThemeMusic:SaveProperty<Bool>;
   @:saveProperty(data.optionsChartEditor.playbackSpeed, 0.5)
   public var chartEditorPlaybackSpeed:SaveProperty<Float>;
-  @:saveProperty(data.optionsChartEditor.hiddenPlaybarItems, ['playbarStepNum', 'playbarSelectedNotes', 'playbarSpeed'])
+  @:saveProperty(data.optionsChartEditor.hiddenPlaybarItems, [])
   public var chartEditorHiddenPlaybarItems:SaveProperty<Array<String>>;
   @:saveProperty(data.optionsChartEditor.showPlaybarMixer, false)
   public var chartEditorShowPlaybarMixer:SaveProperty<Bool>;

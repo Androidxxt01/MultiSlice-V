@@ -89,7 +89,7 @@
 			{
 				"name": "flixel",
 				"link": "https://github.com/MultiSliceCrew/flixel",
-				"branch": "a530dd3a2d50035082a4d33c509e77ad1cf44950"
+				"branch": "6e2b26ad12987ec101f559285926399ca26004c2"
 			},
 			{
 				"name": "flixel-addons",
@@ -160,7 +160,7 @@
 			{
 				"name": "haxeui-core",
 				"link": "https://github.com/MultiSliceCrew/haxeui-core",
-				"branch": "b5fa75e6894f2925d646e75c48d9ef4924041562"
+				"branch": "8e03507eae52721936fb98673bf85ab2cd3a1711"
 			},
 			{
 				"name": "haxeui-flixel",
@@ -170,7 +170,7 @@
 			{
 				"name": "hxcpp",
 				"link": "https://github.com/MultiSliceCrew/hxcpp",
-				"branch": "cac06fead64ff9b6d5a373a5bdb8ad4ab111c703"
+				"branch": "bbff774c8d687725243417dcd20452e7851f1f31"
 			},
 			{
 				"name": "hxcpp-debug-server",
@@ -181,7 +181,7 @@
 			{
 				"name": "hxdiscord_rpc",
 				"link": "https://github.com/MultiSliceCrew/hxdiscord_rpc",
-				"branch": "6483f0e2f2762e668e783e05a0e7f42d8386edef"
+				"branch": "cbd3bd585d7d8eb0d43f5468693e79914b0c1827"
 			},
 			{
 				"name": "hxjsonast",
@@ -274,7 +274,7 @@
 			{
 				"name": "network",
 				"link": "https://github.com/MultiSliceCrew/network",
-				"branch": "55790ed621ef6b04a4b042d97792e8faec7a431f"
+				"branch": "f2a506a2a478d536dcd4476ba471bb49f3437c02"
 			},
 			{
 				"name": "openfl",

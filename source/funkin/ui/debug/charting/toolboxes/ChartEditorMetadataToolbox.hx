@@ -110,6 +110,7 @@ class ChartEditorMetadataToolbox extends ChartEditorBaseToolbox
       if (valid)
       {
         inputSongId.removeClass('invalid-value');
+        if (chartEditorState.songManifestData.songId == event.target.text) return;
         chartEditorState.songManifestData.songId = event.target.text;
         onValueChanged();
       }
@@ -126,6 +127,7 @@ class ChartEditorMetadataToolbox extends ChartEditorBaseToolbox
       if (valid)
       {
         inputSongName.removeClass('invalid-value');
+        if (chartEditorState.currentSongMetadata.songName == event.target.text) return;
         chartEditorState.currentSongMetadata.songName = event.target.text;
         onValueChanged();
       }
@@ -142,6 +144,7 @@ class ChartEditorMetadataToolbox extends ChartEditorBaseToolbox
       if (valid)
       {
         inputSongArtist.removeClass('invalid-value');
+        if (chartEditorState.currentSongMetadata.artist == event.target.text) return;
         chartEditorState.currentSongMetadata.artist = event.target.text;
         onValueChanged();
       }
@@ -153,6 +156,7 @@ class ChartEditorMetadataToolbox extends ChartEditorBaseToolbox
 
     inputSongCharter.onChange = function(event:UIEvent)
     {
+      if ((chartEditorState.currentSongMetadata.charter ?? '') == (event.target.text ?? '')) return;
       var valid:Bool = event.target.text != null && event.target.text != '';
 
       if (valid)
@@ -170,64 +174,52 @@ class ChartEditorMetadataToolbox extends ChartEditorBaseToolbox
 
     inputStage.onChange = function(event:UIEvent)
     {
-      var valid:Bool = event.data != null && event.data.id != null;
-
-      if (valid)
-      {
-        chartEditorState.currentSongMetadata.playData.stage = event.data.id;
-        onValueChanged();
-      }
+      var picked:Null<String> = pickedFrom(inputStage, event);
+      if (picked == null) return;
+      chartEditorState.currentSongMetadata.playData.stage = picked;
+      onValueChanged();
     };
     var startingValueStage = ChartEditorDropdowns.populateDropdownWithStages(inputStage, chartEditorState.currentSongMetadata.playData.stage);
-    inputStage.value = startingValueStage;
+    selectIfChanged(inputStage, startingValueStage);
 
     inputNoteStyle.onChange = function(event:UIEvent)
     {
-      var valid:Bool = event.data != null && event.data.id != null;
-
-      if (valid)
-      {
-        chartEditorState.currentSongNoteStyle = event.data.id;
-        onValueChanged();
-      }
+      var picked:Null<String> = pickedFrom(inputNoteStyle, event);
+      if (picked == null) return;
+      chartEditorState.currentSongNoteStyle = picked;
+      onValueChanged();
     };
     var startingValueNoteStyle = ChartEditorDropdowns.populateDropdownWithNoteStyles(inputNoteStyle, chartEditorState.currentSongMetadata.playData.noteStyle);
-    inputNoteStyle.value = startingValueNoteStyle;
+    selectIfChanged(inputNoteStyle, startingValueNoteStyle);
 
     inputAlbum.onChange = (event:UIEvent) ->
     {
-      var valid:Bool = event.data != null && event.data.id != null;
-
-      if (valid)
-      {
-        chartEditorState.currentSongAlbum = event.data.id;
-        onValueChanged();
-      }
+      var picked:Null<String> = pickedFrom(inputAlbum, event);
+      if (picked == null) return;
+      chartEditorState.currentSongAlbum = picked;
+      onValueChanged();
     }
     var startingValueAlbum = ChartEditorDropdowns.populateDropdownWithAlbums(inputAlbum, chartEditorState.currentSongMetadata.playData?.album);
-    inputAlbum.value = startingValueAlbum;
+    selectIfChanged(inputAlbum, startingValueAlbum);
 
     inputStickerPack.onChange = (event:UIEvent) ->
     {
-      var valid:Bool = event.data != null && event.data.id != null;
-
-      if (valid)
-      {
-        chartEditorState.currentSongStickerPack = event.data.id;
-        onValueChanged();
-      }
+      var picked:Null<String> = pickedFrom(inputStickerPack, event);
+      if (picked == null) return;
+      chartEditorState.currentSongStickerPack = picked;
+      onValueChanged();
     }
     var startingValueStickerPack = ChartEditorDropdowns.populateDropdownWithStickerPacks(
       inputStickerPack,
       chartEditorState.currentSongMetadata.playData?.stickerPack
     );
-    inputStickerPack.value = startingValueStickerPack;
+    selectIfChanged(inputStickerPack, startingValueStickerPack);
 
     inputAudioOffset.onChange = function(event:UIEvent)
     {
       if (refreshingAudio || event.value == null) return;
       var offsetMs:Float = secondsToMs(event.value);
-      if (offsetMs == chartEditorState.currentInstrumentalOffset) return;
+      if (Math.abs(offsetMs - chartEditorState.currentInstrumentalOffset) < 0.5) return;
       chartEditorState.performCommand(new SetAudioOffsetCommand(INSTRUMENTAL, offsetMs));
     };
 
@@ -235,7 +227,7 @@ class ChartEditorMetadataToolbox extends ChartEditorBaseToolbox
     {
       if (refreshingAudio || event.value == null) return;
       var startMs:Float = secondsToMs(event.value);
-      if (startMs == chartEditorState.currentSongFreeplayPreviewStart) return;
+      if (Math.abs(startMs - chartEditorState.currentSongFreeplayPreviewStart) < 1) return;
       var lengthMs:Float = chartEditorState.currentSongFreeplayPreviewEnd - chartEditorState.currentSongFreeplayPreviewStart;
       chartEditorState.performCommand(new SetFreeplayPreviewCommand(startMs, startMs + lengthMs));
     };
@@ -264,7 +256,7 @@ class ChartEditorMetadataToolbox extends ChartEditorBaseToolbox
     {
       if (refreshingAudio || event.value == null || event.value <= 0) return;
       var endMs:Float = chartEditorState.currentSongFreeplayPreviewStart + secondsToMs(event.value);
-      if (endMs == chartEditorState.currentSongFreeplayPreviewEnd) return;
+      if (Math.abs(endMs - chartEditorState.currentSongFreeplayPreviewEnd) < 1) return;
       chartEditorState.performCommand(new SetFreeplayPreviewCommand(null, endMs));
     };
 
@@ -306,12 +298,23 @@ class ChartEditorMetadataToolbox extends ChartEditorBaseToolbox
 
   var lastCharSignature:Null<String> = null;
 
+  final shownItems:Map<String, String> = [];
+
+  function pickedFrom(dropDown:DropDown, event:UIEvent):Null<String>
+  {
+    var id:Null<String> = event.data?.id;
+    if (id == null || shownItems.get(dropDown.id) == id) return null;
+    shownItems.set(dropDown.id, id);
+    return id;
+  }
+
   /**
    * Select a dropdown item only when it isn't already selected.
    */
-  static function selectIfChanged(dropDown:DropDown, item:
+  function selectIfChanged(dropDown:DropDown, item:
     {id:String, text:String}):Void
   {
+    shownItems.set(dropDown.id, item.id);
     if (dropDown.selectedItem?.id == item.id) return;
     dropDown.value = item;
   }

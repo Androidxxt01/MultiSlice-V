@@ -26,6 +26,8 @@ import funkin.ui.debug.charting.components.palette.ChartEditorCommandPalette;
 import funkin.ui.debug.charting.components.playbar.ChartEditorPlaybarHead;
 import funkin.ui.debug.charting.components.playbar.ChartEditorMixerFader;
 import funkin.ui.debug.charting.components.playbar.ChartEditorPlaybarMixer;
+import funkin.ui.debug.charting.components.layout.ChartEditorDock.ChartEditorDocks;
+import funkin.ui.debug.charting.components.layout.ChartEditorToolbar;
 import funkin.ui.debug.charting.selection.ChartEditorSelectableItems;
 import funkin.ui.debug.charting.toolboxes.ChartEditorDifficultyToolbox;
 import funkin.ui.haxeui.components.CharacterPlayer;
@@ -157,6 +159,8 @@ class ChartEditorUIHandler
     state.add(state.playbarHeadLayout);
 
     state.buildCommentPanel();
+    buildPlaybarIcons(state);
+    buildPanels(state);
 
     // Little text that shows up when you copy something.
     state.txtCopyNotif = new haxe.ui.backend.flixel.HiResFlxText(0, 0, 0, '', 24);
@@ -304,6 +308,55 @@ class ChartEditorUIHandler
     state.add(mixer);
   }
 
+  static function buildPanels(state:ChartEditorState):Void
+  {
+    var toolbar:ChartEditorToolbar = new ChartEditorToolbar(state);
+    state.root.addComponentAt(toolbar, state.root.getComponentIndex(state.menubar) + 1);
+    state.toolbar = toolbar;
+    state.docks = new ChartEditorDocks(state);
+
+    var parent:Null<Component> = state.menubarItemToggleToolboxOpponentPreview?.parentComponent;
+    if (parent == null) return;
+    var item:MenuCheckBox = new MenuCheckBox();
+    item.text = 'Docked Panels';
+    item.percentWidth = 100;
+    item.selected = true;
+    item.tooltip = 'Keep the tools in panels at the sides. Turn it off to use them as windows.';
+    parent.addComponent(item);
+    item.onChange = event -> if (state.docks != null) state.docks.enabled = item.selected;
+    state.menubarItemDockPanels = item;
+  }
+
+  public static function openStartingPanels(state:ChartEditorState):Void
+  {
+    if (!state.newLayout) return;
+    #if !mobile
+    state.menubarItemToggleToolboxMetadata.selected = true;
+    #end
+    state.menubarItemToggleToolboxNoteData.selected = true;
+  }
+
+  static function buildPlaybarIcons(state:ChartEditorState):Void
+  {
+    var icons:Map<String, Button> = [
+      'restart' => state.playbarStart,
+      'left' => state.playbarBack,
+      'play' => state.playbarPlay,
+      'right' => state.playbarForward,
+      'end' => state.playbarEnd
+    ];
+    for (name => button in icons)
+    {
+      button.text = null;
+      button.icon = ChartEditorToolbar.picture(name);
+    }
+  }
+
+  public static function showPlaying(state:ChartEditorState, playing:Bool):Void
+  {
+    state.playbarPlay.icon = ChartEditorToolbar.picture(playing ? 'pause' : 'play');
+  }
+
   /**
    * The items the bottom bar can show or hide, in the order the right click menu lists them.
    */
@@ -412,6 +465,7 @@ class ChartEditorUIHandler
     {
       var component:Null<Component> = state.playbar.findComponent(item.id);
       if (component == null) continue;
+      if (component.parentComponent != null && component.parentComponent.hasClass('playbarStat')) component = component.parentComponent;
       component.hidden = state.hiddenPlaybarItems.contains(item.id);
       var parent:Null<Component> = component.parentComponent;
       if (parent != null && !containers.contains(parent)) containers.push(parent);
@@ -1139,6 +1193,7 @@ class ChartEditorUIHandler
 
     var item:haxe.ui.containers.menus.MenuCheckBox = new haxe.ui.containers.menus.MenuCheckBox();
     item.text = 'Girlfriend Preview';
+    item.percentWidth = 100;
     item.id = 'menubarItemToggleToolboxGirlfriendPreview';
     parent.addComponentAt(item, parent.getComponentIndex(anchor) + 1);
     item.onChange = event ->
@@ -1279,16 +1334,16 @@ class ChartEditorUIHandler
 
     if (state.playbarSongRemaining.value != songRemainingString) state.playbarSongRemaining.value = songRemainingString;
 
-    state.playbarBeatNum.text = 'Beat: ${FlxStringUtil.formatMoney(songStepTime / Constants.STEPS_PER_BEAT)}';
-    state.playbarStepNum.text = 'Step: ${Math.floor(songStepTime)}';
-    state.playbarSelectedNotes.text = 'Selected: ${state.currentNoteSelection.length + state.currentEventSelection.length}';
+    state.playbarBeatNum.text = FlxStringUtil.formatMoney(songStepTime / Constants.STEPS_PER_BEAT);
+    state.playbarStepNum.text = Std.string(Math.floor(songStepTime));
+    state.playbarSelectedNotes.text = Std.string(state.currentNoteSelection.length + state.currentEventSelection.length);
 
     state.playbarNoteSnap.text = '1/${state.noteSnapQuant}';
     state.playbarZoom.text = '${ChartEditorState.ZOOM_LEVELS[state.zoomLevelIndex]}x';
     var difftext:String = '${state.selectedDifficulty.toTitleCase()}${state.selectedVariation == Constants.DEFAULT_VARIATION ? '' : ' (${state.selectedVariation.toTitleCase()})'}';
     if (difftext.length > 20) difftext = difftext.substring(0, 19) + '...';
     state.playbarDifficulty.text = difftext;
-    state.playbarBPM.text = 'BPM: ${(Conductor.instance.bpm ?? 0.0)}${Conductor.instance.timeSignatureNumerator != Constants.DEFAULT_TIME_SIGNATURE_NUM
+    state.playbarBPM.text = '${(Conductor.instance.bpm ?? 0.0)}${Conductor.instance.timeSignatureNumerator != Constants.DEFAULT_TIME_SIGNATURE_NUM
         || Conductor.instance.timeSignatureDenominator != Constants.DEFAULT_TIME_SIGNATURE_DEN ? ' (${Conductor.instance.timeSignatureNumerator}/${Conductor.instance.timeSignatureDenominator})' : ''}';
   }
 

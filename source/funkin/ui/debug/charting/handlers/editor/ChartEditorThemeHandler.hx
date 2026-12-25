@@ -21,26 +21,26 @@ class ChartEditorThemeHandler
   // An enum of typedefs or something?
   // ================================
   static final BACKGROUND_COLOR_LIGHT:FlxColor = 0xFF4A3D66;
-  static final BACKGROUND_COLOR_DARK:FlxColor = 0xFF241C36;
+  static final BACKGROUND_COLOR_DARK:FlxColor = 0xFF1D2230;
   // Color 1 of the grid pattern. Alternates with Color 2.
   public static final GRID_COLOR_1_LIGHT:FlxColor = 0xFFE7E6E6;
-  public static final GRID_COLOR_1_DARK:FlxColor = 0xFF181919;
+  public static final GRID_COLOR_1_DARK:FlxColor = 0xFF191C24;
   // Color 2 of the grid pattern. Alternates with Color 1.
   public static final GRID_COLOR_2_LIGHT:FlxColor = 0xFFF8F8F8;
-  public static final GRID_COLOR_2_DARK:FlxColor = 0xFF202020;
+  public static final GRID_COLOR_2_DARK:FlxColor = 0xFF20242E;
   // Color 3 of the grid pattern. Borders the other colors.
   public static final GRID_COLOR_3_LIGHT:FlxColor = 0xFFD9D5D5;
-  public static final GRID_COLOR_3_DARK:FlxColor = 0xFF262A2A;
+  public static final GRID_COLOR_3_DARK:FlxColor = 0xFF2A303D;
   // Vertical divider between characters.
   public static final GRID_STRUMLINE_DIVIDER_COLOR_LIGHT:FlxColor = 0xFF111111;
-  public static final GRID_STRUMLINE_DIVIDER_COLOR_DARK:FlxColor = 0xFFC4C4C4;
+  public static final GRID_STRUMLINE_DIVIDER_COLOR_DARK:FlxColor = 0xFFB9C3DA;
   static final GRID_STRUMLINE_DIVIDER_WIDTH:Float = ChartEditorState.GRID_SELECTION_BORDER_WIDTH;
   // Horizontal divider between measures.
   public static final GRID_MEASURE_DIVIDER_COLOR_LIGHT:FlxColor = 0xFF111111;
-  public static final GRID_MEASURE_DIVIDER_COLOR_DARK:FlxColor = 0xFFC4C4C4;
+  public static final GRID_MEASURE_DIVIDER_COLOR_DARK:FlxColor = 0xFFB9C3DA;
   static final GRID_MEASURE_DIVIDER_WIDTH:Float = ChartEditorState.GRID_SELECTION_BORDER_WIDTH;
   public static final MEASTURE_TICKS_BACKING_COLOR_LIGHT:FlxColor = 0xFFB4B6C0;
-  public static final MEASTURE_TICKS_BACKING_COLOR_DARK:FlxColor = 0xFF24242E;
+  public static final MEASTURE_TICKS_BACKING_COLOR_DARK:FlxColor = 0xFF20242E;
   // Border on the square highlighting selected notes.
   static final SELECTION_SQUARE_BORDER_COLOR_LIGHT:FlxColor = 0xFF339933;
   static final SELECTION_SQUARE_BORDER_COLOR_DARK:FlxColor = 0xFF339933;
@@ -76,7 +76,7 @@ class ChartEditorThemeHandler
 
   // Backing behind the notes and waveforms.
   static final GRID_BACKING_COLOR_LIGHT:FlxColor = 0xFFA9ABB4;
-  static final GRID_BACKING_COLOR_DARK:FlxColor = 0xFF060608;
+  static final GRID_BACKING_COLOR_DARK:FlxColor = 0xFF0B0D13;
   public static final GRID_BACKING_ALPHA:Float = 0.92;
 
   public static function getGridBackingColor(theme:ChartEditorTheme):FlxColor
@@ -85,7 +85,7 @@ class ChartEditorThemeHandler
   }
   // Faint vertical divider between the opponent, player and event columns.
   static final GRID_SIDE_DIVIDER_COLOR_LIGHT:FlxColor = 0xFF6E717C;
-  static final GRID_SIDE_DIVIDER_COLOR_DARK:FlxColor = 0xFF3A3A48;
+  static final GRID_SIDE_DIVIDER_COLOR_DARK:FlxColor = 0xFF39425A;
   public static final GRID_SIDE_DIVIDER_WIDTH:Int = 2;
 
   public static function getSideDividerColor(theme:ChartEditorTheme):FlxColor
@@ -95,7 +95,7 @@ class ChartEditorThemeHandler
 
   // Thin horizontal lines on the grid.
   static final GRID_LINE_COLOR_LIGHT:FlxColor = 0xFF0E0E14;
-  static final GRID_LINE_COLOR_DARK:FlxColor = 0xFFD0D0D8;
+  static final GRID_LINE_COLOR_DARK:FlxColor = 0xFFC3CCE2;
   public static final GRID_MEASURE_LINE_WIDTH:Int = 3;
   public static final GRID_MEASURE_LINE_ALPHA:Float = 1.0;
   public static final GRID_BEAT_LINE_WIDTH:Int = 2;

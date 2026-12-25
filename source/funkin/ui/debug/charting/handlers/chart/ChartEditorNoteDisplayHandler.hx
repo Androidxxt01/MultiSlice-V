@@ -41,10 +41,10 @@ class ChartEditorNoteDisplayHandler
       // Some optimization to cull notes -
 
       // Calculate the top and bottom of the view area.
-      var viewAreaTopPixels:Float = ChartEditorState.MENU_BAR_HEIGHT;
+      var viewAreaTopPixels:Float = ChartEditorState.TOP_BAR_HEIGHT;
       var visibleGridHeightPixels:Float =
         FlxG.height
-        - ChartEditorState.MENU_BAR_HEIGHT
+        - ChartEditorState.TOP_BAR_HEIGHT
         - ChartEditorState.PLAYBAR_HEIGHT; // The area underneath the menu bar and playbar is not visible.
       var viewAreaBottomPixels:Float = viewAreaTopPixels + visibleGridHeightPixels;
 
@@ -859,7 +859,7 @@ class ChartEditorNoteDisplayHandler
       }
 
       var noteMargin:Float = ChartEditorState.GRID_SIZE;
-      var previewTopPixels:Float = state.screenToGridY(ChartEditorState.MENU_BAR_HEIGHT - noteMargin);
+      var previewTopPixels:Float = state.screenToGridY(ChartEditorState.TOP_BAR_HEIGHT - noteMargin);
       var previewBottomPixels:Float = state.screenToGridY(FlxG.height - ChartEditorState.PLAYBAR_HEIGHT + noteMargin);
       state.patternPreview?.rebuild(ChartEditorTimeScale.pixelsToMs(Math.min(previewTopPixels, previewBottomPixels)),
         ChartEditorTimeScale.pixelsToMs(Math.max(previewTopPixels, previewBottomPixels)));

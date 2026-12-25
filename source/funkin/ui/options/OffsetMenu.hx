@@ -758,7 +758,7 @@ class OffsetMenu extends Page<OptionsState.OptionsMenuPageName>
       #if FEATURE_TOUCH_CONTROLS
       if (TouchUtil.justPressed)
       {
-        final stamp:Null<Int64> = TouchUtil.pressTimestamp(TouchUtil.touch?.touchPointID ?? -1);
+        final stamp:Null<Int64> = TouchUtil.pressTimestamp(#if mobile TouchUtil.touch?.touchPointID ?? -1 #else -1 #end);
         tapBeats.push(stamp == null ? b : localConductor.positionAt(stamp) / msPerBeat);
       }
       #else

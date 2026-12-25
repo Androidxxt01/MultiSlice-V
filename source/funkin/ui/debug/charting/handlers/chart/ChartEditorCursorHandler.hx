@@ -492,10 +492,10 @@ class ChartEditorCursorHandler
           state.scrollMouseToGrid();
 
           // Scroll the screen if the mouse is above or below the grid.
-          if (FlxG.mouse.viewY < ChartEditorState.MENU_BAR_HEIGHT)
+          if (FlxG.mouse.viewY < ChartEditorState.TOP_BAR_HEIGHT)
           {
             // Scroll up.
-            var diff:Float = ChartEditorState.MENU_BAR_HEIGHT - FlxG.mouse.viewY;
+            var diff:Float = ChartEditorState.TOP_BAR_HEIGHT - FlxG.mouse.viewY;
             state.currentScrollEase -= diff * 0.5 * ChartEditorTimeScale.VIEW_DIRECTION; // Too fast!
           }
           else if (FlxG.mouse.viewY > (state.playbarHeadLayout?.y ?? 0.0))

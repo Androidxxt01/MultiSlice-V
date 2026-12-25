@@ -148,9 +148,9 @@ class ChartEditorLayoutHandler
       var centerX:Float = (dialog.left + dialog.width / 2) * ratioX;
       var centerY:Float = (dialog.top + dialog.height / 2) * ratioY;
       var maxLeft:Float = Math.max(0, FlxG.width - dialog.width);
-      var maxTop:Float = Math.max(ChartEditorState.MENU_BAR_HEIGHT, FlxG.height - dialog.height);
+      var maxTop:Float = Math.max(ChartEditorState.TOP_BAR_HEIGHT, FlxG.height - dialog.height);
       dialog.left = FlxMath.bound(centerX - dialog.width / 2, 0, maxLeft);
-      dialog.top = FlxMath.bound(centerY - dialog.height / 2, ChartEditorState.MENU_BAR_HEIGHT, maxTop);
+      dialog.top = FlxMath.bound(centerY - dialog.height / 2, ChartEditorState.TOP_BAR_HEIGHT, maxTop);
     }
   }
 
@@ -360,7 +360,7 @@ class ChartEditorLayoutHandler
     {
       state.subtitles.offsets = [
         0,
-        ChartEditorState.MENU_BAR_HEIGHT + SUBTITLES_MARGIN
+        ChartEditorState.TOP_BAR_HEIGHT + SUBTITLES_MARGIN
       ];
       state.subtitles.alignment = SUBTITLES_TOP;
     }
@@ -448,7 +448,7 @@ class ChartEditorLayoutHandler
     bounds.x = state.notePreview.x;
     bounds.width = state.notePreview.width;
 
-    var viewHeightPixels:Float = FlxG.height - ChartEditorState.MENU_BAR_HEIGHT - ChartEditorState.PLAYBAR_HEIGHT;
+    var viewHeightPixels:Float = FlxG.height - ChartEditorState.TOP_BAR_HEIGHT - ChartEditorState.PLAYBAR_HEIGHT;
     var viewTopPixels:Float =
       state.isViewDownscroll ? state.screenToGridY(FlxG.height - ChartEditorState.PLAYBAR_HEIGHT) : state.scrollPositionInPixels
         - ChartEditorState.GRID_TOP_PAD;
@@ -617,7 +617,7 @@ class ChartEditorLayoutHandler
           funkin.util.math.DiffCalcUtil.opponentShownFor(state.currentSongId)
         );
       }
-      state.difficultyHeatmap.refreshMap(state.gridTiledSprite.x, ChartEditorState.MENU_BAR_HEIGHT, FlxG.height - ChartEditorState.PLAYBAR_HEIGHT);
+      state.difficultyHeatmap.refreshMap(state.gridTiledSprite.x, ChartEditorState.TOP_BAR_HEIGHT, FlxG.height - ChartEditorState.PLAYBAR_HEIGHT);
     }
 
     if (state.notePreviewViewportBoundsDirty)

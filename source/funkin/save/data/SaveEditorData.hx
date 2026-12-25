@@ -78,7 +78,7 @@ typedef SaveDataChartEditorOptions =
 
   /**
    * Theme in the Chart Editor.
-   * @default `ChartEditorTheme.Light`
+   * @default `ChartEditorTheme.Dark`
    */
   var ?theme:ChartEditorTheme;
 
@@ -252,7 +252,7 @@ typedef SaveDataChartEditorOptions =
 
   /**
    * The ids of the items hidden from the Chart Editor's bottom bar, picked by right clicking it.
-   * @default `['playbarStepNum', 'playbarSelectedNotes', 'playbarSpeed']`
+   * @default `[]`
    */
   var ?hiddenPlaybarItems:Array<String>;
 

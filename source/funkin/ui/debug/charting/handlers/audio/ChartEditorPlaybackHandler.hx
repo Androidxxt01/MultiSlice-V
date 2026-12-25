@@ -208,7 +208,7 @@ class ChartEditorPlaybackHandler
     state.audioVocalTrackGroup.pitch = rate;
     var rateDisplay:Float = Std.int(rate * 100) / 100; // Round to 2 decimal places.
     state.menubarLabelPlaybackSpeed.text = 'Playback Speed - ${rateDisplay}x';
-    if (state.playbarSpeed != null) state.playbarSpeed.text = 'Speed: ${rateDisplay}x';
+    if (state.playbarSpeed != null) state.playbarSpeed.text = '${rateDisplay}x';
   }
 
   /**
@@ -371,7 +371,7 @@ class ChartEditorPlaybackHandler
       state.audioVocalTrackGroup.play(true, startTime);
     });
 
-    state.playbarPlay.text = '||'; // Pause
+    funkin.ui.debug.charting.handlers.ui.ChartEditorUIHandler.showPlaying(state, true);
   }
 
   /**
@@ -729,7 +729,7 @@ class ChartEditorPlaybackHandler
       state.stopWelcomeMusic();
     }
 
-    state.playbarPlay.text = '>';
+    funkin.ui.debug.charting.handlers.ui.ChartEditorUIHandler.showPlaying(state, false);
   }
 
   public static function toggleAudioPlayback(state:ChartEditorState):Void
@@ -755,10 +755,10 @@ class ChartEditorPlaybackHandler
   public static function scrollMouseToGrid(state:ChartEditorState, speed:Float = 0.5):Void
   {
     // Scroll the screen if the mouse is above or below the grid.
-    if (FlxG.mouse.viewY < ChartEditorState.MENU_BAR_HEIGHT)
+    if (FlxG.mouse.viewY < ChartEditorState.TOP_BAR_HEIGHT)
     {
       // Scroll up.
-      var diff:Float = ChartEditorState.MENU_BAR_HEIGHT - FlxG.mouse.viewY;
+      var diff:Float = ChartEditorState.TOP_BAR_HEIGHT - FlxG.mouse.viewY;
       state.currentScrollEase -= diff * speed * ChartEditorTimeScale.VIEW_DIRECTION; // Too fast!
     }
     else if (FlxG.mouse.viewY > (state.playbarHeadLayout?.y ?? 0.0))
