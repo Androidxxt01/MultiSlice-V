@@ -421,6 +421,12 @@ jobs:
           prefix: astc-v4-
           keep: ${{ steps.cache-astc.outputs.cache-primary-key }}
 
+      - name: Patch hxcpp finalizers
+        shell: bash
+        run: |
+          python3 tools/patch_hxcpp.py .haxelib/hxcpp/git/src/hx/gc/Immix.cpp --apply
+          git -C .haxelib/hxcpp/git diff --stat
+
       - name: Build
         run: haxelib run lime build android -release -arm64 -DGITHUB_BUILD -DNO_FEATURE_MOBILE_ADVERTISEMENTS -DNO_FEATURE_MOBILE_IAP
 
