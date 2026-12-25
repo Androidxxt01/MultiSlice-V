@@ -42,6 +42,22 @@ class GamepadSupport
   }
 
   /**
+   * Every controller that is currently connected, whether or not it has recent input.
+   */
+  public static function connectedGamepads():Array<FlxGamepad>
+  {
+    final result:Array<FlxGamepad> = [];
+    if (FlxG.gamepads == null) return result;
+    final all:Array<FlxGamepad> = @:privateAccess FlxG.gamepads._gamepads;
+    if (all == null) return result;
+    for (gamepad in all)
+    {
+      if (gamepad != null && gamepad.connected) result.push(gamepad);
+    }
+    return result;
+  }
+
+  /**
    * The controller the player used last, or the first connected one.
    */
   public static var current(get, never):Null<FlxGamepad>;
@@ -50,7 +66,10 @@ class GamepadSupport
   {
     final last:Null<FlxGamepad> = flixel.input.FlxInputDevices.lastGamepad;
     if (last != null && last.connected) return last;
-    return FlxG.gamepads.lastActive ?? FlxG.gamepads.firstActive;
+    final active:Null<FlxGamepad> = FlxG.gamepads.lastActive ?? FlxG.gamepads.firstActive;
+    if (active != null && active.connected) return active;
+    final pads:Array<FlxGamepad> = connectedGamepads();
+    return pads.length > 0 ? pads[0] : null;
   }
 
   /**
@@ -95,8 +114,8 @@ class GamepadSupport
 
   public static function stopRumble():Void
   {
-    for (pad in FlxG.gamepads.getActiveGamepads())
-      if (pad != null) pad.rumbler.stop();
+    for (pad in connectedGamepads())
+      pad.rumbler.stop();
   }
 
   /**

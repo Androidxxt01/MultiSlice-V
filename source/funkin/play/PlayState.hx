@@ -1293,17 +1293,7 @@ class PlayState extends MusicBeatSubState
     if (!ControlsHandler.hasExternalInputDevice)
     {
       // Initialize the hitbox for mobile controls
-      addHitbox(false, true, isVersusMode ? FunkinHitboxControlSchemes.VersusLanes : null);
-      if (hitbox != null)
-      {
-        if (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows && !isVersusMode)
-        {
-          for (direction in Strumline.DIRECTIONS)
-          {
-            hitbox.getFirstHintByDirection(direction).follow(playerStrumline);
-          }
-        }
-      }
+      createTouchHitbox();
     }
     else
     {
@@ -1312,6 +1302,8 @@ class PlayState extends MusicBeatSubState
       FlxG.cameras.add(camControls, false);
       camControls.bgColor = 0x0;
     }
+    // The hitbox is created on demand if a controller disconnects mid-song.
+    ControlsHandler.onControllerChange.add(onControllerChange);
     #end
 
     #if FEATURE_DISCORD_RPC
@@ -1398,6 +1390,48 @@ class PlayState extends MusicBeatSubState
     #end
     refresh();
   }
+
+  #if FEATURE_TOUCH_CONTROLS
+  /**
+   * Creates the touch hitbox for the active control scheme and hooks it to the strumline and pause button.
+   */
+  function createTouchHitbox():Void
+  {
+    addHitbox(false, true, isVersusMode ? FunkinHitboxControlSchemes.VersusLanes : null);
+    final newHitbox:Null<FunkinHitbox> = hitbox;
+    if (newHitbox == null) return;
+
+    if (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows && !isVersusMode)
+    {
+      for (direction in Strumline.DIRECTIONS)
+      {
+        final hint:Null<FunkinHint> = newHitbox.getFirstHintByDirection(direction);
+        if (hint != null) hint.follow(playerStrumline);
+      }
+    }
+
+    newHitbox.forEachAlive(function(hint:FunkinHint)
+    {
+      hint.deadZones.push(pauseButton);
+    });
+  }
+
+  /**
+   * Switches between the touch layout and the keyboard/controller layout when a controller connects
+   * or disconnects mid-song, and restores the touch hitbox when the last controller leaves.
+   */
+  function onControllerChange(connected:Bool):Void
+  {
+    applyControlLayout();
+
+    if (ControlsHandler.hasExternalInputDevice) return;
+
+    if (hitbox == null) createTouchHitbox();
+
+    final newHitbox:Null<FunkinHitbox> = hitbox;
+    if (newHitbox != null && !disableKeys && subState == null && (currentSong?.songState.is(SongState.Playing) ?? false)) newHitbox.visible = true;
+  }
+  #end
 
   public function togglePauseButton(visible:Bool = false):Void
   {
@@ -2404,6 +2438,9 @@ class PlayState extends MusicBeatSubState
 
   override public function destroy():Void
   {
+    #if FEATURE_TOUCH_CONTROLS
+    ControlsHandler.onControllerChange.remove(onControllerChange);
+    #end
     funkin.save.stats.SaveStats.songLeft();
     funkin.util.logging.CrashHandler.setContext('song', null);
     funkin.play.notes.NoteColors.enabled = true;
@@ -2483,27 +2520,14 @@ class PlayState extends MusicBeatSubState
    */
   function initHealthBar():Void
   {
-    final isDownscroll:Bool =
-      #if FEATURE_TOUCH_CONTROLS (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows && !ControlsHandler.hasExternalInputDevice)
-      || #end
-    Preferences.downscroll;
+    final isDownscroll:Bool = isArrowControlScheme() || Preferences.downscroll;
 
-    final barOnTop:Bool = switch (funkin.engine.EngineConfig.healthBarPosition)
-    {
-      case 'top': true;
-      case 'bottom': false;
-      default: isDownscroll;
-    }
-    var healthBarYPos:Float = barOnTop ? FlxG.height * 0.1 : FlxG.height * 0.9;
-
-    healthBarBG.y = healthBarYPos;
     healthBarBG.screenCenter(X);
     healthBarBG.scrollFactor.set(0, 0);
     healthBarBG.zIndex = 800;
     add(healthBarBG);
 
     healthBar.x = healthBarBG.x + 4;
-    healthBar.y = healthBarBG.y + 4;
     healthBar.parent = this;
     healthBar.parentVariable = 'healthLerp';
     healthBar.scrollFactor.set();
@@ -2513,11 +2537,7 @@ class PlayState extends MusicBeatSubState
 
     // The score text below the health bar.
     scoreText.alignment = useLegacyHud ? RIGHT : CENTER;
-    if (useLegacyHud)
-      scoreText.y = healthBarBG.y + 30;
-    else
-      scoreText.y = barOnTop ? healthBarBG.y + HealthIcon.HEALTH_ICON_SIZE / 2 - 2 : healthBarBG.y - HealthIcon.HEALTH_ICON_SIZE / 2 - 18;
-    centerScoreText();
+    applyHealthBarLayout(isDownscroll);
     scoreText.borderStyle = OUTLINE;
     scoreText.borderColor = FlxColor.BLACK;
     scoreText.letterSpacing = -1;
@@ -2533,11 +2553,6 @@ class PlayState extends MusicBeatSubState
     // Create subtitles if they are enabled.
     if (Preferences.subtitles)
     {
-      final isDownscroll:Bool =
-        #if FEATURE_TOUCH_CONTROLS (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows && !ControlsHandler.hasExternalInputDevice)
-        || #end
-      Preferences.downscroll;
-
       final subtitlesAlignment:SubtitlesAlignment = isDownscroll ? SubtitlesAlignment.SUBTITLES_TOP : SubtitlesAlignment.SUBTITLES_BOTTOM;
       subtitles = new Subtitles(0, 139, subtitlesAlignment);
       subtitles.zIndex = 10000;
@@ -2819,15 +2834,7 @@ class PlayState extends MusicBeatSubState
     opponentStrumline.zIndex = 1000;
     opponentStrumline.cameras = [camHUD];
 
-    #if FEATURE_TOUCH_CONTROLS
-    if (Preferences.controlsScheme == FunkinHitboxControlSchemes.Arrows && !ControlsHandler.hasExternalInputDevice && !isVersusMode)
-    {
-      initNoteHitbox();
-    }
-    #end
-
-    if (Preferences.middlescroll && !isArrowControlScheme() && !isVersusMode) applyMiddlescroll();
-    if (!Preferences.opponentNotes && !isVersusMode) opponentStrumline.visible = false;
+    applyControlLayout();
 
     #if FEATURE_LUA
     if (luaScripts?.psychState.flag('skipArrowStartTween') == true) return;
@@ -2868,43 +2875,120 @@ class PlayState extends MusicBeatSubState
     #end
   }
 
-  function applyMiddlescroll():Void
+  /**
+   * Places the health bar, score text, health icons and subtitles for the given scroll direction.
+   */
+  function applyHealthBarLayout(downscroll:Bool):Void
   {
-    middlescrollActive = true;
-    playerStrumline.x = (FlxG.width - playerStrumline.width) / 2;
-    opponentStrumline.strumlineScale.set(MIDDLESCROLL_OPPONENT_SCALE, MIDDLESCROLL_OPPONENT_SCALE);
-    final space:Float = playerStrumline.x - opponentStrumline.width;
-    opponentStrumline.x = Math.max(0, space / 2);
+    if (healthBarBG == null || healthBar == null) return;
+
+    final barOnTop:Bool = switch (funkin.engine.EngineConfig.healthBarPosition)
+    {
+      case 'top': true;
+      case 'bottom': false;
+      default: downscroll;
+    }
+    healthBarBG.y = barOnTop ? FlxG.height * 0.1 : FlxG.height * 0.9;
+    healthBar.y = healthBarBG.y + 4;
+    final p1:Null<HealthIcon> = iconP1;
+    final p2:Null<HealthIcon> = iconP2;
+    if (p1 != null) p1.y = healthBar.y - (p1.height / 2);
+    if (p2 != null) p2.y = healthBar.y - (p2.height / 2);
+    if (scoreText != null)
+    {
+      if (useLegacyHud)
+        scoreText.y = healthBarBG.y + 30;
+      else
+        scoreText.y = barOnTop ? healthBarBG.y + HealthIcon.HEALTH_ICON_SIZE / 2 - 2 : healthBarBG.y - HealthIcon.HEALTH_ICON_SIZE / 2 - 18;
+      centerScoreText();
+    }
+    final subs:Null<Subtitles> = subtitles;
+    if (subs != null) subs.alignment = downscroll ? SubtitlesAlignment.SUBTITLES_TOP : SubtitlesAlignment.SUBTITLES_BOTTOM;
+  }
+
+  /**
+   * Applies the strumline and health bar layout for the current input state.
+   * Runs when the song starts and again when a controller connects or disconnects mid-song.
+   */
+  function applyControlLayout():Void
+  {
+    if (playerStrumline == null || opponentStrumline == null) return;
+
+    final arrows:Bool = isArrowControlScheme();
+    final downscroll:Bool = Preferences.downscroll || arrows;
+    final mini:Bool = arrows && !isVersusMode;
+    final middlescroll:Bool = Preferences.middlescroll && !arrows && !isVersusMode;
+
+    final amplification:Float = (FlxG.width / FlxG.height) / (FlxG.initialWidth / FlxG.initialHeight);
+    var playerScale:Float = 1.0;
+    var playerSpacing:Float = 1.0;
+    var opponentScale:Float = 1.0;
+    if (mini)
+    {
+      playerScale = ((FlxG.height / FlxG.width) * 1.95) * amplification;
+      playerSpacing = ((FlxG.height / FlxG.width) * 2.8) * amplification;
+      opponentScale = 0.4 * amplification;
+    }
+    else if (middlescroll)
+    {
+      opponentScale = MIDDLESCROLL_OPPONENT_SCALE;
+    }
+
+    playerStrumline.applyControlLayout(arrows, downscroll, playerScale, playerSpacing);
+    opponentStrumline.applyControlLayout(arrows, downscroll, opponentScale, 1.0);
+
+    // Keyboard/controller positions.
+    final cutoutSize:Float = FullScreenScaleMode.gameCutoutSize.x / 2.5;
+    playerStrumline.x = (FlxG.width / 2 + Constants.STRUMLINE_X_OFFSET) + (cutoutSize / 2.0);
+    playerStrumline.y = getStrumlineY(playerStrumline, playerStrumline.height);
+    opponentStrumline.x = Constants.STRUMLINE_X_OFFSET + cutoutSize;
+    opponentStrumline.y = getStrumlineY(opponentStrumline, opponentStrumline.height);
+
+    if (!isVersusMode)
+    {
+      if (mini)
+      {
+        opponentStrumline.enterMiniMode(opponentScale);
+        playerStrumline.x = (FlxG.width - playerStrumline.width) / 2 + Constants.STRUMLINE_X_OFFSET;
+        playerStrumline.y = (FlxG.height - playerStrumline.height) * 0.95 - Constants.STRUMLINE_Y_OFFSET;
+        if (currentChart?.noteStyle != 'pixel')
+        {
+          #if android playerStrumline.y += 10; #end
+        }
+        else
+        {
+          playerStrumline.y -= 10;
+        }
+        opponentStrumline.y = Constants.STRUMLINE_Y_OFFSET * 0.3;
+        opponentStrumline.x -= 30;
+      }
+      else
+      {
+        opponentStrumline.exitMiniMode();
+        if (middlescroll)
+        {
+          playerStrumline.x = (FlxG.width - playerStrumline.width) / 2;
+          final space:Float = playerStrumline.x - opponentStrumline.width;
+          opponentStrumline.x = Math.max(0, space / 2);
+        }
+      }
+      opponentStrumline.visible = Preferences.opponentNotes;
+    }
+    else
+    {
+      opponentStrumline.visible = true;
+    }
+
+    middlescrollActive = middlescroll;
+    if (!middlescroll) opponentStrumline.restoreCappedAlpha(MIDDLESCROLL_OPPONENT_ALPHA);
+
+    applyHealthBarLayout(downscroll);
   }
 
   /**
    * Configures the position of strumline for the default control scheme
    */
   #if FEATURE_TOUCH_CONTROLS
-  function initNoteHitbox()
-  {
-    final amplification:Float = (FlxG.width / FlxG.height) / (FlxG.initialWidth / FlxG.initialHeight);
-    final playerStrumlineScale:Float = ((FlxG.height / FlxG.width) * 1.95) * amplification;
-    final playerNoteSpacing:Float = ((FlxG.height / FlxG.width) * 2.8) * amplification;
-
-    playerStrumline.strumlineScale.set(playerStrumlineScale, playerStrumlineScale);
-    playerStrumline.setNoteSpacing(playerNoteSpacing);
-    opponentStrumline.enterMiniMode(0.4 * amplification);
-
-    playerStrumline.x = (FlxG.width - playerStrumline.width) / 2 + Constants.STRUMLINE_X_OFFSET;
-    playerStrumline.y = (FlxG.height - playerStrumline.height) * 0.95 - Constants.STRUMLINE_Y_OFFSET;
-    if (currentChart?.noteStyle != 'pixel')
-    {
-      #if android playerStrumline.y += 10; #end
-    }
-    else
-    {
-      playerStrumline.y -= 10;
-    }
-    opponentStrumline.y = Constants.STRUMLINE_Y_OFFSET * 0.3;
-    opponentStrumline.x -= 30;
-  }
-
   function initPauseSprites()
   {
     pauseButton.animation.addByIndices('idle', 'back', [0], '', 24, false);
@@ -2953,10 +3037,6 @@ class PlayState extends MusicBeatSubState
 
     add(pauseCircle);
     add(pauseButton);
-    hitbox?.forEachAlive(function(hint:FunkinHint)
-    {
-      hint.deadZones.push(pauseButton);
-    });
 
     /**VideoCutscene.onVideoEnded.add(tweenPauseButtonIn);
       VideoCutscene.onVideoResumed.add(tweenPauseButtonIn);

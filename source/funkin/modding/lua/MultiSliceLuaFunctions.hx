@@ -7,6 +7,7 @@ import flixel.FlxCamera;
 import flixel.FlxSprite;
 import flixel.tweens.FlxTween;
 import flixel.util.FlxColor;
+import funkin.input.gamepad.GamepadSupport;
 import funkin.modding.core.CppiaScripts;
 import funkin.play.PlayState;
 import funkin.modding.lua.LuaScript.LuaCallback;
@@ -511,7 +512,7 @@ class MultiSliceLuaFunctions
       #if (ios || mac)
       return extension.macro.apple.Controllers.names() ?? [];
       #else
-      return [for (gamepad in FlxG.gamepads.getActiveGamepads()) gamepad.name ?? 'Controller'];
+      return [for (gamepad in GamepadSupport.connectedGamepads()) gamepad.name ?? 'Controller'];
       #end
     });
     script.addCallback('getControllerBattery', function(args:Array<Dynamic>):Dynamic

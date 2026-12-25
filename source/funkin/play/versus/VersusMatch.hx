@@ -13,6 +13,7 @@ import funkin.Translations;
 import funkin.audio.FunkinSound;
 import funkin.input.PreciseInputManager;
 import funkin.input.PreciseInputManager.PreciseInputEvent;
+import funkin.input.gamepad.GamepadSupport;
 import funkin.modding.events.ScriptEvent;
 import funkin.play.notes.NoteDirection;
 import funkin.play.notes.NoteSprite;
@@ -206,7 +207,7 @@ class VersusMatch
   public function p2GamepadId():Int
   {
     if (p2Gamepad >= 0) return p2Gamepad;
-    final pads = FlxG.gamepads.getActiveGamepads();
+    final pads = GamepadSupport.connectedGamepads();
     if (pads.length == 0) return -1;
     final ids:Array<Int> = [for (pad in pads) pad.id];
     ids.sort((a, b) -> a - b);

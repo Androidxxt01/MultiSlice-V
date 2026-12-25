@@ -5,6 +5,7 @@ import flixel.input.actions.FlxActionInput;
 import flixel.input.FlxInput.FlxInputState;
 import flixel.input.actions.FlxActionInputDigital.FlxActionInputDigitalIFlxInput;
 import funkin.input.Controls;
+import funkin.input.gamepad.GamepadSupport;
 import funkin.touch.ui.FunkinButton;
 import funkin.touch.ui.FunkinHitbox;
 import funkin.play.notes.NoteDirection;
@@ -62,6 +63,7 @@ class ControlsHandler
     if (controllerConnected == value) return;
     controllerConnected = value;
     if (value) FlxInputDevices.use(GAMEPAD);
+    else if (!hasExternalInputDevice) FlxInputDevices.use(TOUCH);
     onControllerChange.dispatch(value);
   }
 
@@ -70,7 +72,7 @@ class ControlsHandler
     #if FEATURE_BLUETOOTH
     extension.bluetooth.ControllerPresence.onChange.add(setControllerConnected);
     extension.bluetooth.ControllerPresence.setSystem([
-      for (gamepad in FlxG.gamepads.getActiveGamepads())
+      for (gamepad in GamepadSupport.connectedGamepads())
         {id: Std.string(gamepad.id), name: gamepad.name ?? ''}
     ]);
     FlxG.gamepads.deviceConnected.add(gamepad -> extension.bluetooth.ControllerPresence.addSystem(Std.string(gamepad.id), gamepad.name ?? ''));
