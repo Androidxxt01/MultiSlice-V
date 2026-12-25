@@ -87,6 +87,21 @@ typedef GameBananaPage =
   complete:Bool
 }
 
+private typedef RequestJob =
+{
+  url:String,
+  format:URLLoaderDataFormat,
+  image:Bool,
+  onSuccess:Dynamic->Void,
+  onError:String->Void
+}
+
+private typedef ActiveImageRequest =
+{
+  loader:URLLoader,
+  cancel:Void->Void
+}
+
 class GameBananaAPI
 {
   public static final GAME_ID:Int = 8694;
@@ -119,7 +134,9 @@ class GameBananaAPI
 
   static final inFlight:Map<String, Array<{onSuccess:Dynamic->Void, onError:String->Void}>> = [];
 
-  static final pending:Array<Array<{url:String, format:URLLoaderDataFormat, onSuccess:Dynamic->Void, onError:String->Void}>> = [[], [], []];
+  static final pending:Array<Array<RequestJob>> = [[], [], []];
+
+  static final activeImages:Array<ActiveImageRequest> = [];
 
   static var running:Int = 0;
 
@@ -242,29 +259,73 @@ class GameBananaAPI
     final cached:Null<ByteArray> = imageCache.get(url);
     if (cached != null)
     {
-      onSuccess(cached);
-      return;
+      if (isImageData(cached))
+      {
+        onSuccess(cached);
+        return;
+      }
+      imageCache.remove(url);
+      imageOrder.remove(url);
     }
+    final fail:String->Void = onError != null ? onError : ((_:String) -> {});
     #if sys
     final path:Null<String> = diskPath('images', url, '.bin');
-    final stored:Null<haxe.io.Bytes> = path == null ? null : readDisk(path, -1);
-    if (stored != null)
+    if (path != null)
     {
-      final bytes:ByteArray = ByteArray.fromBytes(stored);
-      rememberImage(url, bytes);
-      onSuccess(bytes);
-      return;
+      final stored:Null<haxe.io.Bytes> = readDisk(path, -1);
+      if (stored != null)
+      {
+        final bytes:ByteArray = ByteArray.fromBytes(stored);
+        if (isImageData(bytes))
+        {
+          rememberImage(url, bytes);
+          onSuccess(bytes);
+          return;
+        }
+        discardDisk(path);
+      }
     }
     #end
     request(url, BINARY, 1, data ->
     {
-      final bytes:ByteArray = data;
+      final bytes:ByteArray = cast data;
+      if (!isImageData(bytes))
+      {
+        fail('GameBanana sent an image that could not be read.');
+        return;
+      }
       rememberImage(url, bytes);
       #if sys
       if (path != null) writeDisk(path, bytes);
       #end
       onSuccess(bytes);
-    }, onError ?? (_ -> {}));
+    }, fail, true);
+  }
+
+  static function isImageData(bytes:Null<ByteArray>):Bool
+  {
+    if (bytes == null) return false;
+    final length:Int = bytes.length;
+    if (length < 4) return false;
+    final position:Int = bytes.position;
+    final take:Int = length < 12 ? length : 12;
+    final head:Array<Int> = [];
+    try
+    {
+      bytes.position = 0;
+      for (i in 0...take) head.push(bytes.readUnsignedByte() & 0xFF);
+    }
+    catch (e:Dynamic) {}
+    bytes.position = position;
+    if (head.length >= 8 && head[0] == 0x89 && head[1] == 0x50 && head[2] == 0x4E && head[3] == 0x47
+      && head[4] == 0x0D && head[5] == 0x0A && head[6] == 0x1A && head[7] == 0x0A) return true;
+    if (head.length >= 3 && head[0] == 0xFF && head[1] == 0xD8 && head[2] == 0xFF) return true;
+    if (head.length >= 6 && head[0] == 0x47 && head[1] == 0x49 && head[2] == 0x46 && head[3] == 0x38
+      && (head[4] == 0x37 || head[4] == 0x39) && head[5] == 0x61) return true;
+    if (head.length >= 12 && head[0] == 0x52 && head[1] == 0x49 && head[2] == 0x46 && head[3] == 0x46
+      && head[8] == 0x57 && head[9] == 0x45 && head[10] == 0x42 && head[11] == 0x50) return true;
+    if (head.length >= 2 && head[0] == 0x42 && head[1] == 0x4D) return true;
+    return false;
   }
 
   static function rememberImage(url:String, bytes:ByteArray):Void
@@ -276,7 +337,26 @@ class GameBananaAPI
 
   public static function cancelImages():Void
   {
-    pending[1].resize(0);
+    final cancelled:Array<RequestJob> = [];
+    for (queue in pending)
+    {
+      var keep:Int = 0;
+      for (job in queue)
+      {
+        if (job.image) cancelled.push(job);
+        else queue[keep++] = job;
+      }
+      queue.resize(keep);
+    }
+    for (job in cancelled)
+    {
+      try job.onError('Cancelled') catch (_:Dynamic) {}
+    }
+    final active:Array<ActiveImageRequest> = activeImages.copy();
+    for (entry in active)
+    {
+      try entry.cancel() catch (_:Dynamic) {}
+    }
   }
 
   public static function prefetchPage(page:Int, sort:GameBananaSort, categoryId:Int, ?query:String):Void
@@ -332,13 +412,33 @@ class GameBananaAPI
     }
   }
 
-  static function writeDisk(path:String, bytes:haxe.io.Bytes):Void
+  static function discardDisk(path:String):Void
   {
     try
     {
-      sys.io.File.saveBytes(path, bytes);
+      if (sys.FileSystem.exists(path)) sys.FileSystem.deleteFile(path);
     }
     catch (e:Dynamic) {}
+  }
+
+  static function writeDisk(path:String, bytes:haxe.io.Bytes):Void
+  {
+    final temp:String = '$path.${Std.random(0x7FFFFFFF)}.tmp';
+    try
+    {
+      sys.io.File.saveBytes(temp, bytes);
+      if (sys.FileSystem.exists(path)) sys.FileSystem.deleteFile(path);
+      sys.FileSystem.rename(temp, path);
+    }
+    catch (e:Dynamic)
+    {
+      discardDisk(temp);
+      try
+      {
+        sys.io.File.saveBytes(path, bytes);
+      }
+      catch (_:Dynamic) {}
+    }
   }
   #end
 
@@ -429,13 +529,19 @@ class GameBananaAPI
     }, reason -> finishAll(null, reason));
   }
 
-  static function request(url:String, format:URLLoaderDataFormat, priority:Int, onSuccess:Dynamic->Void, onError:String->Void):Void
+  static function request(url:String, format:URLLoaderDataFormat, priority:Int, onSuccess:Dynamic->Void, onError:String->Void, image:Bool = false):Void
   {
-    pending[Std.int(Math.max(0, Math.min(2, priority)))].push({url: url, format: format, onSuccess: onSuccess, onError: onError});
+    pending[Std.int(Math.max(0, Math.min(2, priority)))].push({
+      url: url,
+      format: format,
+      image: image,
+      onSuccess: onSuccess,
+      onError: onError
+    });
     pump();
   }
 
-  static function nextJob()
+  static function nextJob():Null<RequestJob>
   {
     for (queue in pending)
     {
@@ -448,7 +554,7 @@ class GameBananaAPI
   {
     while (running < MAX_PARALLEL)
     {
-      final job = nextJob();
+      final job:Null<RequestJob> = nextJob();
       if (job == null) break;
       running++;
       start(job.url, job.format, data ->
@@ -461,11 +567,11 @@ class GameBananaAPI
         running--;
         job.onError(reason);
         pump();
-      });
+      }, job.image);
     }
   }
 
-  static function start(url:String, format:URLLoaderDataFormat, onSuccess:Dynamic->Void, onError:String->Void):Void
+  static function start(url:String, format:URLLoaderDataFormat, onSuccess:Dynamic->Void, onError:String->Void, image:Bool = false):Void
   {
     final loader:URLLoader = new URLLoader();
     loader.dataFormat = format;
@@ -474,6 +580,17 @@ class GameBananaAPI
     {
       finished = true;
       @:privateAccess loader.__removeAllListeners();
+      if (image)
+      {
+        for (i in 0...activeImages.length)
+        {
+          if (activeImages[i].loader == loader)
+          {
+            activeImages.splice(i, 1);
+            break;
+          }
+        }
+      }
     };
     loader.addEventListener(Event.COMPLETE, _ ->
     {
@@ -494,6 +611,19 @@ class GameBananaAPI
       done();
       onError('Could not reach GameBanana (${event.text}).');
     });
+    if (image)
+    {
+      activeImages.push({
+        loader: loader,
+        cancel: () ->
+        {
+          if (finished) return;
+          done();
+          try loader.close() catch (_:Dynamic) {}
+          onError('Cancelled');
+        }
+      });
+    }
     try
     {
       loader.load(new URLRequest(url));
