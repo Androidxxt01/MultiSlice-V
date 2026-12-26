@@ -113,6 +113,8 @@ class ModMenuInstaller
    */
   var installCancelled:Bool = false;
 
+  var ownsTransfer:Bool = false;
+
   var pendingArchives:Array<String> = [];
   var archiveInstallActive:Bool = false;
   var archiveInstallErrors:Array<String> = [];
@@ -365,6 +367,7 @@ class ModMenuInstaller
   {
     archiveInstallActive = true;
     installCancelled = false;
+    ownsTransfer = true;
 
     popup.showProgress(name, 'Installing...', 0);
 
@@ -375,12 +378,14 @@ class ModMenuInstaller
       popup.showProgress(name, 'Installing... ${Math.round(ratio * 100)}%', ratio);
     }, function(paths:Array<String>):Void
     {
+      ownsTransfer = false;
       if (installCancelled) return;
 
       onInstalled();
       finishDroppedArchive(name, null);
     }, function(reason:String):Void
     {
+      ownsTransfer = false;
       if (installCancelled) return;
 
       trace(' MOD MENU '.bold().bg_orange() + ' Failed to install ${name}: ${reason}');
@@ -599,10 +604,11 @@ class ModMenuInstaller
    */
   function stop():Void
   {
-    final owned:Bool = pendingInstall != null || (popup != null && popup.isBlocking());
+    final owned:Bool = ownsTransfer;
+    ownsTransfer = false;
     installCancelled = true;
     pendingInstall = null;
-    if (!owned && funkin.modding.install.ModInstallQueue.busy()) return;
+    if (!owned) return;
     ModInstaller.cancelDownload();
     ModInstaller.cancelInstall();
   }
@@ -633,6 +639,7 @@ class ModMenuInstaller
     var sampleBytes:Int = 0;
     var estimate:String = formatEstimate(0, 0);
 
+    ownsTransfer = true;
     popup.showProgress(mod.name, '${credit}\nDownloading...', 0, estimate);
 
     ModInstaller.download(mod, function(bytesLoaded:Int, bytesTotal:Int):Void
@@ -663,7 +670,11 @@ class ModMenuInstaller
       );
     }, function(archivePath:String):Void
     {
-      if (installCancelled) return;
+      if (installCancelled)
+      {
+        ownsTransfer = false;
+        return;
+      }
 
       popup.showProgress(mod.name, '${credit}\nInstalling...', 0);
 
@@ -674,6 +685,7 @@ class ModMenuInstaller
         popup.showProgress(mod.name, '${credit}\nInstalling... ${Math.round(ratio * 100)}%', ratio);
       }, function(paths:Array<String>):Void
       {
+        ownsTransfer = false;
         if (installCancelled) return;
 
         linkGameBanana(mod, paths);
@@ -686,6 +698,7 @@ class ModMenuInstaller
         #end
       }, function(reason:String):Void
       {
+        ownsTransfer = false;
         if (installCancelled) return;
 
         popup.showResult(mod.name, 'Install failed.\n${reason}');
@@ -695,6 +708,7 @@ class ModMenuInstaller
       });
     }, function(reason:String):Void
     {
+      ownsTransfer = false;
       if (installCancelled) return;
 
       popup.showResult(mod.name, reason);
