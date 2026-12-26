@@ -516,6 +516,9 @@ class ModInstaller
 
     if (job != null)
     {
+      // Tells the transfer threads to stop writing.
+      job.cancelled = true;
+
       #if ios
       AppleDownloader.cancel();
       #end
@@ -531,7 +534,30 @@ class ModInstaller
    */
   static function getTempPath():String
   {
-    return Path.join([getModFolder(), '.oneclick-download.part']);
+    // Every download gets its own file, so a cancelled one can't write into or delete the next one's.
+    if (tempSerial == 0) deleteLeftoverDownloads();
+    tempSerial++;
+    return Path.join([getModFolder(), '.oneclick-download-${tempSerial}.part']);
+  }
+
+  static var tempSerial:Int = 0;
+
+  /**
+   * Removes downloads left over from an earlier run of the game.
+   */
+  static function deleteLeftoverDownloads():Void
+  {
+    try
+    {
+      for (name in sys.FileSystem.readDirectory(getModFolder()))
+      {
+        if (name.startsWith('.oneclick-download')) deleteTemp(Path.join([getModFolder(), name]));
+      }
+    }
+    catch (e:Dynamic)
+    {
+      trace('Failed to look for leftover downloads: ${e}');
+    }
   }
 
   /**
@@ -565,6 +591,8 @@ class ModInstaller
     }
 
     runSingleDownload(job, probe?.url ?? job.url);
+
+    if (job.cancelled) deleteTemp(job.tempPath);
   }
 
   static function probeDownload(url:String):Null<DownloadProbe>
@@ -2029,6 +2057,11 @@ private class DownloadJob
    */
   public final tempPath:String;
 
+  /**
+   * Set from the main thread when the download is abandoned.
+   */
+  public var cancelled:Bool = false;
+
   final mutex:sys.thread.Mutex;
   var bytesLoaded:Int = 0;
   var bytesTotal:Int = 0;
@@ -2200,6 +2233,8 @@ private class DownloadOutput extends haxe.io.Output
 
   override public function writeBytes(s:haxe.io.Bytes, pos:Int, len:Int):Int
   {
+    if (job.cancelled) throw 'The download was cancelled.';
+
     var offset:Int = 0;
 
     while (offset < len)
@@ -2301,6 +2336,8 @@ private class SegmentOutput extends haxe.io.Output
 
   override public function writeBytes(s:haxe.io.Bytes, pos:Int, len:Int):Int
   {
+    if (job.cancelled) throw 'The download was cancelled.';
+
     var offset:Int = 0;
     while (offset < len)
     {
