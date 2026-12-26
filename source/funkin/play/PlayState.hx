@@ -2822,14 +2822,14 @@ class PlayState extends MusicBeatSubState
     // Position the player strumline on the right half of the screen
     playerStrumline.x = (FlxG.width / 2 + Constants.STRUMLINE_X_OFFSET) + (cutoutSize / 2.0); // Classic style
     // playerStrumline.x = FlxG.width - playerStrumline.width - Constants.STRUMLINE_X_OFFSET; // Centered style
-    playerStrumline.y = getStrumlineY(playerStrumline, playerStrumline.height);
+    playerStrumline.y = getStrumlineY(playerStrumline, playerStrumline.strumlineNotes.height);
 
     playerStrumline.zIndex = 1001;
     playerStrumline.cameras = [camHUD];
 
     // Position the opponent strumline on the left half of the screen
     opponentStrumline.x = Constants.STRUMLINE_X_OFFSET + cutoutSize;
-    opponentStrumline.y = getStrumlineY(opponentStrumline, opponentStrumline.height);
+    opponentStrumline.y = getStrumlineY(opponentStrumline, opponentStrumline.strumlineNotes.height);
 
     opponentStrumline.zIndex = 1000;
     opponentStrumline.cameras = [camHUD];
@@ -2940,9 +2940,9 @@ class PlayState extends MusicBeatSubState
     // Keyboard/controller positions.
     final cutoutSize:Float = FullScreenScaleMode.gameCutoutSize.x / 2.5;
     playerStrumline.x = (FlxG.width / 2 + Constants.STRUMLINE_X_OFFSET) + (cutoutSize / 2.0);
-    playerStrumline.y = getStrumlineY(playerStrumline, playerStrumline.height);
+    playerStrumline.y = getStrumlineY(playerStrumline, playerStrumline.strumlineNotes.height);
     opponentStrumline.x = Constants.STRUMLINE_X_OFFSET + cutoutSize;
-    opponentStrumline.y = getStrumlineY(opponentStrumline, opponentStrumline.height);
+    opponentStrumline.y = getStrumlineY(opponentStrumline, opponentStrumline.strumlineNotes.height);
 
     if (!isVersusMode)
     {
@@ -2950,7 +2950,7 @@ class PlayState extends MusicBeatSubState
       {
         opponentStrumline.enterMiniMode(opponentScale);
         playerStrumline.x = (FlxG.width - playerStrumline.width) / 2 + Constants.STRUMLINE_X_OFFSET;
-        playerStrumline.y = (FlxG.height - playerStrumline.height) * 0.95 - Constants.STRUMLINE_Y_OFFSET;
+        playerStrumline.y = (FlxG.height - playerStrumline.strumlineNotes.height) * 0.95 - Constants.STRUMLINE_Y_OFFSET;
         if (currentChart?.noteStyle != 'pixel')
         {
           #if android playerStrumline.y += 10; #end
