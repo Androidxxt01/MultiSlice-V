@@ -988,6 +988,7 @@ class ModInstaller
   public static function cancelInstall():Void
   {
     #if sys
+    if (activeInstall != null) activeInstall.cancelled = true;
     activeInstall = null;
     installOnSuccess = null;
     installOnError = null;
@@ -1059,7 +1060,16 @@ class ModInstaller
       });
     }
 
-    extract(archivePath, targets, job);
+    try
+    {
+      extract(archivePath, targets, job);
+    }
+    catch (e:Dynamic)
+    {
+      // Don't leave half a mod behind. These folders were all made just now by uniquePath.
+      for (target in targets) removeTree(target.destination);
+      throw e;
+    }
 
     return[for (target in targets) target.destination];
     #else
@@ -1419,6 +1429,8 @@ class ModInstaller
 
       for (entry in entries)
       {
+        if (job.cancelled) throw 'The install was cancelled.';
+
         final name:String = entry.name.replace('\\', '/');
 
         if (name.endsWith('/') || name.startsWith('__MACOSX/')) continue;
@@ -1931,6 +1943,11 @@ private class InstallJob
    * How far through the archive the worker has read, from 0 to 1.
    */
   var progress:Float = 0;
+
+  /**
+   * Set from the main thread so the install thread stops and cleans up.
+   */
+  public var cancelled:Bool = false;
 
   public function new()
   {
